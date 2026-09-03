@@ -27,8 +27,13 @@ export async function lookupUrl(lavashark: LavaShark, url: string): Promise<UrlL
         return { status: 'ERROR', reason: (result as { data?: { message?: string } }).data?.message ?? 'Unknown error' };
     }
 
+    // Lavalink answers `empty` without any track data
+    if (result.loadType === LoadType.EMPTY) {
+        return { status: 'EMPTY' };
+    }
+
     // UnresolvedTrack entries have no encoded string and cannot be played
-    const tracks = result.tracks.filter((track): track is Track => 'encoded' in track);
+    const tracks = (result.tracks ?? []).filter((track): track is Track => 'encoded' in track);
 
     if (result.loadType === LoadType.TRACK && tracks.length > 0) {
         return { status: 'TRACK', track: tracks[0] };
