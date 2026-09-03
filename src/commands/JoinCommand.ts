@@ -3,6 +3,7 @@ import i18next from 'i18next';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { setIdleVoiceStatus } from '../utils/functions/setVoiceStatus.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -46,7 +47,7 @@ export class JoinCommand extends BaseCommand {
             };
         }
 
-        const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, player);
 
         try {
             // Connect to voice channel

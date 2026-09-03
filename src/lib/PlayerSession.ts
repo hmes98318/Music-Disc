@@ -1,0 +1,109 @@
+import { DJModeEnum } from '../@types/index.js';
+import { DJManager } from './DjManager.js';
+
+import type { Client, VoiceBasedChannel } from 'discord.js';
+import type { Player } from 'lavashark';
+import type { CommandContext } from '../commands/base/CommandContext.js';
+import type { Bot } from '../@types/index.js';
+
+
+/**
+ * Prepares the guild player used by playback commands
+ */
+export class PlayerSession {
+    /**
+     * Create or reuse the guild player and join the voice channel.
+     * Initializes the dashboard and, in dynamic DJ mode, makes the requesting
+     * user the DJ of a session that has none.
+     *
+     * @param {Bot} bot - Bot instance
+     * @param {Client} client - Discord client
+     * @param {CommandContext} context - Command that requested playback
+     * @param {VoiceBasedChannel} voiceChannel - Voice channel of the requesting user
+     * @returns The ready player, or `null` after replying with an error when joining failed
+     */
+    public static async ensure(
+        bot: Bot,
+        client: Client,
+        context: CommandContext,
+        voiceChannel: VoiceBasedChannel,
+    ): Promise<Player | null> {
+        const player = client.lavashark.createPlayer({
+            guildId: voiceChannel.guild.id,
+            voiceChannelId: voiceChannel.id,
+            textChannelId: context.channel?.id,
+            selfDeaf: true,
+        });
+
+        if (!player.setting) {
+            player.setting = {
+                queuePage: null,
+                volume: null,
+                fairQueueRotation: [],
+            };
+        }
+
+        if (player.voiceChannelId !== voiceChannel.id) {
+            player.setVoiceChannel(voiceChannel.id);
+        }
+
+        // Dashboard updates target the channel of the latest command
+        const metadata = context.isMessage()
+            ? context.getMessage()
+            : context.getInteraction();
+
+        try {
+            await player.connect();
+            player.metadata = metadata;
+        } catch (error) {
+            bot.logger.error(bot.shardId, `Error joining channel: ${error}`);
+            await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
+            await player.destroy();
+            return null;
+        }
+
+        try {
+            if (!player.dashboardMsg) {
+                await client.dashboard.initialize(metadata, player);
+            }
+        } catch {
+            await client.dashboard.destroy(player);
+        }
+
+        PlayerSession.assignDynamicDj(bot, context, player, voiceChannel);
+
+        return player;
+    }
+
+    /**
+     * Get the volume to apply when playback starts:
+     * the player's own volume, then the guild default, then the global default
+     */
+    public static getVolume(bot: Bot, player: Player): number {
+        return player.setting.volume
+            ?? bot.guildVolumeManager?.get(player.guildId)
+            ?? bot.config.bot.volume.default;
+    }
+
+    /**
+     * Make the requesting user the DJ in dynamic mode, unless the session
+     * already has one, the user is an admin, or a DJ-role user is in the channel
+     */
+    private static assignDynamicDj(
+        bot: Bot,
+        context: CommandContext,
+        player: Player,
+        voiceChannel: VoiceBasedChannel,
+    ): void {
+        if (bot.config.bot.djMode !== DJModeEnum.DYNAMIC || DJManager.hasDJSet(player)) {
+            return;
+        }
+
+        const isAdmin = bot.config.bot.admin.includes(context.user.id);
+        const hasDJRoleUser = DJManager.hasDJRoleInChannel(bot, voiceChannel);
+
+        if (!isAdmin && !hasDJRoleUser) {
+            DJManager.addDJ(player, context.user.id);
+        }
+    }
+}

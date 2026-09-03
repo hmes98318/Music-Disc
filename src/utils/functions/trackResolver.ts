@@ -1,0 +1,238 @@
+import {
+    decodeTracksWithRetry,
+    decodeTrackWithRetry,
+    searchWithRetry,
+    sleep,
+} from './lavasharkRequest.js';
+
+import type { LavaShark, Track } from 'lavashark';
+
+
+// Lavalink nodes rate-limit REST calls (HTTP 429), so per-track lookups are paced
+const TRACK_REQUEST_DELAY_MS = 400;
+
+/**
+ * Persisted track data that can be turned back into a playable track
+ */
+export interface StoredTrack {
+    encoded?: string | null;
+    url?: string | null;
+    title?: string | null;
+    author?: string | null;
+    identifier?: string | null;
+    durationMs?: number | null;
+}
+
+export interface ResolveOptions {
+    /**
+     * Allow a last-resort `ytsearch:` lookup by title and author.
+     * Disable it for live streams, where a title search would match unrelated videos.
+     * Defaults to `true`.
+     */
+    titleSearch?: boolean;
+}
+
+export interface ResolveManyOptions extends ResolveOptions {
+    /** Stop resolving once this many tracks were resolved. Defaults to no limit. */
+    limit?: number;
+}
+
+export interface ResolvedTrack {
+    /** Position of the track in the input list */
+    index: number;
+    track: Track;
+}
+
+export interface ResolveManyResult {
+    resolved: ResolvedTrack[];
+    /** Entries that were looked up but could not be resolved */
+    unresolved: number;
+    /** Entries that were not looked up because `limit` was reached */
+    skipped: number;
+}
+
+type MutableTrack = {
+    -readonly [K in 'author' | 'duration' | 'identifier' | 'title' | 'uri']: Track[K];
+};
+
+
+/**
+ * Resolve one stored track into a playable track.
+ * Tries the saved encoded string first, then the URL, then a title search,
+ * and restores the saved display metadata on the result.
+ *
+ * @returns The playable track, or `null` when every lookup failed
+ */
+export async function resolveStoredTrack(
+    lavashark: LavaShark,
+    stored: StoredTrack,
+    options: ResolveOptions = {},
+): Promise<Track | null> {
+    const track = await findTrack(lavashark, stored, options);
+    return track ? applyStoredMetadata(track, stored) : null;
+}
+
+/**
+ * Resolve many stored tracks in order.
+ * Saved encoded strings are decoded in a single request; the remaining
+ * entries fall back to paced per-track lookups.
+ */
+export async function resolveStoredTracks(
+    lavashark: LavaShark,
+    entries: StoredTrack[],
+    options: ResolveManyOptions = {},
+): Promise<ResolveManyResult> {
+    const limit = options.limit ?? Infinity;
+    const decoded = await decodeEncodedTracks(lavashark, entries);
+
+    const resolved: ResolvedTrack[] = [];
+    let unresolved = 0;
+    let skipped = 0;
+
+    for (const [index, stored] of entries.entries()) {
+        if (resolved.length >= limit) {
+            skipped++;
+            continue;
+        }
+
+        const decodedTrack = decoded.get(index);
+        if (decodedTrack) {
+            resolved.push({ index, track: applyStoredMetadata(decodedTrack, stored) });
+            continue;
+        }
+
+        const track = await resolveStoredTrack(lavashark, stored, options);
+        await sleep(TRACK_REQUEST_DELAY_MS);
+
+        if (track) {
+            resolved.push({ index, track });
+        } else {
+            unresolved++;
+        }
+    }
+
+    return { resolved, unresolved, skipped };
+}
+
+/**
+ * Format milliseconds as a duration label (mirrors LavaShark's formatTime)
+ */
+function formatDurationLabel(milliseconds: number): string {
+    const seconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    let label = '';
+    if (days > 0) {
+        label += `${days}d `;
+    }
+    if (hours % 24 > 0) {
+        label += `${(hours % 24).toString().padStart(2, '0')}:`;
+    }
+    label += `${(minutes % 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+
+    return label;
+}
+
+/**
+ * Decode every entry that carries an encoded string in one request
+ *
+ * @returns Decoded tracks keyed by entry index; empty when the request failed
+ */
+async function decodeEncodedTracks(
+    lavashark: LavaShark,
+    entries: StoredTrack[],
+): Promise<Map<number, Track>> {
+    const encodedEntries = [...entries.entries()]
+        .map(([index, stored]) => ({ index, encoded: stored.encoded?.trim() ?? '' }))
+        .filter(({ encoded }) => encoded !== '');
+
+    const decodedByIndex = new Map<number, Track>();
+    if (encodedEntries.length === 0) {
+        return decodedByIndex;
+    }
+
+    const decoded = await decodeTracksWithRetry(
+        lavashark,
+        encodedEntries.map(({ encoded }) => encoded),
+    );
+    if (decoded?.length !== encodedEntries.length) {
+        return decodedByIndex;
+    }
+
+    for (const [position, { index }] of encodedEntries.entries()) {
+        decodedByIndex.set(index, decoded[position]);
+    }
+
+    return decodedByIndex;
+}
+
+/**
+ * Look up a stored track: encoded string, then URL, then title search
+ */
+async function findTrack(
+    lavashark: LavaShark,
+    stored: StoredTrack,
+    options: ResolveOptions,
+): Promise<Track | null> {
+    const encoded = stored.encoded?.trim();
+    if (encoded) {
+        const decoded = await decodeTrackWithRetry(lavashark, encoded);
+        if (decoded) {
+            return decoded;
+        }
+    }
+
+    const url = stored.url?.trim();
+    if (url) {
+        const track = await searchFirstTrack(lavashark, url);
+        if (track) {
+            return track;
+        }
+    }
+
+    const title = stored.title?.trim();
+    if (title && options.titleSearch !== false) {
+        const author = stored.author?.trim();
+        return searchFirstTrack(lavashark, `ytsearch:${author ? `${title} ${author}` : title}`);
+    }
+
+    return null;
+}
+
+/**
+ * Search and return the first playable track of the result
+ */
+async function searchFirstTrack(lavashark: LavaShark, query: string): Promise<Track | null> {
+    const result = await searchWithRetry(lavashark, query);
+    if (!result || !Array.isArray(result.tracks)) {
+        return null;
+    }
+
+    const track = result.tracks[0];
+    return track && 'encoded' in track ? track : null;
+}
+
+/**
+ * Restore the saved display metadata so names are never replaced by
+ * whatever a fallback lookup returned
+ */
+function applyStoredMetadata(track: Track, stored: StoredTrack): Track {
+    // LavaShark types these fields as readonly although its track model is
+    // writable. The stored values are trusted local data.
+    const mutableTrack = track as unknown as MutableTrack;
+
+    if (stored.title) mutableTrack.title = stored.title;
+    if (stored.author) mutableTrack.author = stored.author;
+    if (stored.url) mutableTrack.uri = stored.url;
+    if (stored.identifier) mutableTrack.identifier = stored.identifier;
+    if (typeof stored.durationMs === 'number' && stored.durationMs > 0) {
+        mutableTrack.duration = {
+            label: formatDurationLabel(stored.durationMs),
+            value: stored.durationMs,
+        };
+    }
+
+    return track;
+}

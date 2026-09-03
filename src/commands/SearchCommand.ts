@@ -8,11 +8,11 @@ import {
 import i18next from 'i18next';
 
 import { BaseCommand } from './base/BaseCommand.js';
-import { CommandCategory, DJModeEnum, LoadType, SelectButtonId } from '../@types/index.js';
+import { CommandCategory, LoadType, SelectButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
-import { DJManager } from '../lib/DjManager.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -92,8 +92,13 @@ export class SearchCommand extends BaseCommand {
             return;
         }
 
+        if (!voiceChannel) {
+            await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
+            return;
+        }
+
         // Create or get player
-        const player = await this.#createPlayer(bot, client, context);
+        const player = await PlayerSession.ensure(bot, client, context, voiceChannel);
         if (!player) return;
 
         // Get member for queue limit checks
@@ -118,66 +123,6 @@ export class SearchCommand extends BaseCommand {
         }
     }
 
-    /**
-     * Create and initialize player
-     * @private
-     */
-    async #createPlayer(bot: Bot, client: Client, context: CommandContext): Promise<Player | null> {
-        const voiceChannelId = context.isMessage()
-            ? String(context.getMessage().member?.voice.channelId)
-            : String(context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channelId);
-
-        const player = client.lavashark.createPlayer({
-            guildId: String(context.guild?.id),
-            voiceChannelId: voiceChannelId,
-            textChannelId: context.channel!.id,
-            selfDeaf: true
-        });
-
-        if (!player.setting) {
-            player.setting = {
-                queuePage: null,
-                volume: null,
-                fairQueueRotation: []
-            };
-        }
-
-        const metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
-
-        try {
-            await player.connect();
-            player.metadata = metadata;
-        } catch (error) {
-            bot.logger.error( bot.shardId, 'Error joining channel: ' + error);
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
-            await player.destroy();
-            return null;
-        }
-
-        try {
-            if (!player.dashboardMsg) {
-                await client.dashboard.initialize(metadata, player);
-            }
-        } catch (error) {
-            await client.dashboard.destroy(player);
-        }
-
-        // Set first user as DJ in dynamic mode (skip admins and if DJ-role user is in channel)
-        if (bot.config.bot.djMode === DJModeEnum.DYNAMIC && !DJManager.hasDJSet(player)) {
-            const djMember = context.isMessage()
-                ? context.getMessage().member as GuildMember | null
-                : context.getInteraction().member as GuildMember | null;
-            const vc = djMember?.voice.channel;
-            const isAdmin = bot.config.bot.admin.includes(context.user.id);
-            const hasDJRoleUser = vc?.isVoiceBased() ? DJManager.hasDJRoleInChannel(bot, vc) : false;
-
-            if (!isAdmin && !hasDJRoleUser) {
-                DJManager.addDJ(player, context.user.id);
-            }
-        }
-
-        return player;
-    }
 
     /**
      * Handle playlist load type
@@ -200,7 +145,7 @@ export class SearchCommand extends BaseCommand {
         }
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, player);
 
         // Add only allowed tracks
         const tracksToAdd = playlistCheck.canAddCount < playlistSize ? res.tracks.slice(0, playlistCheck.canAddCount) : res.tracks;
@@ -252,7 +197,7 @@ export class SearchCommand extends BaseCommand {
         }
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, player);
         const track = res.tracks[0];
 
         player.addTracks(track, requester as any);
@@ -316,7 +261,7 @@ export class SearchCommand extends BaseCommand {
             }
 
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-            const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+            const curVolume = PlayerSession.getVolume(bot, player);
 
             player.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
 

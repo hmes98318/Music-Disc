@@ -1,9 +1,9 @@
 import i18next from 'i18next';
 
 import { BaseCommand } from './base/BaseCommand.js';
-import { CommandCategory, DJModeEnum } from '../@types/index.js';
+import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
-import { DJManager } from '../lib/DjManager.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Track } from 'lavashark';
@@ -68,52 +68,11 @@ export class PlayLastCommand extends BaseCommand {
         }
 
         // Create a player and play the last track
-        const newPlayer = client.lavashark.createPlayer({
-            guildId: guildId,
-            voiceChannelId: voiceChannel.id,
-            textChannelId: context.channel!.id,
-            selfDeaf: true
-        });
-
-        if (!newPlayer.setting) {
-            newPlayer.setting = {
-                queuePage: null,
-                volume: null,
-                fairQueueRotation: []
-            };
-        }
-
-        const metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
-
-        try {
-            await newPlayer.connect();
-            newPlayer.metadata = metadata;
-        } catch (error) {
-            bot.logger.error( bot.shardId, 'Error joining channel: ' + error);
-            await context.replyError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
-            return;
-        }
-
-        try {
-            if (!newPlayer.dashboardMsg) {
-                await client.dashboard.initialize(metadata, newPlayer);
-            }
-        } catch (error) {
-            await client.dashboard.destroy(newPlayer);
-        }
-
-        // Set first user as DJ in dynamic mode (skip admins and if DJ-role user is in channel)
-        if (bot.config.bot.djMode === DJModeEnum.DYNAMIC && !DJManager.hasDJSet(newPlayer)) {
-            const isAdmin = bot.config.bot.admin.includes(context.user.id);
-            const hasDJRoleUser = voiceChannel.isVoiceBased() ? DJManager.hasDJRoleInChannel(bot, voiceChannel) : false;
-
-            if (!isAdmin && !hasDJRoleUser) {
-                DJManager.addDJ(newPlayer, context.user.id);
-            }
-        }
+        const newPlayer = await PlayerSession.ensure(bot, client, context, voiceChannel);
+        if (!newPlayer) return;
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = newPlayer.setting.volume ?? bot.guildVolumeManager?.get(newPlayer.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, newPlayer);
 
         newPlayer.addTracks(lastTrack, requester as any);
         await newPlayer.setVolume(curVolume);

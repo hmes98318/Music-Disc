@@ -3,13 +3,10 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
-import { CommandCategory, DJModeEnum } from '../@types/index.js';
-import { DJManager } from '../lib/DjManager.js';
+import { CommandCategory } from '../@types/index.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
-import {
-    decodeTrackWithRetry,
-    searchWithRetry,
-} from '../utils/functions/lavasharkRequest.js';
+import { resolveStoredTrack } from '../utils/functions/trackResolver.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Track } from 'lavashark';
@@ -132,77 +129,20 @@ export class RadioCommand extends BaseCommand {
 
         const targetTrack = matchedTracks[0];
 
-        let player = client.lavashark.getPlayer(guildId);
-        if (!player) {
-            player = client.lavashark.createPlayer({
-                guildId: guildId,
-                voiceChannelId: voiceChannel.id,
-                textChannelId: context.channel!.id,
-                selfDeaf: true
-            });
-        }
-
-        if (!player.setting) {
-            player.setting = {
-                queuePage: null,
-                volume: null,
-                fairQueueRotation: []
-            };
-        }
-
-        const metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
-
-        try {
-            await player.connect();
-            player.metadata = metadata;
-        } catch (error) {
-            bot.logger.error(bot.shardId, 'Error joining channel: ' + error);
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
-            await player.destroy();
-            return;
-        }
-
-        try {
-            if (!player.dashboardMsg) {
-                await client.dashboard.initialize(metadata, player);
-            }
-        } catch (error) {
-            await client.dashboard.destroy(player);
-        }
-
-        if (bot.config.bot.djMode === DJModeEnum.DYNAMIC && !DJManager.hasDJSet(player)) {
-            const isAdmin = bot.config.bot.admin.includes(context.user.id);
-            const hasDJRoleUser = voiceChannel.isVoiceBased() ? DJManager.hasDJRoleInChannel(bot, voiceChannel) : false;
-
-            if (!isAdmin && !hasDJRoleUser) {
-                DJManager.addDJ(player, context.user.id);
-            }
-        }
+        const player = await PlayerSession.ensure(bot, client, context, voiceChannel);
+        if (!player) return;
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, player);
 
         await context.replySuccess(bot, context.t('commands:MESSAGE_RADIO_SEARCHING', { playlist: playlistName, title: targetTrack.title }));
 
         try {
-            let radioTrack: Track | null = null;
-            if (targetTrack.encoded) {
-                radioTrack = await decodeTrackWithRetry(
-                    client.lavashark,
-                    targetTrack.encoded,
-                );
-            }
-
-            if (!radioTrack && targetTrack.url) {
-                const result = await searchWithRetry(
-                    client.lavashark,
-                    targetTrack.url,
-                );
-                const resolvedTrack = result?.tracks[0];
-                radioTrack = resolvedTrack && 'encoded' in resolvedTrack
-                    ? resolvedTrack
-                    : null;
-            }
+            const radioTrack = await resolveStoredTrack(
+                client.lavashark,
+                targetTrack,
+                { titleSearch: false },
+            );
 
             if (radioTrack) {
                 const track = radioTrack;
