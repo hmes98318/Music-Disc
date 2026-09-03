@@ -48,7 +48,7 @@ declare module 'lavashark' {
     }
 
     export interface Track {
-        isRadio?: boolean;
+        isRadio?: boolean;                  // Radio station request; set and read only by RadioSession
     }
 }
 

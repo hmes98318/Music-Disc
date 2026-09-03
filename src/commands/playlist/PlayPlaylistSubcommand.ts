@@ -1,9 +1,7 @@
-import { RepeatMode } from 'lavashark';
-
 import { embeds } from '../../embeds/index.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
 import { QueueLimitManager } from '../../lib/QueueLimitManager.js';
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 import { sleep } from '../../utils/functions/lavasharkRequest.js';
 import { resolveStoredTracks } from '../../utils/functions/trackResolver.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
@@ -80,8 +78,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
 
         // A radio session is replaced by the playlist: drop its queued tracks
         // so the playlist content plays next instead of the radio station
-        const isRadioPlaying = isRadioTrack(player.current);
-        if (isRadioPlaying) {
+        if (RadioSession.isActive(player)) {
             player.queue.tracks = [];
         }
 
@@ -98,7 +95,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         const result = await this.loadTracks(context, player, playlist, member);
 
         if (result.added > 0) {
-            await this.startPlayback(context, player, isRadioPlaying);
+            await this.startPlayback(context, player);
             if (context.bot.config.queuePersistence.enabled &&
                 context.client.queuePersistence) {
                 await context.client.queuePersistence.saveQueue(player);
@@ -168,7 +165,6 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
     private async startPlayback(
         context: PlaylistSubcommandContext,
         player: Player,
-        stopRadio = false,
     ): Promise<void> {
         if (!player.playing) {
             await player.setVolume(PlayerSession.getVolume(context.bot, player));
@@ -200,14 +196,8 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
             return;
         }
 
-        // Stop the active radio and let the playlist take over: any repeat
-        // would otherwise keep the radio track in the queue or replay it
-        if (stopRadio) {
-            if (player.repeatMode !== RepeatMode.OFF) {
-                player.setRepeatMode(RepeatMode.OFF);
-            }
-            await player.skip();
-        }
+        // A playing radio station gives way to the playlist
+        await RadioSession.stop(player);
 
         if (player.current) {
             await context.client.dashboard.update(player, player.current);

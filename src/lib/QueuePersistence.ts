@@ -1,6 +1,6 @@
 import { ChannelType } from 'discord.js';
 
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
+import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
 
 import type { Client } from 'discord.js';
@@ -94,11 +94,11 @@ export class QueuePersistence {
         }
 
         try {
-            const currentTrack = isRadioTrack(player.current)
+            const currentTrack = RadioSession.isActive(player)
                 ? null
                 : player.current;
             const queuedTracks = player.queue.tracks.filter(
-                (track) => !isRadioTrack(track),
+                (track) => !RadioSession.isRadioTrack(track),
             );
 
             // Radio is an ephemeral request rather than persisted queue state.

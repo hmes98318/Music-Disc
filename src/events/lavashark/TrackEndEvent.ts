@@ -2,7 +2,7 @@ import { ChannelType } from 'discord.js';
 
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { FairQueueManager } from '../../lib/FairQueueManager.js';
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 
 import type { Client } from 'discord.js';
 import type { Player, Track } from 'lavashark';
@@ -20,7 +20,7 @@ export class TrackEndEvent extends BaseLavaSharkEvent<'trackEnd'> {
 
     public async execute(bot: Bot, client: Client, player: Player, track: Track, _reason: any): Promise<void> {
         // Store last played track for /playlast command
-        if (!isRadioTrack(track)) {
+        if (!RadioSession.isRadioTrack(track)) {
             client.lastPlayedTracks.set(player.guildId, track);
         }
 

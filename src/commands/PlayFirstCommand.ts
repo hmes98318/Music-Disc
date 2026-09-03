@@ -3,7 +3,7 @@ import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory, LoadType } from '../@types/index.js';
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../lib/RadioSession.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
 import { isM3uUrl } from '../utils/functions/isM3uUrl.js';
@@ -178,7 +178,7 @@ export class PlayFirstCommand extends BaseCommand {
     async #handleTracks(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<void> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
         const curVolume = PlayerSession.getVolume(bot, player);
-        const isRadioPlaying = isRadioTrack(player.current);
+        const isRadioPlaying = RadioSession.isActive(player);
 
         if (player.repeatMode !== RepeatMode.OFF) {
             player.setRepeatMode(RepeatMode.OFF);
@@ -220,10 +220,9 @@ export class PlayFirstCommand extends BaseCommand {
                 });
         }
 
+        // prioritizePlay re-queues the station it replaced
         if (isRadioPlaying) {
-            player.queue.tracks = player.queue.tracks.filter(
-                (queuedTrack) => !isRadioTrack(queuedTrack),
-            );
+            RadioSession.removeQueued(player);
         }
     }
 }

@@ -1,7 +1,5 @@
-import { RepeatMode } from 'lavashark';
-
 import { PlayerSession } from '../../lib/PlayerSession.js';
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 import { resolveStoredTrack } from '../../utils/functions/trackResolver.js';
 import { BaseRadioSubcommand } from './BaseRadioSubcommand.js';
 
@@ -68,26 +66,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
 
             track.setRequester(command.user as unknown as Parameters<Track['setRequester']>[0]);
 
-            const isAlreadyPlaying = player.playing;
-
-            // A radio request replaces any radio already queued and plays next
-            player.queue.tracks = player.queue.tracks.filter((queued) => !isRadioTrack(queued));
-            player.queue.tracks.unshift(track);
-            track.isRadio = true;
-
-            if (isAlreadyPlaying) {
-                if (player.repeatMode !== RepeatMode.OFF) {
-                    player.setRepeatMode(RepeatMode.OFF);
-                }
-
-                await player.skip();
-            } else {
-                await player.setVolume(PlayerSession.getVolume(bot, player));
-                await player.play().catch(async (error) => {
-                    bot.logger.error(bot.shardId, 'Error playing track: ' + error);
-                    return player.destroy();
-                });
-            }
+            await RadioSession.start(bot, player, track, PlayerSession.getVolume(bot, player));
 
             if (bot.config.queuePersistence.enabled && client.queuePersistence) {
                 await client.queuePersistence.saveQueue(player);

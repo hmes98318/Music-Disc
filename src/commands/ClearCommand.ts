@@ -1,9 +1,8 @@
 import i18next from 'i18next';
-import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../lib/RadioSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -33,16 +32,8 @@ export class ClearCommand extends BaseCommand {
             return;
         }
 
-        const isRadioPlaying = isRadioTrack(player.current);
-
         player.queue.clear();
-
-        if (isRadioPlaying) {
-            if (player.repeatMode !== RepeatMode.OFF) {
-                player.setRepeatMode(RepeatMode.OFF);
-            }
-            await player.skip();
-        }
+        const wasRadioPlaying = await RadioSession.stop(player);
 
         // Update persisted queue to reflect cleared queue
         if (bot.config.queuePersistence.enabled && client.queuePersistence) {
@@ -53,7 +44,7 @@ export class ClearCommand extends BaseCommand {
             await context.react('👍');
         }
         else {
-            await context.replySuccess(bot, isRadioPlaying
+            await context.replySuccess(bot, wasRadioPlaying
                 ? context.t('commands:MESSAGE_CLEAR_RADIO_SUCCESS')
                 : context.t('commands:MESSAGE_CLEAR_SUCCESS'));
         }

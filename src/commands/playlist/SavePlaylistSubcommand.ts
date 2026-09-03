@@ -1,5 +1,5 @@
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
 import { PLAYLIST_TRACK_LIMIT } from '../../lib/PlaylistManager.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
 
 import type {
@@ -23,7 +23,7 @@ export class SavePlaylistSubcommand extends BasePlaylistSubcommand {
 
         // Preserve playback order by storing the current track before the queue
         const tracks = [player?.current, ...(player?.queue.tracks ?? [])]
-            .filter((track) => track && !isRadioTrack(track))
+            .filter((track) => track && !RadioSession.isRadioTrack(track))
             .map((track) => this.serializeTrack(track!));
         if (tracks.length === 0) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAYLIST_NO_PLAYING'));

@@ -1,8 +1,6 @@
-import { RepeatMode } from 'lavashark';
-
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { embeds } from '../../embeds/index.js';
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 
 import type { Client, Message } from 'discord.js';
 import type { Player, Track } from 'lavashark';
@@ -32,12 +30,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
 
         // Radio requests do not occupy the queue. Any subsequent request
         // takes over immediately while the newly added tracks stay queued.
-        if (isRadioTrack(player.current)) {
-            if (player.repeatMode !== RepeatMode.OFF) {
-                player.setRepeatMode(RepeatMode.OFF);
-            }
-            await player.skip();
-        }
+        await RadioSession.stop(player);
 
         // Save queue state to persistence
         if (bot.config.queuePersistence.enabled && client.queuePersistence) {
