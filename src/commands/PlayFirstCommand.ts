@@ -265,7 +265,7 @@ export class PlayFirstCommand extends BaseCommand {
                 player.queue.tracks.unshift(...restTracks);
             }
 
-            player.filters.setVolume(curVolume);
+            await player.setVolume(curVolume);
             await player.prioritizePlay(firstTrack, requester as any)
                 .catch(async (error) => {
                     bot.logger.error(bot.shardId, 'Error playing track: ' + error);

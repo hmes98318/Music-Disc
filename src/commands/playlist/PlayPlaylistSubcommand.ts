@@ -423,7 +423,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
             const volume = player.setting.volume ??
                 context.bot.guildVolumeManager?.get(player.guildId) ??
                 context.bot.config.bot.volume.default;
-            player.filters.setVolume(volume);
+            await player.setVolume(volume);
 
             // Retry playback a few times so a transient rate limit (HTTP 429)
             // does not destroy the player right after loading a playlist

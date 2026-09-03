@@ -207,7 +207,7 @@ export class SearchCommand extends BaseCommand {
         player.addTracks(tracksToAdd, requester as any);
 
         if (!player.playing) {
-            player.filters.setVolume(curVolume);
+            await player.setVolume(curVolume);
             await player.play()
                 .catch(async (error) => {
                     bot.logger.error( bot.shardId, 'Error playing track: ' + error);
@@ -258,7 +258,7 @@ export class SearchCommand extends BaseCommand {
         player.addTracks(track, requester as any);
 
         if (!player.playing) {
-            player.filters.setVolume(curVolume);
+            await player.setVolume(curVolume);
             await player.play()
                 .catch(async (error) => {
                     bot.logger.error( bot.shardId, 'Error playing track: ' + error);
@@ -321,7 +321,7 @@ export class SearchCommand extends BaseCommand {
             player.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
 
             if (!player.playing) {
-                player.filters.setVolume(curVolume);
+                await player.setVolume(curVolume);
                 await player.play()
                     .catch(async (error) => {
                         bot.logger.error( bot.shardId, 'Error playing track: ' + error);

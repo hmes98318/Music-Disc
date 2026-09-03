@@ -226,7 +226,7 @@ export class RadioCommand extends BaseCommand {
 
                     await player.skip();
                 } else {
-                    player.filters.setVolume(curVolume);
+                    await player.setVolume(curVolume);
                     await player.play().catch(async (error) => {
                         bot.logger.error(bot.shardId, 'Error playing track: ' + error);
                         return player!.destroy();

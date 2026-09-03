@@ -116,7 +116,7 @@ export class PlayLastCommand extends BaseCommand {
         const curVolume = newPlayer.setting.volume ?? bot.guildVolumeManager?.get(newPlayer.guildId) ?? bot.config.bot.volume.default;
 
         newPlayer.addTracks(lastTrack, requester as any);
-        newPlayer.filters.setVolume(curVolume);
+        await newPlayer.setVolume(curVolume);
 
         await newPlayer.play()
             .catch(async (error) => {

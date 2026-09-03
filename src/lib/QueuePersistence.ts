@@ -394,7 +394,7 @@ export class QueuePersistence {
             } else {
                 player.setting.volume = queueData.volume;
             }
-            player.filters.setVolume(queueData.volume);
+            await player.setVolume(queueData.volume);
 
             // Seek to saved position after playback starts
             if (queueData.position > 0) {

@@ -255,7 +255,7 @@ export class PlayCommand extends BaseCommand {
         }
 
         if (!player.playing) {
-            player.filters.setVolume(curVolume);
+            await player.setVolume(curVolume);
             await player.play()
                 .catch(async (error) => {
                     bot.logger.error( bot.shardId, 'Error playing track: ' + error);

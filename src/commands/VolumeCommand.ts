@@ -134,7 +134,7 @@ export class VolumeCommand extends BaseCommand {
             }
 
             player.setting.volume = newVolume;
-            player.filters.setVolume(newVolume);
+            await player.setVolume(newVolume);
 
             await client.dashboard.update(player, player.current!);
 
@@ -182,7 +182,7 @@ export class VolumeCommand extends BaseCommand {
         }
 
         player.setting.volume = vol;
-        player.filters.setVolume(vol);
+        await player.setVolume(vol);
 
         await client.dashboard.update(player, player.current!);
 
