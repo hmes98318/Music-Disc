@@ -81,7 +81,7 @@ export class AddPlaylistSubcommand extends BasePlaylistSubcommand {
             result.created
                 ? 'commands:MESSAGE_PLAYLIST_ADD_CREATED'
                 : 'commands:MESSAGE_PLAYLIST_ADD_APPENDED',
-            { added: result.added, name, total: result.total },
+            { added: result.added, name: result.name, total: result.total },
         );
         const skippedNote = skipped > 0
             ? ` ${command.t('commands:MESSAGE_PLAYLIST_ADD_SKIPPED', { skipped, limit: PLAYLIST_TRACK_LIMIT })}`

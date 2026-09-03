@@ -25,6 +25,8 @@ export type NewPlaylistTrack = Omit<PlaylistTrack, 'position'>;
 export type SaveNewPlaylistResult = 'SAVED' | 'EXISTS' | 'LIMIT' | 'FAILED';
 
 export interface AppendTracksResult {
+    /** Name the playlist was created with; may differ in case from the requested name */
+    name: string;
     /** The playlist did not exist before */
     created: boolean;
     added: number;
@@ -176,9 +178,9 @@ export class PlaylistManager {
                     .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_at) VALUES (?, ?, ?)')
                     .run(guildId, name, Date.now())
                     .changes > 0;
-                const { id } = db
-                    .prepare('SELECT id FROM playlists WHERE guild_id = ? AND name = ?')
-                    .get(guildId, name) as { id: number };
+                const { id, name: storedName } = db
+                    .prepare('SELECT id, name FROM playlists WHERE guild_id = ? AND name = ?')
+                    .get(guildId, name) as { id: number; name: string };
                 const { count } = db
                     .prepare('SELECT COUNT(*) AS count FROM playlist_tracks WHERE playlist_id = ?')
                     .get(id) as { count: number };
@@ -186,7 +188,7 @@ export class PlaylistManager {
                 const accepted = tracks.slice(0, Math.max(0, PLAYLIST_TRACK_LIMIT - count));
                 this.insertTracks(db, id, accepted, count);
 
-                return { created, added: accepted.length, total: count + accepted.length };
+                return { name: storedName, created, added: accepted.length, total: count + accepted.length };
             });
 
             return result ?? null;
