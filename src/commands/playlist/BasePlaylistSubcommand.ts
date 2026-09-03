@@ -2,11 +2,11 @@ import { ComponentType, MessageFlags } from 'discord.js';
 
 import { PlaylistButtonId } from '../../@types/index.js';
 import { embeds } from '../../embeds/index.js';
+import { BaseSubcommand } from '../base/BaseSubcommand.js';
 
-import type { Client } from 'discord.js';
-import type { Bot } from '../../@types/index.js';
 import type { PlaylistOverwriteAction } from '../../embeds/playlist.embed.js';
 import type { PlaylistManager } from '../../lib/PlaylistManager.js';
+import type { SubcommandContext } from '../base/BaseSubcommand.js';
 import type { CommandContext } from '../base/CommandContext.js';
 
 
@@ -25,10 +25,7 @@ export type PlaylistSubcommandName =
 /**
  * Dependencies shared by playlist subcommand executions
  */
-export interface PlaylistSubcommandContext {
-    bot: Bot;
-    client: Client;
-    command: CommandContext;
+export interface PlaylistSubcommandContext extends SubcommandContext {
     playlistManager: PlaylistManager;
 }
 
@@ -37,13 +34,8 @@ const CONFIRMATION_TIMEOUT_MS = 30_000;
 /**
  * Base contract and shared behavior for playlist subcommands.
  */
-export abstract class BasePlaylistSubcommand {
-    public abstract readonly name: PlaylistSubcommandName;
-
-    /**
-     * Execute the playlist subcommand
-     */
-    public abstract execute(context: PlaylistSubcommandContext): Promise<void>;
+export abstract class BasePlaylistSubcommand extends BaseSubcommand<PlaylistSubcommandContext> {
+    public abstract override readonly name: PlaylistSubcommandName;
 
     /**
      * Read a playlist name from message arguments or slash command options

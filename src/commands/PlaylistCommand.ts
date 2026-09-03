@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 import { ApplicationCommandOptionType } from 'discord.js';
 
-import { BaseCommand } from './base/BaseCommand.js';
+import { BaseGroupCommand } from './base/BaseGroupCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { DeletePlaylistSubcommand } from './playlist/DeletePlaylistSubcommand.js';
 import { ImportPlaylistSubcommand } from './playlist/ImportPlaylistSubcommand.js';
@@ -20,6 +20,7 @@ import type { Bot, CommandMetadata } from '../@types/index.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type {
     BasePlaylistSubcommand,
+    PlaylistSubcommandContext,
     PlaylistSubcommandName,
 } from './playlist/BasePlaylistSubcommand.js';
 
@@ -27,8 +28,8 @@ import type {
 /**
  * Coordinate playlist subcommands for message and slash command requests
  */
-export class PlaylistCommand extends BaseCommand {
-    readonly #subcommands: BasePlaylistSubcommand[] = [
+export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext> {
+    protected readonly subcommands: BasePlaylistSubcommand[] = [
         new DeletePlaylistSubcommand(),
         new ImportPlaylistSubcommand(),
         new ListPlaylistsSubcommand(),
@@ -37,6 +38,9 @@ export class PlaylistCommand extends BaseCommand {
         new SavePlaylistSubcommand(),
         new ShowPlaylistInfoSubcommand(),
     ];
+
+    protected readonly unknownSubcommandKey = 'commands:ERROR_PLAYLIST_SUBCOMMAND_UNKNOWN';
+    protected readonly defaultSubcommand = 'list';
 
     /**
      * Build playlist command metadata and slash command options
@@ -129,51 +133,31 @@ export class PlaylistCommand extends BaseCommand {
     }
 
     /**
-     * Resolve and execute the requested playlist subcommand
+     * Check that playlists are enabled and storage is available
      */
-    protected async run(
+    protected async createSubcommandContext(
         bot: Bot,
         client: Client,
         command: CommandContext,
-    ): Promise<void> {
+    ): Promise<PlaylistSubcommandContext | null> {
         if (!bot.config.playlist.enabled) {
             await command.replyEphemeralError(
                 bot,
                 command.t('commands:ERROR_PLAYLIST_DISABLED'),
             );
-            return;
+            return null;
         }
 
-        // Ensure playlist storage is available before dispatching
         const playlistManager = bot.playlistManager;
         if (!playlistManager) {
             await command.replyEphemeralError(
                 bot,
                 command.t('commands:ERROR_PLAYLIST_NOT_INITIALIZED'),
             );
-            return;
+            return null;
         }
 
-        // Normalize the subcommand name from either command source (default to 'list')
-        const name = (
-            command.isMessage()
-                ? command.args[0]?.toLowerCase()
-                : command.getInteraction().options.getSubcommand(false)
-        ) || 'list';
-
-        // Find the matching OOP subcommand implementation
-        const subcommand = this.#subcommands.find(
-            (candidate) => candidate.name === name,
-        );
-        if (!subcommand) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('commands:ERROR_PLAYLIST_SUBCOMMAND_UNKNOWN'),
-            );
-            return;
-        }
-
-        await subcommand.execute({ bot, client, command, playlistManager });
+        return { bot, client, command, playlistManager };
     }
 
     /**

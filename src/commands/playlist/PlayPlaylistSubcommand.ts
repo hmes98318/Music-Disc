@@ -24,11 +24,13 @@ interface PlaylistLoadResult {
 }
 
 type PlayerRequester = Parameters<Player['addTracks']>[1];
+
 /**
  * Load a stored playlist into the guild player and start playback
  */
 export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
     public readonly name: PlaylistSubcommandName = 'play';
+    public override readonly requiresVoiceChannel = true;
 
     /**
      * Validate the playlist and begin the playback workflow
@@ -124,43 +126,14 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
     }
 
     /**
-     * Validate voice channel restrictions and blacklist membership
+     * Get the user's voice channel unless a blacklisted user is in it
      */
     private async getVoiceChannel(
         context: PlaylistSubcommandContext,
     ): Promise<VoiceBasedChannel | null> {
-        const { bot, client, command } = context;
+        const { bot, command } = context;
         const voiceChannel = command.member?.voice.channel;
-        if (!voiceChannel) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('events:ERROR_NOT_IN_VOICE_CHANNEL'),
-            );
-            return null;
-        }
-
-        // Enforce the configured voice channel when one is specified
-        if (bot.config.bot.specifyVoiceChannel &&
-            voiceChannel.id !== bot.config.bot.specifyVoiceChannel) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('events:ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL', {
-                    channelId: bot.config.bot.specifyVoiceChannel,
-                }),
-            );
-            return null;
-        }
-
-        // Prevent controlling a player from a different voice channel
-        const guild = await client.guilds.fetch(command.guild!.id);
-        const botVoiceChannelId = guild.members.me?.voice.channelId;
-        if (botVoiceChannelId && voiceChannel.id !== botVoiceChannelId) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('events:ERROR_NOT_IN_SAME_VOICE_CHANNEL'),
-            );
-            return null;
-        }
+        if (!voiceChannel) return null;
 
         const blockedUsers = isUserInBlacklist(
             voiceChannel,

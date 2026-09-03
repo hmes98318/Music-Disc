@@ -17,6 +17,14 @@ export interface ValidationResult {
 }
 
 /**
+ * A violated voice channel rule, as an i18n key with its interpolation options
+ */
+export interface VoiceChannelError {
+    key: string;
+    options?: Record<string, string>;
+}
+
+/**
  * Command validator for shared validation logic between message and interaction commands
  */
 export class CommandValidator {
@@ -169,52 +177,57 @@ export class CommandValidator {
             return { valid: true };
         }
 
-        const voiceChannel = member.voice.channel;
+        const error = await this.findVoiceChannelError(bot, client, member, guildId);
+        if (!error) {
+            return { valid: true };
+        }
+
         const username = source instanceof Message ? source.author.username : source.user.username;
         const content = source instanceof Message ? source.content : `/${source.commandName}`;
         const lng = bot.guildLanguageManager?.get(source.guildId!);
 
-        // Check if user is in voice channel
+        await source.reply({
+            embeds: [embeds.textErrorMsg(bot, bot.i18n.t(error.key, { ...error.options, lng }))],
+            allowedMentions: { repliedUser: false }
+        }).catch((replyError) => {
+            bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${replyError}`);
+        });
+
+        return { valid: false, errorSent: true };
+    }
+
+    /**
+     * Find the first voice channel rule the member breaks:
+     * not in a voice channel, outside the specified channel, or not in the bot's channel.
+     * Shared with commands that need the check for a single subcommand.
+     *
+     * @returns The i18n key (and options) describing the violation, or `null` when the member passes
+     */
+    public static async findVoiceChannelError(
+        bot: Bot,
+        client: Client,
+        member: GuildMember,
+        guildId: string
+    ): Promise<VoiceChannelError | null> {
+        const voiceChannel = member.voice.channel;
+
         if (!voiceChannel) {
-            await source.reply({
-                embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_NOT_IN_VOICE_CHANNEL', { lng }))],
-                allowedMentions: { repliedUser: false }
-            }).catch((error) => {
-                bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
-            });
-
-            return { valid: false, errorSent: true };
+            return { key: 'events:ERROR_NOT_IN_VOICE_CHANNEL' };
         }
 
-        // Check if user is in specified voice channel
         if (bot.config.bot.specifyVoiceChannel && voiceChannel.id !== bot.config.bot.specifyVoiceChannel) {
-            await source.reply({
-                embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL', {
-                    channelId: bot.config.bot.specifyVoiceChannel,
-                    lng
-                }))],
-                allowedMentions: { repliedUser: false }
-            }).catch((error) => {
-                bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
-            });
-
-            return { valid: false, errorSent: true };
+            return {
+                key: 'events:ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL',
+                options: { channelId: bot.config.bot.specifyVoiceChannel }
+            };
         }
 
-        // Check if user is in same voice channel as bot
         const guild = await client.guilds.fetch(guildId);
         if (guild.members.me?.voice.channel && voiceChannel.id !== guild.members.me.voice.channelId) {
-            await source.reply({
-                embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_NOT_IN_SAME_VOICE_CHANNEL', { lng }))],
-                allowedMentions: { repliedUser: false }
-            }).catch((error) => {
-                bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
-            });
-
-            return { valid: false, errorSent: true };
+            return { key: 'events:ERROR_NOT_IN_SAME_VOICE_CHANNEL' };
         }
 
-        return { valid: true };
+        return null;
     }
 
     /**
