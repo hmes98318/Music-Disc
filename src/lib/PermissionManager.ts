@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { DJManager } from './DjManager.js';
-import { DJModeEnum, AdminModeEnum } from '../@types/index.js';
+import { AdminModeEnum } from '../@types/index.js';
 
 import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -39,22 +39,6 @@ export class PermissionManager {
         }
 
         return DJManager.isDJ(bot, userId, member, player);
-    }
-
-    /**
-     * Legacy DJ permission check for backward compatibility
-     */
-    public static legacyDJCheck(bot: Bot, userId: string, member: GuildMember | null, player?: Player): boolean {
-        if (this.isAdmin(bot, userId, member)) {
-            return true;
-        }
-
-        if (bot.config.bot.djMode === DJModeEnum.STATIC) {
-            const hasDJRole = member && bot.config.bot.djRoleId && member.roles.cache.has(bot.config.bot.djRoleId);
-            return bot.config.bot.dj.includes(userId) || !!hasDJRole;
-        } else {
-            return DJManager.isDJ(bot, userId, member, player);
-        }
     }
 }
 

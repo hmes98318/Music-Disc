@@ -103,11 +103,8 @@ export class PlaylistManager {
         if (!db) return false;
 
         try {
-            const playlist = this.getPlaylist(guildId, name);
-            if (!playlist) return false;
-
-            db.prepare('DELETE FROM playlists WHERE id = ?').run(playlist.id);
-            return true;
+            // Tracks are removed by ON DELETE CASCADE
+            return db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name).changes > 0;
         } catch (error) {
             this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error deleting playlist ${name}: ${error}`);
             return false;
