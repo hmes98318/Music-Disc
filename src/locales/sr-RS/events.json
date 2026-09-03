@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ Došlo je do greške prilikom izvršavanja komande, pokušajte ponovo",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ Ne mogu da dobijem podatke servera iz keša",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ Nisi na istom govornom kanalu kao ja",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "Molim te pridruži se određenom govornom kanalu <#{{channelId}}> i pozovi me",

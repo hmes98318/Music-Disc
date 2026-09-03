@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ Komut çalıştırılırken bir hata oluştu, lütfen tekrar deneyin",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ Sunucu verileri önbellekten alınamadı",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ Bot ile aynı ses kanalında bulunmuyorsunuz",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "Lütfen belirtilen ses kanalına <#{{channelId}}> katılın ve beni çağırın",

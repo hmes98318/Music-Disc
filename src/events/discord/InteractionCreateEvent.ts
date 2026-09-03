@@ -258,7 +258,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             bot.logger.error( bot.shardId, `[interactionCreate] Error executing command /${interaction.commandName}: ${error}`);
             if (interaction.deferred) {
                 await interaction.editReply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_PLAY_MUSIC', { lng, reason: 'Command Execution Error' }))],
+                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_COMMAND_EXECUTION', { lng }))],
                 }).catch(() => {});
             }
         }

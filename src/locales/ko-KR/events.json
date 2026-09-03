@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ 명령을 실행하는 중 오류가 발생했습니다. 다시 시도해 주세요",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ 서버 데이터를 캐시에서 가져올 수 없습니다",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ 봇과 같은 음성 채널에 있지 않습니다",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "지정된 음성 채널 <#{{channelId}}>에 참여 후 요청을 해주세요",

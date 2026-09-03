@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ An error occurred while running the command, please try again",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ Unable to get guild data in cache",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ You are not on the same audio channel as me",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "Please join the specified voice channel <#{{channelId}}> and call me",

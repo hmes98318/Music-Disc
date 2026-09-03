@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ Произошла ошибка при выполнении команды, попробуйте ещё раз",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ Не удалось получить данные сервера из кэша",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ Вы не находитесь в одном голосовом канале со мной",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "Пожалуйста, зайдите в голосовой канал <#{{channelId}}> и позовите меня",

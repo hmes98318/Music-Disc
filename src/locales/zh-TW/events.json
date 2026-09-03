@@ -1,4 +1,5 @@
 {
+  "ERROR_COMMAND_EXECUTION": "❌ 執行命令時發生錯誤，請稍後再試",
   "ERROR_GET_GUILD_DATA_CACHE": "❌ 無法從快取中獲取伺服器數據。",
   "ERROR_NOT_IN_SAME_VOICE_CHANNEL": "❌ 您不在與我相同的語音頻道中。",
   "ERRPR_NOT_IN_SPECIFIC_VOICE_CHANNEL": "請加入指定的語音頻道 <#{{channelId}}> 並呼叫我。",
