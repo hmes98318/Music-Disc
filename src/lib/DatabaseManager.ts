@@ -91,12 +91,10 @@ export class DatabaseManager {
                 voice_channel_id TEXT NOT NULL,
                 text_channel_id TEXT NOT NULL,
                 tracks TEXT NOT NULL,
-                current_track_index INTEGER NOT NULL,
                 volume INTEGER NOT NULL,
                 repeat_mode INTEGER NOT NULL,
                 paused INTEGER NOT NULL,
-                position INTEGER NOT NULL,
-                timestamp INTEGER NOT NULL
+                position INTEGER NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS guild_volumes (
@@ -114,16 +112,16 @@ export class DatabaseManager {
             );
 
             CREATE TABLE IF NOT EXISTS playlists (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id INTEGER PRIMARY KEY,
                 guild_id TEXT NOT NULL,
-                name TEXT NOT NULL,
+                name TEXT NOT NULL COLLATE NOCASE,
                 created_at INTEGER NOT NULL,
                 is_m3u INTEGER DEFAULT 0,
                 UNIQUE(guild_id, name)
             );
 
             CREATE TABLE IF NOT EXISTS playlist_tracks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id INTEGER PRIMARY KEY,
                 playlist_id INTEGER NOT NULL,
                 title TEXT NOT NULL,
                 url TEXT NOT NULL,
@@ -133,6 +131,9 @@ export class DatabaseManager {
                 position INTEGER NOT NULL,
                 FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE
             );
+
+            CREATE INDEX IF NOT EXISTS idx_playlist_tracks_playlist_position
+                ON playlist_tracks(playlist_id, position);
         `);
 
         const columns = this.db.prepare('PRAGMA table_info(playlists)').all() as Array<{ name: string }>;

@@ -3,12 +3,10 @@ export interface QueueTableRow {
     voice_channel_id: string;
     text_channel_id: string;
     tracks: string;
-    current_track_index: number;
     volume: number;
     repeat_mode: number;
     paused: number;
     position: number;
-    timestamp: number;
 }
 
 export interface GuildVolumeTableRow {

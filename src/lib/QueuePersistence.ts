@@ -20,12 +20,10 @@ interface PersistedQueue {
     voiceChannelId: string;
     textChannelId: string;
     tracks: SerializedTrack[];
-    currentTrackIndex: number;
     volume: number;
     repeatMode: number;
     paused: boolean;
     position: number;
-    timestamp: number;
 }
 
 /**
@@ -164,12 +162,10 @@ export class QueuePersistence {
                 voiceChannelId: player.voiceChannelId || '',
                 textChannelId: player.textChannelId || '',
                 tracks: serializedTracks,
-                currentTrackIndex: 0,
                 volume: currentVolume,
                 repeatMode: player.repeatMode,
                 paused: currentTrack ? player.paused : false,
-                position: currentTrack ? player.position : 0,
-                timestamp: Date.now()
+                position: currentTrack ? player.position : 0
             };
 
             this.bot.databaseManager.executeTransaction(
@@ -181,25 +177,21 @@ export class QueuePersistence {
                             voice_channel_id,
                             text_channel_id,
                             tracks,
-                            current_track_index,
                             volume,
                             repeat_mode,
                             paused,
-                            position,
-                            timestamp
+                            position
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     `).run(
                         data.guildId,
                         data.voiceChannelId,
                         data.textChannelId,
                         JSON.stringify(data.tracks),
-                        data.currentTrackIndex,
                         data.volume,
                         data.repeatMode,
                         data.paused ? 1 : 0,
-                        data.position,
-                        data.timestamp
+                        data.position
                     );
                 },
                 queueData
@@ -229,12 +221,10 @@ export class QueuePersistence {
                     voice_channel_id,
                     text_channel_id,
                     tracks,
-                    current_track_index,
                     volume,
                     repeat_mode,
                     paused,
-                    position,
-                    timestamp
+                    position
                 FROM queues
             `);
             const rows = stmt.all() as QueueTableRow[];
@@ -248,12 +238,10 @@ export class QueuePersistence {
                         voiceChannelId: row.voice_channel_id,
                         textChannelId: row.text_channel_id,
                         tracks: JSON.parse(row.tracks),
-                        currentTrackIndex: row.current_track_index,
                         volume: row.volume,
                         repeatMode: row.repeat_mode,
                         paused: row.paused === 1,
-                        position: row.position,
-                        timestamp: row.timestamp
+                        position: row.position
                     });
                 } catch (parseError) {
                     this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Corrupted queue data for guild ${row.guild_id}, skipping: ${parseError}`);
