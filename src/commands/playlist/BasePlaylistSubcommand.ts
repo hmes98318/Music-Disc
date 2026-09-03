@@ -1,19 +1,18 @@
-import { ComponentType, MessageFlags } from 'discord.js';
-
-import { PlaylistButtonId } from '../../@types/index.js';
-import { embeds } from '../../embeds/index.js';
 import { BaseSubcommand } from '../base/BaseSubcommand.js';
 
-import type { PlaylistOverwriteAction } from '../../embeds/playlist.embed.js';
-import type { PlaylistManager } from '../../lib/PlaylistManager.js';
+import type { Player } from 'lavashark';
+import type { NewPlaylistTrack, PlaylistManager } from '../../lib/PlaylistManager.js';
 import type { SubcommandContext } from '../base/BaseSubcommand.js';
 import type { CommandContext } from '../base/CommandContext.js';
 
+
+type QueueTrack = Player['queue']['tracks'][number];
 
 /**
  * Supported playlist subcommand names
  */
 export type PlaylistSubcommandName =
+    | 'add'
     | 'delete'
     | 'info'
     | 'list'
@@ -27,8 +26,6 @@ export type PlaylistSubcommandName =
 export interface PlaylistSubcommandContext extends SubcommandContext {
     playlistManager: PlaylistManager;
 }
-
-const CONFIRMATION_TIMEOUT_MS = 30_000;
 
 /**
  * Base contract and shared behavior for playlist subcommands.
@@ -64,111 +61,31 @@ export abstract class BasePlaylistSubcommand extends BaseSubcommand<PlaylistSubc
     }
 
     /**
-     * Ask the command user to confirm replacing an existing playlist
+     * Read the playlist name and URL used by `add`.
+     * In a text command the last argument is the URL and the name may contain spaces.
      */
-    protected async confirmOverwrite(
-        context: PlaylistSubcommandContext,
-        action: PlaylistOverwriteAction,
-        name: string,
-        trackCount: number,
-    ): Promise<boolean> {
-        const { bot, command } = context;
-        const confirmId = action === 'save'
-            ? PlaylistButtonId.SaveConfirm
-            : PlaylistButtonId.ImportConfirm;
-        // Send one confirmation message for both save and import workflows
-        const message = await command.reply({
-            embeds: [embeds.playlistOverwrite(
-                bot,
-                action,
-                name,
-                trackCount,
-                command.language,
-            )],
-            components: [embeds.playlistOverwriteButtons(
-                bot,
-                action,
-                command.language,
-            )],
-        });
-        const collector = message.createMessageComponentCollector({
-            componentType: ComponentType.Button,
-            time: CONFIRMATION_TIMEOUT_MS,
-        });
+    protected getNameAndUrl(command: CommandContext): { name: string; url: string } | null {
+        if (command.isInteraction()) {
+            const name = command.getStringOption('name')?.trim();
+            const url = command.getStringOption('url')?.trim();
+            return name && url ? { name, url } : null;
+        }
 
-        return await new Promise<boolean>((resolve) => {
-            let settled = false;
-
-            collector.on('collect', async (interaction) => {
-                // Only the user who invoked the command may confirm the action
-                if (interaction.user.id !== command.user.id) {
-                    await interaction.reply({
-                        content: command.t(
-                            'commands:ERROR_ONLY_COMMAND_USER_CONFIRM',
-                        ),
-                        flags: MessageFlags.Ephemeral,
-                    });
-                    return;
-                }
-
-                const confirmed = interaction.customId === confirmId;
-                settled = true;
-                const cancelKey = action === 'save'
-                    ? 'commands:MESSAGE_PLAYLIST_SAVE_CANCELLED'
-                    : 'commands:MESSAGE_PLAYLIST_IMPORT_CANCELLED';
-
-                try {
-                    await interaction.update({
-                        content: command.t(confirmed
-                            ? 'commands:MESSAGE_PLAYLIST_OVERWRITING'
-                            : cancelKey),
-                        components: [],
-                        embeds: [],
-                    });
-                } catch (error) {
-                    this.logInteractionError(context, 'update', error);
-                }
-
-                collector.stop();
-                resolve(confirmed);
-            });
-
-            collector.on('end', async (_collected, reason) => {
-                // Replace expired controls with a localized timeout message
-                if (settled) return;
-                settled = true;
-
-                if (reason === 'time') {
-                    const timeoutKey = action === 'save'
-                        ? 'commands:MESSAGE_PLAYLIST_SAVE_TIMEOUT'
-                        : 'commands:MESSAGE_PLAYLIST_IMPORT_TIMEOUT';
-                    try {
-                        await message.edit({
-                            content: command.t(timeoutKey),
-                            components: [],
-                            embeds: [],
-                        });
-                    } catch (error) {
-                        this.logInteractionError(context, 'expire', error);
-                    }
-                }
-
-                resolve(false);
-            });
-        });
+        const url = command.args.at(-1)?.trim();
+        const name = command.args.slice(1, -1).join(' ').trim();
+        return name && url ? { name, url } : null;
     }
 
     /**
-     * Log failures raised after the command execution stack has returned
+     * Convert a LavaShark track into the playlist storage shape
      */
-    private logInteractionError(
-        context: PlaylistSubcommandContext,
-        action: string,
-        error: unknown,
-    ): void {
-        context.bot.logger.error(
-            context.bot.shardId,
-            `[PlaylistCommand] Failed to ${action} interaction: ${error}`,
-        );
+    protected serializeTrack(track: QueueTrack): NewPlaylistTrack {
+        return {
+            author: track.author || null,
+            duration: track.duration.value,
+            encoded: 'encoded' in track ? track.encoded : null,
+            title: track.title,
+            url: track.uri,
+        };
     }
 }

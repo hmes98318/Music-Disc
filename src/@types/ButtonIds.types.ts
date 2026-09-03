@@ -52,16 +52,6 @@ export enum SelectButtonId {
 }
 
 /**
- * Playlist interaction button IDs
- */
-export enum PlaylistButtonId {
-    ImportCancel = 'playlist-import-cancel',
-    ImportConfirm = 'playlist-import-confirm',
-    SaveCancel = 'playlist-save-cancel',
-    SaveConfirm = 'playlist-save-confirm',
-}
-
-/**
  * Page navigation button IDs for paginated messages
  */
 export enum PageButtonId {

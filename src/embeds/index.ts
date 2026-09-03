@@ -8,8 +8,6 @@ import {
     playlistList,
     playlistLoadProgress,
     playlistLoadResult,
-    playlistOverwrite,
-    playlistOverwriteButtons,
 } from './playlist.embed.js';
 import { addTrack, addPlaylist, queue } from './queue.embed.js';
 import { radioList } from './radio.embed.js';
@@ -40,8 +38,6 @@ const embeds = {
     playlistList,
     playlistLoadProgress,
     playlistLoadResult,
-    playlistOverwrite,
-    playlistOverwriteButtons,
     queue,
     radioList,
     removeList,

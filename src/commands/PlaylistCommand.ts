@@ -3,6 +3,7 @@ import { ApplicationCommandOptionType } from 'discord.js';
 
 import { BaseGroupCommand } from './base/BaseGroupCommand.js';
 import { CommandCategory } from '../@types/index.js';
+import { AddPlaylistSubcommand } from './playlist/AddPlaylistSubcommand.js';
 import { DeletePlaylistSubcommand } from './playlist/DeletePlaylistSubcommand.js';
 import { ListPlaylistsSubcommand } from './playlist/ListPlaylistsSubcommand.js';
 import { PlayPlaylistSubcommand } from './playlist/PlayPlaylistSubcommand.js';
@@ -29,6 +30,7 @@ import type {
  */
 export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext> {
     protected readonly subcommands: BasePlaylistSubcommand[] = [
+        new AddPlaylistSubcommand(),
         new DeletePlaylistSubcommand(),
         new ListPlaylistsSubcommand(),
         new PlayPlaylistSubcommand(),
@@ -50,6 +52,26 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
             description: i18next.t('commands:CONFIG_PLAYLIST_DESCRIPTION', { lng }),
             name: 'playlist',
             options: [
+                {
+                    description: i18next.t(
+                        'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_ADD',
+                        { lng }
+                    ),
+                    name: 'add',
+                    options: [
+                        this.createNameOption(true, lng),
+                        {
+                            description: i18next.t(
+                                'commands:CONFIG_PLAYLIST_OPTION_URL',
+                                { lng }
+                            ),
+                            name: 'url',
+                            required: true,
+                            type: ApplicationCommandOptionType.String,
+                        },
+                    ],
+                    type: ApplicationCommandOptionType.Subcommand,
+                },
                 this.createNamedSubcommand(
                     'save',
                     'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_SAVE',

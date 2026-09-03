@@ -1,12 +1,4 @@
-import {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    EmbedBuilder,
-    escapeMarkdown,
-} from 'discord.js';
-
-import { PlaylistButtonId } from '../@types/index.js';
+import { EmbedBuilder, escapeMarkdown } from 'discord.js';
 
 import type { HexColorString } from 'discord.js';
 import type { Bot } from '../@types/index.js';
@@ -18,8 +10,6 @@ export interface PlaylistSummary {
     trackCount: number;
     createdAt: number;
 }
-
-export type PlaylistOverwriteAction = 'import' | 'save';
 
 const PLAYLIST_INFO_PAGE_SIZE = 10;
 const MAX_TRACK_TITLE_LENGTH = 250;
@@ -130,58 +120,10 @@ const playlistLoadResult = (
         }));
 };
 
-const playlistOverwrite = (
-    bot: Bot,
-    action: PlaylistOverwriteAction,
-    name: string,
-    trackCount: number,
-    lng?: string,
-): EmbedBuilder => {
-    const descriptionKey = action === 'save'
-        ? 'commands:MESSAGE_PLAYLIST_SAVE_EXISTS_DESCRIPTION'
-        : 'commands:MESSAGE_PLAYLIST_EXISTS_DESCRIPTION';
-
-    return new EmbedBuilder()
-        .setColor(getColor(bot, 'warning'))
-        .setTitle(bot.i18n.t('commands:MESSAGE_PLAYLIST_EXISTS_TITLE', { lng }))
-        .setDescription(bot.i18n.t(descriptionKey, {
-            count: trackCount,
-            name,
-            lng,
-        }))
-        .setTimestamp();
-};
-
-const playlistOverwriteButtons = (
-    bot: Bot,
-    action: PlaylistOverwriteAction,
-    lng?: string,
-): ActionRowBuilder<ButtonBuilder> => {
-    const confirmId = action === 'save'
-        ? PlaylistButtonId.SaveConfirm
-        : PlaylistButtonId.ImportConfirm;
-    const cancelId = action === 'save'
-        ? PlaylistButtonId.SaveCancel
-        : PlaylistButtonId.ImportCancel;
-
-    return new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder()
-            .setCustomId(confirmId)
-            .setLabel(bot.i18n.t('commands:LABEL_OVERWRITE', { lng }))
-            .setStyle(ButtonStyle.Danger),
-        new ButtonBuilder()
-            .setCustomId(cancelId)
-            .setLabel(bot.i18n.t('commands:LABEL_CANCEL', { lng }))
-            .setStyle(ButtonStyle.Secondary),
-    );
-};
-
 export {
     PLAYLIST_INFO_PAGE_SIZE,
     playlistInfo,
     playlistList,
     playlistLoadProgress,
     playlistLoadResult,
-    playlistOverwrite,
-    playlistOverwriteButtons,
 };
