@@ -1,26 +1,42 @@
 import i18next from 'i18next';
 import { ApplicationCommandOptionType } from 'discord.js';
-import { RepeatMode } from 'lavashark';
 
-import { BaseCommand } from './base/BaseCommand.js';
+import { BaseGroupCommand } from './base/BaseGroupCommand.js';
 import { CommandCategory } from '../@types/index.js';
-import { PlayerSession } from '../lib/PlayerSession.js';
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
-import { resolveStoredTrack } from '../utils/functions/trackResolver.js';
+import { AddRadioSubcommand } from './radio/AddRadioSubcommand.js';
+import { ImportRadioSubcommand } from './radio/ImportRadioSubcommand.js';
+import { ListRadioSubcommand } from './radio/ListRadioSubcommand.js';
+import { PlayRadioSubcommand } from './radio/PlayRadioSubcommand.js';
+import { RemoveRadioSubcommand } from './radio/RemoveRadioSubcommand.js';
 
-import type { Client, GuildMember } from 'discord.js';
-import type { Track } from 'lavashark';
-import type { CommandContext } from './base/CommandContext.js';
+import type {
+    ApplicationCommandStringOptionData,
+    ApplicationCommandSubCommandData,
+    Client,
+} from 'discord.js';
 import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { CommandContext } from './base/CommandContext.js';
+import type {
+    BaseRadioSubcommand,
+    RadioSubcommandContext,
+} from './radio/BaseRadioSubcommand.js';
 
 
-const DEFAULT_MAX_SAMPLES_COUNT = 10;
+/**
+ * Manage and play the radio stations saved for a guild
+ */
+export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
+    protected readonly subcommands: BaseRadioSubcommand[] = [
+        new AddRadioSubcommand(),
+        new ImportRadioSubcommand(),
+        new ListRadioSubcommand(),
+        new PlayRadioSubcommand(),
+        new RemoveRadioSubcommand(),
+    ];
 
-const normalizeSearchTerm = (value: string): string =>
-    value.toLowerCase().replace(/['’`\s_-]/g, '');
+    protected readonly unknownSubcommandKey = 'commands:ERROR_RADIO_SUBCOMMAND_UNKNOWN';
+    protected readonly defaultSubcommand = 'list';
 
-
-export class RadioCommand extends BaseCommand {
     public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
         return {
             name: 'radio',
@@ -28,166 +44,75 @@ export class RadioCommand extends BaseCommand {
             description: i18next.t('commands:CONFIG_RADIO_DESCRIPTION', { lng }),
             usage: i18next.t('commands:CONFIG_RADIO_USAGE', { lng }),
             category: CommandCategory.MUSIC,
-            voiceChannel: true,
+            voiceChannel: false,
             showHelp: true,
             sendTyping: true,
             options: [
-                {
-                    name: 'playlist',
-                    description: i18next.t('commands:CONFIG_RADIO_OPTION_PLAYLIST', { lng }),
-                    type: ApplicationCommandOptionType.String,
-                    required: true
-                },
-                {
-                    name: 'channel',
-                    description: i18next.t('commands:CONFIG_RADIO_OPTION_CHANNEL', { lng }),
-                    type: ApplicationCommandOptionType.String,
-                    required: true
-                }
-            ]
+                this.createSubcommand('play', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_PLAY', [this.createNameOption(lng)], lng),
+                this.createSubcommand('list', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_LIST', [], lng),
+                this.createSubcommand('add', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_ADD', [
+                    this.createNameOption(lng),
+                    this.createUrlOption('commands:CONFIG_RADIO_OPTION_STREAM_URL', lng),
+                ], lng),
+                this.createSubcommand('import', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_IMPORT', [
+                    this.createUrlOption('commands:CONFIG_RADIO_OPTION_M3U_URL', lng),
+                ], lng),
+                this.createSubcommand('remove', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_REMOVE', [this.createNameOption(lng)], lng),
+            ],
         };
     }
 
-    protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        if (!bot.config.playlist.enabled) {
-            await context.replyEphemeralError(
-                bot,
-                context.t('commands:ERROR_PLAYLIST_DISABLED'),
-            );
-            return;
+    /**
+     * Check that radio is enabled and station storage is available
+     */
+    protected async createSubcommandContext(
+        bot: Bot,
+        client: Client,
+        command: CommandContext,
+    ): Promise<RadioSubcommandContext | null> {
+        if (!bot.config.radio.enabled) {
+            await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_DISABLED'));
+            return null;
         }
 
-        if (!bot.playlistManager) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAYLIST_NOT_INITIALIZED'));
-            return;
+        const radioStationManager = bot.radioStationManager;
+        if (!radioStationManager) {
+            await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_NOT_INITIALIZED'));
+            return null;
         }
 
-        const guildId = context.guild!.id;
-        let playlistName: string;
-        let channelQuery: string;
+        return { bot, client, command, radioStationManager };
+    }
 
-        if (context.isMessage()) {
-            const args = context.args;
-            if (args.length < 2) {
-                await context.replyEphemeralError(bot, context.t('commands:ERROR_RADIO_USAGE_EXAMPLE', { prefix: bot.config.bot.prefix }));
-                return;
-            }
-            playlistName = args[0];
-            channelQuery = args.slice(1).join(' ');
-        } else {
-            playlistName = context.getInteraction().options.getString('playlist', true);
-            channelQuery = context.getInteraction().options.getString('channel', true);
-        }
+    private createSubcommand(
+        name: string,
+        descriptionKey: string,
+        options: ApplicationCommandStringOptionData[],
+        lng?: string,
+    ): ApplicationCommandSubCommandData {
+        return {
+            name,
+            description: i18next.t(descriptionKey, { lng }),
+            options,
+            type: ApplicationCommandOptionType.Subcommand,
+        };
+    }
 
-        if (!playlistName || !channelQuery) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_RADIO_REQUIRED_ARGS'));
-            return;
-        }
+    private createNameOption(lng?: string): ApplicationCommandStringOptionData {
+        return {
+            name: 'name',
+            description: i18next.t('commands:CONFIG_RADIO_OPTION_NAME', { lng }),
+            required: true,
+            type: ApplicationCommandOptionType.String,
+        };
+    }
 
-        const playlist = bot.playlistManager!.getPlaylist(guildId, playlistName);
-        if (!playlist || !playlist.tracks || playlist.tracks.length === 0) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAYLIST_NOT_FOUND', { name: playlistName }));
-            return;
-        }
-
-        const queryNormalized = normalizeSearchTerm(channelQuery);
-        if (!queryNormalized) {
-            await context.replyEphemeralError(
-                bot,
-                context.t('commands:ERROR_RADIO_REQUIRED_ARGS'),
-            );
-            return;
-        }
-
-        const exactMatch = playlist.tracks.find(
-            (track) => normalizeSearchTerm(track.title) === queryNormalized,
-        );
-        const matchedTracks = exactMatch
-            ? [exactMatch]
-            : playlist.tracks.filter(
-                (track) => normalizeSearchTerm(track.title).includes(queryNormalized),
-            );
-
-        if (matchedTracks.length === 0) {
-            const samples = playlist.tracks.slice(0, DEFAULT_MAX_SAMPLES_COUNT).map(t => `\`${t.title}\``).join(', ');
-            await context.replyEphemeralError(
-                bot,
-                context.t('commands:ERROR_RADIO_NO_MATCH_PLAYLIST', { playlistName, channelQuery, samples })
-            );
-            return;
-        }
-
-        const member = context.isMessage()
-            ? context.getMessage().member as GuildMember | null
-            : context.getInteraction().member as GuildMember | null;
-
-        const voiceChannel = member?.voice.channel;
-        if (!voiceChannel) {
-            await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
-            return;
-        }
-
-        const targetTrack = matchedTracks[0];
-
-        const player = await PlayerSession.ensure(bot, client, context, voiceChannel);
-        if (!player) return;
-
-        const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, player);
-
-        await context.replySuccess(bot, context.t('commands:MESSAGE_RADIO_SEARCHING', { playlist: playlistName, title: targetTrack.title }));
-
-        try {
-            const radioTrack = await resolveStoredTrack(
-                client.lavashark,
-                targetTrack,
-                { titleSearch: false },
-            );
-
-            if (radioTrack) {
-                const track = radioTrack;
-                track.setRequester(
-                    requester as unknown as Parameters<Track['setRequester']>[0],
-                );
-
-                const isAlreadyPlaying = player.playing;
-
-                // Radio request replaces existing queue/radio & plays as playfirst
-                player.queue.tracks = player.queue.tracks.filter(
-                    (queuedTrack) => !isRadioTrack(queuedTrack),
-                );
-                player.queue.tracks.unshift(track);
-                track.isRadio = true;
-
-                if (isAlreadyPlaying) {
-                    if (player.repeatMode !== RepeatMode.OFF) {
-                        player.setRepeatMode(RepeatMode.OFF);
-                    }
-
-                    await player.skip();
-                } else {
-                    await player.setVolume(curVolume);
-                    await player.play().catch(async (error) => {
-                        bot.logger.error(bot.shardId, 'Error playing track: ' + error);
-                        return player!.destroy();
-                    });
-                }
-
-                if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-                    await client.queuePersistence.saveQueue(player);
-                }
-
-                if (context.channel && 'send' in context.channel) {
-                    await (context.channel as any).send({
-                        content: context.t('commands:MESSAGE_RADIO_PLAYING', { playlist: playlistName, title: targetTrack.title })
-                    });
-                }
-            } else {
-                await context.replyEphemeralError(bot, context.t('commands:ERROR_RADIO_STREAM_FAILED', { title: targetTrack.title }));
-            }
-        } catch (err) {
-            bot.logger.error(bot.shardId, `Error loading radio track ${targetTrack.title}: ${err}`);
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_RADIO_LOAD_FAILED', { error: err instanceof Error ? err.message : String(err) }));
-        }
+    private createUrlOption(descriptionKey: string, lng?: string): ApplicationCommandStringOptionData {
+        return {
+            name: 'url',
+            description: i18next.t(descriptionKey, { lng }),
+            required: true,
+            type: ApplicationCommandOptionType.String,
+        };
     }
 }

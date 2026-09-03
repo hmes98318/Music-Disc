@@ -15,7 +15,6 @@ import type { CommandContext } from '../base/CommandContext.js';
  */
 export type PlaylistSubcommandName =
     | 'delete'
-    | 'import'
     | 'info'
     | 'list'
     | 'play'
@@ -45,23 +44,6 @@ export abstract class BasePlaylistSubcommand extends BaseSubcommand<PlaylistSubc
             ? command.args.slice(1).join(' ')
             : command.getStringOption('name');
         return value?.trim() ?? '';
-    }
-
-    /**
-     * Read the playlist name and remote URL used by the import subcommand
-     */
-    protected getImportArguments(
-        command: CommandContext,
-    ): { name: string; url: string } | null {
-        if (command.isInteraction()) {
-            const name = command.getStringOption('name')?.trim();
-            const url = command.getStringOption('url')?.trim();
-            return name && url ? { name, url } : null;
-        }
-
-        const url = command.args.at(-1)?.trim();
-        const name = command.args.slice(1, -1).join(' ').trim();
-        return name && url ? { name, url } : null;
     }
 
     /**

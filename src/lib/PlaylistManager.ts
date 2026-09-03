@@ -22,13 +22,8 @@ export interface Playlist {
     guildId: string;
     name: string;
     createdAt: number;
-    isM3u?: boolean;
     tracks?: PlaylistTrack[];
 }
-
-export type PlaylistImportResult =
-    | {success: true; trackCount: number}
-    | {success: false; reason: 'EMPTY' | 'SAVE_FAILED' | 'TRACK_LIMIT'};
 
 export class PlaylistManager {
     private readonly bot: Bot;
@@ -64,7 +59,7 @@ export class PlaylistManager {
 
         try {
             const playlistRow = db.prepare(`
-                SELECT id, guild_id as guildId, name, created_at as createdAt, is_m3u as isM3u
+                SELECT id, guild_id as guildId, name, created_at as createdAt
                 FROM playlists
                 WHERE guild_id = ? AND name = ?
             `).get(guildId, name) as any;
@@ -76,7 +71,6 @@ export class PlaylistManager {
                 guildId: String(playlistRow.guildId),
                 name: String(playlistRow.name),
                 createdAt: Number(playlistRow.createdAt),
-                isM3u: Boolean(playlistRow.isM3u),
             };
 
             const tracks = db.prepare(`
@@ -145,7 +139,7 @@ export class PlaylistManager {
         }
     }
 
-    public saveCurrentQueue(guildId: string, name: string, tracks: Omit<PlaylistTrack, 'position'>[], isM3u: boolean = false): boolean {
+    public saveCurrentQueue(guildId: string, name: string, tracks: Omit<PlaylistTrack, 'position'>[]): boolean {
         const db = this.db;
         if (!db || tracks.length === 0 || tracks.length > PLAYLIST_TRACK_LIMIT) return false;
 
@@ -159,9 +153,9 @@ export class PlaylistManager {
                 db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name);
 
                 const playlistInfo = db.prepare(`
-                    INSERT INTO playlists (guild_id, name, created_at, is_m3u)
-                    VALUES (?, ?, ?, ?)
-                `).run(guildId, name, Date.now(), isM3u ? 1 : 0);
+                    INSERT INTO playlists (guild_id, name, created_at)
+                    VALUES (?, ?, ?)
+                `).run(guildId, name, Date.now());
                 const playlistId = Number(playlistInfo.lastInsertRowid);
 
                 for (let i = 0; i < tracks.length; i++) {
@@ -251,67 +245,5 @@ export class PlaylistManager {
             this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error removing track from playlist ${playlistId}: ${error}`);
             return false;
         }
-    }
-
-    public importFromM3u(guildId: string, name: string, m3uContent: string): PlaylistImportResult {
-        const tracks = this.parseM3U(m3uContent);
-        if (tracks.length === 0) return {success: false, reason: 'EMPTY'};
-        if (tracks.length > PLAYLIST_TRACK_LIMIT) return {success: false, reason: 'TRACK_LIMIT'};
-
-        const playlistTracks: Omit<PlaylistTrack, 'position'>[] = tracks.map(t => ({
-            title: t.title,
-            url: t.url,
-            duration: t.duration,
-            encoded: null,
-            author: null
-        }));
-
-        const success = this.saveCurrentQueue(guildId, name, playlistTracks, true);
-        return success
-            ? {success: true, trackCount: playlistTracks.length}
-            : {success: false, reason: 'SAVE_FAILED'};
-    }
-
-    private parseM3U(content: string): Array<{ title: string; url: string; duration: number }> {
-        const lines = content.split(/\r?\n/);
-        const tracks: Array<{ title: string; url: string; duration: number }> = [];
-
-        let currentTitle = '';
-        let currentDuration = 0;
-
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line) continue;
-
-            if (line.startsWith('#EXTINF:')) {
-                const infoPart = line.substring(8);
-                const commaIndex = infoPart.indexOf(',');
-                if (commaIndex !== -1) {
-                    const durationStr = infoPart.substring(0, commaIndex).trim();
-                    const titleStr = infoPart.substring(commaIndex + 1).trim();
-                    currentDuration = parseInt(durationStr, 10) || 0;
-                    currentTitle = titleStr;
-                } else {
-                    currentTitle = infoPart.trim();
-                    currentDuration = 0;
-                }
-            } else if (!line.startsWith('#')) {
-                if (line.startsWith('http://') || line.startsWith('https://')) {
-                    tracks.push({
-                        title: currentTitle || line,
-                        url: line,
-                        duration: currentDuration
-                    });
-
-                    if (tracks.length > PLAYLIST_TRACK_LIMIT) {
-                        return tracks;
-                    }
-                }
-                currentTitle = '';
-                currentDuration = 0;
-            }
-        }
-
-        return tracks;
     }
 }

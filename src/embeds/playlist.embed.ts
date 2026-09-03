@@ -7,7 +7,6 @@ import {
 } from 'discord.js';
 
 import { PlaylistButtonId } from '../@types/index.js';
-import { cst } from '../utils/constants.js';
 
 import type { HexColorString } from 'discord.js';
 import type { Bot } from '../@types/index.js';
@@ -99,25 +98,6 @@ const playlistInfo = (
         .setTimestamp();
 };
 
-const playlistInfoButtons = (
-    page: number,
-    totalPages: number,
-    disabled = false,
-): ActionRowBuilder<ButtonBuilder> => {
-    return new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder()
-            .setCustomId(PlaylistButtonId.InfoPrevious)
-            .setEmoji(cst.button.emoji.prev)
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(disabled || page <= 1),
-        new ButtonBuilder()
-            .setCustomId(PlaylistButtonId.InfoNext)
-            .setEmoji(cst.button.emoji.next)
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(disabled || page >= totalPages),
-    );
-};
-
 const playlistLoadProgress = (
     bot: Bot,
     name: string,
@@ -199,7 +179,6 @@ const playlistOverwriteButtons = (
 export {
     PLAYLIST_INFO_PAGE_SIZE,
     playlistInfo,
-    playlistInfoButtons,
     playlistList,
     playlistLoadProgress,
     playlistLoadResult,

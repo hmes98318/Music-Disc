@@ -23,3 +23,11 @@ export interface BlacklistedUserTableRow {
     user_id: string;
 }
 
+
+export interface RadioStationTableRow {
+    id: number;
+    guild_id: string;
+    name: string;
+    url: string;
+    created_at: number;
+}

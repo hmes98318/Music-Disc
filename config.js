@@ -182,6 +182,11 @@ const config = {
         enabled             : true              // Enable/disable playlist feature
     },
 
+    // Radio settings
+    radio: {
+        enabled             : true              // Enable/disable radio feature
+    },
+
     // SQLite database settings
     database: {
         path                : './data/database.db' // Path to SQLite database file

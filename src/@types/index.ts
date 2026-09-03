@@ -19,6 +19,7 @@ import type { QueuePersistence } from '../lib/QueuePersistence.js';
 import type { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import type { IPBlockerConfig, SessionManagerConfig } from './SessionManager.types.js';
 import type { PlaylistManager } from '../lib/PlaylistManager.js';
+import type { RadioStationManager } from '../lib/RadioStationManager.js';
 
 export * from './ButtonIds.types.js';
 export * from './BaseCommand.types.js';
@@ -109,6 +110,7 @@ export type Bot = {
     guildLanguageManager?: GuildLanguageManager;
     guildVolumeManager?: GuildVolumeManager;
     playlistManager?: PlaylistManager;
+    radioStationManager?: RadioStationManager;
 }
 
 /**
@@ -125,9 +127,14 @@ export type Config = {
     database: DatabaseConfig;
     queuePersistence: QueuePersistenceConfig;
     playlist: PlaylistConfig;
+    radio: RadioConfig;
 };
 
 export type PlaylistConfig = {
+    enabled: boolean;
+};
+
+export type RadioConfig = {
     enabled: boolean;
 };
 

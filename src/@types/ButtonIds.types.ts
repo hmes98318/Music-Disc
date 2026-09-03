@@ -57,8 +57,14 @@ export enum SelectButtonId {
 export enum PlaylistButtonId {
     ImportCancel = 'playlist-import-cancel',
     ImportConfirm = 'playlist-import-confirm',
-    InfoNext = 'playlist-info-next',
-    InfoPrevious = 'playlist-info-previous',
     SaveCancel = 'playlist-save-cancel',
     SaveConfirm = 'playlist-save-confirm',
+}
+
+/**
+ * Page navigation button IDs for paginated messages
+ */
+export enum PageButtonId {
+    Next = 'page-next',
+    Previous = 'page-previous',
 }

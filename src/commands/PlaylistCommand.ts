@@ -4,7 +4,6 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BaseGroupCommand } from './base/BaseGroupCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { DeletePlaylistSubcommand } from './playlist/DeletePlaylistSubcommand.js';
-import { ImportPlaylistSubcommand } from './playlist/ImportPlaylistSubcommand.js';
 import { ListPlaylistsSubcommand } from './playlist/ListPlaylistsSubcommand.js';
 import { PlayPlaylistSubcommand } from './playlist/PlayPlaylistSubcommand.js';
 import { RemovePlaylistTrackSubcommand } from './playlist/RemovePlaylistTrackSubcommand.js';
@@ -31,7 +30,6 @@ import type {
 export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext> {
     protected readonly subcommands: BasePlaylistSubcommand[] = [
         new DeletePlaylistSubcommand(),
-        new ImportPlaylistSubcommand(),
         new ListPlaylistsSubcommand(),
         new PlayPlaylistSubcommand(),
         new RemovePlaylistTrackSubcommand(),
@@ -84,26 +82,6 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
                     true,
                     lng
                 ),
-                {
-                    description: i18next.t(
-                        'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_IMPORT',
-                        { lng }
-                    ),
-                    name: 'import',
-                    options: [
-                        this.createNameOption(true, lng),
-                        {
-                            description: i18next.t(
-                                'commands:CONFIG_PLAYLIST_OPTION_URL',
-                                { lng }
-                            ),
-                            name: 'url',
-                            required: true,
-                            type: ApplicationCommandOptionType.String,
-                        },
-                    ],
-                    type: ApplicationCommandOptionType.Subcommand,
-                },
                 {
                     description: i18next.t(
                         'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_REMOVE_TRACK',

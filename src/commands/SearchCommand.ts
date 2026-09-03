@@ -10,7 +10,6 @@ import i18next from 'i18next';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory, LoadType, SelectButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
-import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
 
@@ -79,18 +78,9 @@ export class SearchCommand extends BaseCommand {
             return;
         }
 
-        // Validate user is not in blacklist
         const voiceChannel = context.isMessage()
             ? context.getMessage().member?.voice.channel
             : context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channel;
-
-        const validBlackist = isUserInBlacklist(voiceChannel, bot.config.blacklist, bot.blacklistManager);
-        if (validBlackist.length > 0) {
-            await context.reply({
-                embeds: [embeds.blacklist(bot, validBlackist, context.language)]
-            });
-            return;
-        }
 
         if (!voiceChannel) {
             await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));

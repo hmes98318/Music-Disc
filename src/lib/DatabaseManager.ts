@@ -5,7 +5,7 @@ import { dirname } from 'path';
 import type { Bot } from '../@types/index.js';
 
 
-type DatabaseTransaction<T extends unknown[]> = (db: Database.Database, ...args: T) => void;
+type DatabaseTransaction<T extends unknown[], R> = (db: Database.Database, ...args: T) => R;
 
 export class DatabaseManager {
     private readonly bot: Bot;
@@ -39,19 +39,25 @@ export class DatabaseManager {
         return this.db;
     }
 
-    public executeTransaction<T extends unknown[]>(
-        operation: DatabaseTransaction<T>,
+    /**
+     * Run an operation in one transaction. It is rolled back if the operation throws.
+     *
+     * @returns The operation's result, or `undefined` when the database is not open
+     */
+    public executeTransaction<T extends unknown[], R = void>(
+        operation: DatabaseTransaction<T, R>,
         ...args: T
-    ): void {
+    ): R | undefined {
         if (!this.db) {
-            return;
+            return undefined;
         }
 
         const db = this.db;
         const transaction = db.transaction((...transactionArgs: T) => {
-            operation(db, ...transactionArgs);
+            return operation(db, ...transactionArgs);
         });
-        transaction(...args);
+
+        return transaction(...args);
     }
 
     public close(): void {
@@ -116,7 +122,6 @@ export class DatabaseManager {
                 guild_id TEXT NOT NULL,
                 name TEXT NOT NULL COLLATE NOCASE,
                 created_at INTEGER NOT NULL,
-                is_m3u INTEGER DEFAULT 0,
                 UNIQUE(guild_id, name)
             );
 
@@ -134,13 +139,15 @@ export class DatabaseManager {
 
             CREATE INDEX IF NOT EXISTS idx_playlist_tracks_playlist_position
                 ON playlist_tracks(playlist_id, position);
+
+            CREATE TABLE IF NOT EXISTS radio_stations (
+                id INTEGER PRIMARY KEY,
+                guild_id TEXT NOT NULL,
+                name TEXT NOT NULL COLLATE NOCASE,
+                url TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                UNIQUE(guild_id, name)
+            );
         `);
-
-        const columns = this.db.prepare('PRAGMA table_info(playlists)').all() as Array<{ name: string }>;
-        const hasIsM3u = columns.some((col) => col.name === 'is_m3u');
-
-        if (!hasIsM3u) {
-            this.db.exec('ALTER TABLE playlists ADD COLUMN is_m3u INTEGER DEFAULT 0;');
-        }
     }
 }

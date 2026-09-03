@@ -3,13 +3,12 @@ import { RepeatMode } from 'lavashark';
 import { embeds } from '../../embeds/index.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
 import { QueueLimitManager } from '../../lib/QueueLimitManager.js';
-import { isUserInBlacklist } from '../../utils/functions/isUserInBlacklist.js';
 import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
 import { sleep } from '../../utils/functions/lavasharkRequest.js';
 import { resolveStoredTracks } from '../../utils/functions/trackResolver.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
 
-import type { GuildMember, VoiceBasedChannel } from 'discord.js';
+import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Playlist } from '../../lib/PlaylistManager.js';
 import type {
@@ -57,14 +56,6 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
             return;
         }
 
-        if (playlist.isM3u) {
-            await context.command.replyEphemeralError(
-                context.bot,
-                context.command.t('commands:ERROR_PLAYLIST_M3U_CANNOT_PLAY_ALL'),
-            );
-            return;
-        }
-
         await this.play(context, playlist);
     }
 
@@ -75,7 +66,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         context: PlaylistSubcommandContext,
         playlist: Playlist,
     ): Promise<void> {
-        const voiceChannel = await this.getVoiceChannel(context);
+        const voiceChannel = context.command.member?.voice.channel;
         const member = context.command.member;
         if (!voiceChannel || !member) return;
 
@@ -123,31 +114,6 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 context.command.language,
             )],
         });
-    }
-
-    /**
-     * Get the user's voice channel unless a blacklisted user is in it
-     */
-    private async getVoiceChannel(
-        context: PlaylistSubcommandContext,
-    ): Promise<VoiceBasedChannel | null> {
-        const { bot, command } = context;
-        const voiceChannel = command.member?.voice.channel;
-        if (!voiceChannel) return null;
-
-        const blockedUsers = isUserInBlacklist(
-            voiceChannel,
-            bot.config.blacklist,
-            bot.blacklistManager,
-        );
-        if (blockedUsers.length > 0) {
-            await command.reply({
-                embeds: [embeds.blacklist(bot, blockedUsers, command.language)],
-            });
-            return null;
-        }
-
-        return voiceChannel;
     }
 
     /**

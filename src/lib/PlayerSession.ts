@@ -1,5 +1,7 @@
 import { DJModeEnum } from '../@types/index.js';
+import { embeds } from '../embeds/index.js';
 import { DJManager } from './DjManager.js';
+import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
 
 import type { Client, VoiceBasedChannel } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -13,6 +15,7 @@ import type { Bot } from '../@types/index.js';
 export class PlayerSession {
     /**
      * Create or reuse the guild player and join the voice channel.
+     * Refuses a voice channel that has a blacklisted user in it.
      * Initializes the dashboard and, in dynamic DJ mode, makes the requesting
      * user the DJ of a session that has none.
      *
@@ -20,7 +23,7 @@ export class PlayerSession {
      * @param {Client} client - Discord client
      * @param {CommandContext} context - Command that requested playback
      * @param {VoiceBasedChannel} voiceChannel - Voice channel of the requesting user
-     * @returns The ready player, or `null` after replying with an error when joining failed
+     * @returns The ready player, or `null` after replying when a blacklisted user is present or joining failed
      */
     public static async ensure(
         bot: Bot,
@@ -28,6 +31,14 @@ export class PlayerSession {
         context: CommandContext,
         voiceChannel: VoiceBasedChannel,
     ): Promise<Player | null> {
+        const blockedUsers = isUserInBlacklist(voiceChannel, bot.config.blacklist, bot.blacklistManager);
+        if (blockedUsers.length > 0) {
+            await context.reply({
+                embeds: [embeds.blacklist(bot, blockedUsers, context.language)],
+            });
+            return null;
+        }
+
         const player = client.lavashark.createPlayer({
             guildId: voiceChannel.guild.id,
             voiceChannelId: voiceChannel.id,

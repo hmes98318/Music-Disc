@@ -172,6 +172,10 @@ export const cst = {
             enabled             : true
         },
 
+        radio: {
+            enabled             : true
+        },
+
         database: {
             path                : './data/database.db'
         }

@@ -211,6 +211,10 @@ const setEnvironment = (defaultConfig: Config) => {
         enabled: config.playlist?.enabled ?? defaultConfig.playlist.enabled
     };
 
+    defaultConfig.radio = {
+        enabled: config.radio?.enabled ?? defaultConfig.radio.enabled
+    };
+
 };
 
 export { setEnvironment };
