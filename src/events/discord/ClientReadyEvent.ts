@@ -70,12 +70,13 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #initializeLavalink(bot: Bot, client: Client): Promise<void> {
         client.lavashark.once('nodeConnect', async () => {
-            if (bot.shardId + 1 >= (client.shard?.count ?? 1)) {
-                // Queue persistence restore takes priority over bare auto-join
-                if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-                    await this.#restorePersistedQueues(bot, client);
-                }
+            // Every shard restores the queues of its own guilds.
+            // Queue persistence restore takes priority over bare auto-join
+            if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+                await this.#restorePersistedQueues(bot, client);
+            }
 
+            if (bot.shardId + 1 >= (client.shard?.count ?? 1)) {
                 // Auto-join only if no persisted queue was restored for this channel
                 if (bot.config.bot.startupAutoJoin) {
                     const qp = client.queuePersistence;

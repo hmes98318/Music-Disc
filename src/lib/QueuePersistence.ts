@@ -1,4 +1,4 @@
-import { ChannelType } from 'discord.js';
+import { ChannelType, ShardClientUtil } from 'discord.js';
 
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
@@ -192,11 +192,12 @@ export class QueuePersistence {
     }
 
     /**
-     * Load all persisted queues from the database
+     * Load the persisted queues of the guilds that belong to this shard.
+     * Guilds of other shards are not in this shard's cache and are restored by their own shard.
      * @param client - Discord client instance
      * @returns Array of persisted queue data
      */
-    public loadQueues(_client: Client): PersistedQueue[] {
+    public loadQueues(client: Client): PersistedQueue[] {
         const db = this.bot.databaseManager?.getDatabase();
         if (!this.bot.config.queuePersistence.enabled || !db) {
             return [];
@@ -218,8 +219,14 @@ export class QueuePersistence {
             const rows = stmt.all() as QueueTableRow[];
 
             const queues: PersistedQueue[] = [];
+            const shardId = client.shard?.ids[0] ?? 0;
+            const shardCount = client.shard?.count ?? 1;
 
             for (const row of rows) {
+                if (shardCount > 1 && ShardClientUtil.shardIdForGuildId(row.guild_id, shardCount) !== shardId) {
+                    continue;
+                }
+
                 try {
                     queues.push({
                         guildId: row.guild_id,
