@@ -87,6 +87,19 @@ export class PlayerSession {
     }
 
     /**
+     * Destroy a player that has nothing to play, such as one that was just
+     * created for a request that failed. The playerDestroy event removes its
+     * dashboard. A player that is playing or has queued tracks is kept.
+     */
+    public static async releaseIfIdle(player: Player): Promise<void> {
+        if (player.current || player.queue.tracks.length > 0) {
+            return;
+        }
+
+        await player.destroy();
+    }
+
+    /**
      * Get the volume to apply when playback starts:
      * the player's own volume, then the guild default, then the global default
      */

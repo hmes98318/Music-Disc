@@ -100,6 +100,8 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 context.client.queuePersistence) {
                 await context.client.queuePersistence.saveQueue(player);
             }
+        } else {
+            await PlayerSession.releaseIfIdle(player);
         }
 
         await progressMessage.edit({

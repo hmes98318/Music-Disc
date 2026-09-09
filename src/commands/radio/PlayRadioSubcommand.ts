@@ -61,6 +61,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
                 await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_STREAM_FAILED', {
                     title: station.name,
                 }));
+                await PlayerSession.releaseIfIdle(player);
                 return;
             }
 
@@ -82,6 +83,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_LOAD_FAILED', {
                 error: error instanceof Error ? error.message : String(error),
             }));
+            await PlayerSession.releaseIfIdle(player);
         }
     }
 }
