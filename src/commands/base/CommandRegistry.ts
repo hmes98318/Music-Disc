@@ -26,6 +26,28 @@ export class CommandRegistry {
     }
 
     /**
+     * Remove a command and its aliases
+     *
+     * @returns Whether the command was registered
+     */
+    public unregister(nameOrAlias: string): boolean {
+        const key = nameOrAlias.toLowerCase();
+        const name = this.#aliases.get(key) ?? key;
+
+        if (!this.#commands.delete(name)) {
+            return false;
+        }
+
+        for (const [alias, target] of this.#aliases) {
+            if (target === name) {
+                this.#aliases.delete(alias);
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Get command by name or alias
      */
     public get(nameOrAlias: string): BaseCommand | undefined {

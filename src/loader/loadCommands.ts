@@ -17,6 +17,15 @@ const loadCommands = (bot: Bot, client: Client) => {
             // Register all commands
             registerAllCommands(registry, bot);
 
+            // Remove disabled commands before anything else looks them up
+            bot.config.command.disableCommand = bot.config.command.disableCommand.filter((commandName) => {
+                const removed = registry.unregister(commandName);
+                if (!removed) {
+                    bot.logger.log( bot.shardId, `Disabled command not found: ${commandName}`);
+                }
+                return removed;
+            });
+
             // Assign registry to client
             client.commands = registry;
 
