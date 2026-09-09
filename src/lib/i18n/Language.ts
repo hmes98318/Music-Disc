@@ -103,9 +103,10 @@ export class Language {
                     continue;
                 }
 
-                // Validate and merge with default template
-                const validatedContent = this.#validateAndMerge(language, namespace, content);
-                await fs.promises.writeFile(filePath, JSON.stringify(validatedContent, null, 2), 'utf-8');
+                // Fill missing keys from the default template; only a changed file is written back
+                if (this.#fillMissingKeys(language, namespace, content)) {
+                    await fs.promises.writeFile(filePath, JSON.stringify(content, null, 2) + '\n', 'utf-8');
+                }
             }
         }
     }
@@ -131,23 +132,25 @@ export class Language {
     }
 
     /**
-     * Validate and merge a namespace file against the default template
+     * Fill the keys a namespace file is missing with the default template's values
      * @private
      * @param {string} language - Language name
      * @param {string} namespace - Namespace being validated
-     * @param {Record<string, any>} content - Current content of the namespace
-     * @returns {Record<string, any>} - Validated and completed content
+     * @param {Record<string, any>} content - Current content of the namespace, completed in place
+     * @returns {boolean} - Whether any key was added
      */
-    #validateAndMerge(language: string, namespace: string, content: Record<string, any>): Record<string, any> {
+    #fillMissingKeys(language: string, namespace: string, content: Record<string, any>): boolean {
         const template = this.#defaultTemplate[namespace] || {};
+        let changed = false;
 
         for (const key in template) {
             if (!(key in content)) {
                 this.logger.i18n( `[warn] Local ${language} is missing the ${namespace}:${key} key, using default template key.`);
                 content[key] = template[key];
+                changed = true;
             }
         }
 
-        return content;
+        return changed;
     }
 }
