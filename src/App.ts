@@ -93,7 +93,6 @@ class App {
 
         // Initialize dynamic blacklist manager
         this.bot.blacklistManager = new BlacklistManager(this.bot);
-        this.bot.blacklistManager.initialize();
 
         // Initialize queue persistence
         if (this.bot.config.queuePersistence.enabled) {
@@ -190,12 +189,6 @@ class App {
                 if (this.bot.config.queuePersistence.enabled && this.#client.queuePersistence) {
                     this.bot.logger.log( this.bot.shardId, 'Stopping queue persistence timers...');
                     this.#client.queuePersistence.close();
-                }
-
-                // Clear blacklist manager cache
-                if (this.bot.blacklistManager) {
-                    this.bot.logger.log( this.bot.shardId, 'Clearing blacklist manager...');
-                    this.bot.blacklistManager.close();
                 }
 
                 // Clear guild language manager cache
