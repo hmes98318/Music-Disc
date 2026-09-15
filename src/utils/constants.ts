@@ -157,7 +157,7 @@ export const cst = {
         command: {
             disableCommand      : [],                                   // Disabled commands, all enabled by default
             adminCommand        : ['blacklist', 'language', 'server', 'status', 'volume-default'], // Admin commands, only Admin role user can use
-            djCommand           : ['dj'],                               // DJ commands, only DJ role user can use
+            djCommand           : ['dj', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'], // DJ commands, only DJ role user can use. `command.subcommand` limits one subcommand
 
 
             requesterOnly       : ['skip'],                              // Commands restricted to the song requester

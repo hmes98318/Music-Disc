@@ -23,7 +23,6 @@ import type {
  */
 export class ImportRadioSubcommand extends BaseRadioSubcommand {
     public readonly name: RadioSubcommandName = 'import';
-    public override readonly permission = 'dj';
 
     public async execute(context: RadioSubcommandContext): Promise<void> {
         const { bot, command, radioStationManager } = context;

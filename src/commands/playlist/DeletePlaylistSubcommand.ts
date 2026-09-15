@@ -11,7 +11,6 @@ import type {
  */
 export class DeletePlaylistSubcommand extends BasePlaylistSubcommand {
     public readonly name: PlaylistSubcommandName = 'delete';
-    public override readonly permission = 'dj';
 
     /**
      * Validate the playlist name and delete the matching playlist

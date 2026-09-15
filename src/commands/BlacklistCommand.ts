@@ -4,7 +4,6 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
-import { PermissionManager } from '../lib/PermissionManager.js';
 
 import type { ApplicationCommandSubCommandData, Client } from 'discord.js';
 import type { Bot, CommandMetadata } from '../@types/index.js';
@@ -63,12 +62,6 @@ export class BlacklistCommand extends BaseCommand {
         _client: Client,
         context: CommandContext,
     ): Promise<void> {
-        // The blacklist applies to every server, so this does not depend on `adminCommand`
-        if (!PermissionManager.isAdmin(bot, context.user.id, context.member)) {
-            await context.replyEphemeralError(bot, context.t('events:ERROR_REQUIRE_ADMIN'));
-            return;
-        }
-
         const blacklistManager = bot.blacklistManager;
         if (!blacklistManager) {
             await context.replyEphemeralError(

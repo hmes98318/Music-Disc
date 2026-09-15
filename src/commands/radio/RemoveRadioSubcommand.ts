@@ -13,7 +13,6 @@ const SAMPLE_STATION_COUNT = 10;
  */
 export class RemoveRadioSubcommand extends BaseRadioSubcommand {
     public readonly name: RadioSubcommandName = 'remove';
-    public override readonly permission = 'dj';
 
     public async execute(context: RadioSubcommandContext): Promise<void> {
         const { bot, command, radioStationManager } = context;

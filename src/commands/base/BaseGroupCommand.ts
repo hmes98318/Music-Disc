@@ -1,6 +1,5 @@
 import { BaseCommand } from './BaseCommand.js';
 import { CommandValidator } from '../../events/discord/base/CommandValidator.js';
-import { PermissionManager } from '../../lib/PermissionManager.js';
 
 import type { Client } from 'discord.js';
 import type { BaseSubcommand, SubcommandContext } from './BaseSubcommand.js';
@@ -10,8 +9,9 @@ import type { Bot } from '../../@types/index.js';
 
 /**
  * Base class for commands made of subcommands (`/playlist save`, `/radio play`).
- * Resolves the subcommand and enforces its declared permission and voice channel
- * requirement, so subcommands only contain their own logic.
+ * Resolves the subcommand and enforces its voice channel requirement, so subcommands
+ * only contain their own logic. Who may run a subcommand is configured as
+ * `command.subcommand` in `command.adminCommand` and `command.djCommand`.
  */
 export abstract class BaseGroupCommand<TContext extends SubcommandContext = SubcommandContext> extends BaseCommand {
     /** Subcommands of the group */
@@ -51,7 +51,6 @@ export abstract class BaseGroupCommand<TContext extends SubcommandContext = Subc
             return;
         }
 
-        if (!await this.checkPermission(context, subcommand)) return;
         if (!await this.checkVoiceChannel(context, subcommand)) return;
 
         await subcommand.execute(context);
@@ -66,26 +65,6 @@ export abstract class BaseGroupCommand<TContext extends SubcommandContext = Subc
             : command.getInteraction().options.getSubcommand(false);
 
         return name || this.defaultSubcommand;
-    }
-
-    /**
-     * Enforce the DJ requirement of a subcommand
-     *
-     * @returns `false` after replying when the user lacks the permission
-     */
-    private async checkPermission(
-        { bot, client, command }: TContext,
-        subcommand: BaseSubcommand<TContext>,
-    ): Promise<boolean> {
-        if (subcommand.permission !== 'dj') return true;
-
-        const player = client.lavashark.getPlayer(command.guildId!);
-        if (PermissionManager.hasDJCommandPermission(bot, command.user.id, command.member, player ?? undefined)) {
-            return true;
-        }
-
-        await command.replyEphemeralError(bot, command.t('events:ERROR_REQUIRE_DJ'));
-        return false;
     }
 
     /**

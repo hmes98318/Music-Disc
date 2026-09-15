@@ -160,7 +160,9 @@ const config = {
     command: {
         disableCommand: [],                                 // Disabled commands, all enabled by default
         adminCommand: ['blacklist', 'language', 'server', 'status', 'volume-default'], // Admin commands, only Admin role user can use
-        djCommand: ['dj', 'filter'],                        // DJ commands, only DJ role user can use
+        // DJ commands, only DJ role user can use
+        // Use 'command.subcommand' to limit one subcommand, for example 'playlist.delete'. The same format works in adminCommand.
+        djCommand: ['dj', 'filter', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'],
         // Supported commands: 'skip', 'seek', 'pause'
         // When a command name is listed here, only the requester of the currently playing song may use it.
         // Admins can always bypass this restriction regardless.

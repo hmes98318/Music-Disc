@@ -11,7 +11,6 @@ import type {
  */
 export class RemovePlaylistTrackSubcommand extends BasePlaylistSubcommand {
     public readonly name: PlaylistSubcommandName = 'remove-track';
-    public override readonly permission = 'dj';
 
     /**
      * Validate the one-based track index and remove the matching track
