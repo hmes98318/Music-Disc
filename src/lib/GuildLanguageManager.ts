@@ -54,6 +54,13 @@ export class GuildLanguageManager {
         }
     }
 
+    /**
+     * Drop the cached language of a guild. The stored row is removed by `DatabaseManager.deleteGuildData`.
+     */
+    public evict(guildId: string): void {
+        this.guildLanguages.delete(guildId);
+    }
+
     public close(): void {
         this.guildLanguages.clear();
     }

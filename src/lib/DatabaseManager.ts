@@ -7,6 +7,12 @@ import type { Bot } from '../@types/index.js';
 
 type DatabaseTransaction<T extends unknown[], R> = (db: Database.Database, ...args: T) => R;
 
+/**
+ * Tables that hold per-guild data. `playlist_tracks` is not listed, it is removed with its playlist (ON DELETE CASCADE).
+ * Add every new table with a `guild_id` column here.
+ */
+const GUILD_TABLES = ['queues', 'guild_volumes', 'guild_languages', 'playlists', 'radio_stations'] as const;
+
 export class DatabaseManager {
     private readonly bot: Bot;
     private readonly dbPath: string;
@@ -58,6 +64,19 @@ export class DatabaseManager {
         });
 
         return transaction(...args);
+    }
+
+    /**
+     * Delete everything stored for a guild in one transaction: queue, playlists and their tracks,
+     * radio stations, language and volume.
+     * @param guildId - The guild to delete the data of
+     */
+    public deleteGuildData(guildId: string): void {
+        this.executeTransaction((db, id: string) => {
+            for (const table of GUILD_TABLES) {
+                db.prepare(`DELETE FROM ${table} WHERE guild_id = ?`).run(id);
+            }
+        }, guildId);
     }
 
     public close(): void {

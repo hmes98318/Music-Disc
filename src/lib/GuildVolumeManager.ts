@@ -54,6 +54,13 @@ export class GuildVolumeManager {
         }
     }
 
+    /**
+     * Drop the cached volume of a guild. The stored row is removed by `DatabaseManager.deleteGuildData`.
+     */
+    public evict(guildId: string): void {
+        this.guildVolumes.delete(guildId);
+    }
+
     public close(): void {
         this.guildVolumes.clear();
     }
