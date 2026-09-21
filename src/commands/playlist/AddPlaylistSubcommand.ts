@@ -1,7 +1,7 @@
 import { PLAYLIST_TRACK_LIMIT } from '../../lib/PlaylistManager.js';
 import { isHttpUrl } from '../../utils/functions/isHttpUrl.js';
 import { isM3uUrl } from '../../utils/functions/isM3uUrl.js';
-import { lookupUrl } from '../../utils/functions/lookupUrl.js';
+import { isLiveStream, lookupUrl } from '../../utils/functions/lookupUrl.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
 
 import type {
@@ -53,7 +53,7 @@ export class AddPlaylistSubcommand extends BasePlaylistSubcommand {
 
         // Live streams cannot be replayed from a snapshot; they are radio stations
         const resolved = lookup.status === 'TRACK' ? [lookup.track] : lookup.tracks;
-        const tracks = resolved.filter((track) => !track.isStream);
+        const tracks = resolved.filter((track) => !isLiveStream(track));
         if (tracks.length === 0) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAYLIST_USE_RADIO_ADD'));
             return;

@@ -1,7 +1,7 @@
 import { RADIO_NAME_MAX_LENGTH, RADIO_STATION_LIMIT } from '../../lib/RadioStationManager.js';
 import { isHttpUrl } from '../../utils/functions/isHttpUrl.js';
 import { isM3uUrl } from '../../utils/functions/isM3uUrl.js';
-import { lookupUrl } from '../../utils/functions/lookupUrl.js';
+import { isLiveStream, lookupUrl } from '../../utils/functions/lookupUrl.js';
 import { BaseRadioSubcommand } from './BaseRadioSubcommand.js';
 
 import type {
@@ -58,7 +58,7 @@ export class AddRadioSubcommand extends BaseRadioSubcommand {
             return;
         }
 
-        if (lookup.status === 'PLAYLIST' || !lookup.track.isStream) {
+        if (lookup.status === 'PLAYLIST' || !isLiveStream(lookup.track)) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_USE_PLAYLIST_ADD'));
             return;
         }

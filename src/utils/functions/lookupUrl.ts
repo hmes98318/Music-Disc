@@ -1,15 +1,26 @@
 import { LoadType } from '../../@types/index.js';
 import { searchWithRetry } from './lavasharkRequest.js';
 
-import type { LavaShark, Track } from 'lavashark';
+import type { LavaShark, Player } from 'lavashark';
 
+
+/**
+ * A looked-up track. Spotify, Apple Music and Deezer links give an `UnresolvedTrack`
+ * (title, author, duration, uri) that is matched to a playable track only when it is played.
+ */
+export type LookedUpTrack = Player['queue']['tracks'][number];
+
+/**
+ * Whether a looked-up track is a live stream. An unresolved track is never one.
+ */
+export const isLiveStream = (track: LookedUpTrack): boolean => 'isStream' in track && track.isStream;
 
 /**
  * What the Lavalink node resolved a URL to
  */
 export type UrlLookupResult =
-    | { status: 'TRACK'; track: Track }
-    | { status: 'PLAYLIST'; tracks: Track[] }
+    | { status: 'TRACK'; track: LookedUpTrack }
+    | { status: 'PLAYLIST'; tracks: LookedUpTrack[] }
     | { status: 'EMPTY' }
     | { status: 'ERROR'; reason: string };
 
@@ -32,8 +43,7 @@ export async function lookupUrl(lavashark: LavaShark, url: string): Promise<UrlL
         return { status: 'EMPTY' };
     }
 
-    // UnresolvedTrack entries have no encoded string and cannot be played
-    const tracks = (result.tracks ?? []).filter((track): track is Track => 'encoded' in track);
+    const tracks = result.tracks ?? [];
 
     if (result.loadType === LoadType.TRACK && tracks.length > 0) {
         return { status: 'TRACK', track: tracks[0] };
