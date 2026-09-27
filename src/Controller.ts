@@ -28,7 +28,7 @@ export class Controller {
             lang: null
         } as unknown as Bot;
 
-        setEnvironment(this.#bot.config);
+        setEnvironment(this.#bot.config, this.#bot.logger);
         this.#bot.logger.shard( 'Set environment variables.');
 
         this.#shardManager = new ShardingController();

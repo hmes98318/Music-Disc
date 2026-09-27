@@ -112,6 +112,13 @@ export class Logger {
     }
 
     /**
+     * Logs a system-level warning: `[TIMESTAMP] [warn] message`
+     */
+    public warn(message: string): void {
+        this.#write(`${this.getFormatTime()} [warn] ${message}`);
+    }
+
+    /**
      * Logs a system-level API message: `[TIMESTAMP] [api] message`
      */
     public api(message: string): void {

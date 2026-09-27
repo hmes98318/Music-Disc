@@ -153,7 +153,7 @@ const config = {
     localNode: {
         enabled             : false,
         autoRestart         : true,
-        // downloadLink        : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.1.1/Lavalink.jar'
+        downloadLink        : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink.jar'
     },
 
     // Command permission settings

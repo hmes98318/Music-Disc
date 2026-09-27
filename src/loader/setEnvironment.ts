@@ -3,15 +3,28 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { DJModeEnum, AdminModeEnum } from './../@types/index.js';
+import { describeConfigGap, fillMissingConfig } from '../utils/functions/fillMissingConfig.js';
 
 import type { Config } from './../@types/index.js';
+import type { Logger } from '../lib/Logger.js';
 
 
 const configModuleUrl = pathToFileURL(path.resolve('config.js')).href;
 const { config } = await import(configModuleUrl) as { config: Config };
 
 
-const setEnvironment = (defaultConfig: Config) => {
+/**
+ * Build the running configuration from `config.js`, falling back to the defaults for anything it lacks.
+ *
+ * @param defaultConfig - The default configuration; replaced in place with the result
+ * @param logger - When given, every setting `config.js` lacks is logged as a warning.
+ *                 Only the controller passes it, so shards do not repeat the warnings.
+ */
+const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
+    for (const gap of fillMissingConfig(config, defaultConfig)) {
+        logger?.warn(describeConfigGap(gap));
+    }
+
     defaultConfig.bot = {
         textCommand: config.bot.textCommand ?? defaultConfig.bot.textCommand,
         slashCommand: config.bot.slashCommand ?? defaultConfig.bot.slashCommand,
