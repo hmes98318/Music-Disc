@@ -14,19 +14,19 @@
     "author": "hmes98318",
     "license": "MIT",
     "dependencies": {
-        "@nuxt/icon": "^2.4.1",
-        "@nuxtjs/i18n": "^10.6.0",
-        "@pinia/nuxt": "^1.0.1",
-        "@tailwindcss/vite": "^4.3.3",
-        "nuxt": "^4.5.1",
-        "pinia": "^4.0.2",
-        "tailwindcss": "^4.3.3",
-        "vue": "^3.5.40",
-        "vue-router": "^5.2.0"
+        "@nuxt/icon": "^2.6.5",
+        "@nuxtjs/i18n": "^10.8.0",
+        "@pinia/nuxt": "^1.0.3",
+        "@tailwindcss/vite": "^4.3.5",
+        "nuxt": "^4.7.1",
+        "pinia": "^4.1.0",
+        "tailwindcss": "^4.3.5",
+        "vue": "^3.5.47",
+        "vue-router": "^5.7.1"
     },
     "devDependencies": {
-        "@iconify-json/lucide": "^1.2.121",
-        "prettier": "^3.9.6"
+        "@iconify-json/lucide": "^1.2.165",
+        "prettier": "^3.10.2"
     },
     "engines": {
         "node": ">=22"
