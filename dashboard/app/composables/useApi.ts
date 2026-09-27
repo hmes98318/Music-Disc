@@ -138,6 +138,11 @@ export const useApi = () => {
             query: query as Record<string, string | number | boolean | null | undefined>,
         });
 
+    const getMaintenanceMode = () => request<MaintenanceMode>('GET', '/maintenance');
+
+    const setMaintenanceMode = (enabled: boolean) =>
+        request<MaintenanceMode>('PUT', '/maintenance', { body: { enabled } });
+
     const createMaintenanceNotice = () => request<MaintenanceNoticeResult>('POST', '/maintenance/notices');
 
     const getThumbnailUrl = (source: string, id: string) =>
@@ -147,6 +152,8 @@ export const useApi = () => {
         createSession,
         createOAuth2AuthorizationUrl,
         createMaintenanceNotice,
+        getMaintenanceMode,
+        setMaintenanceMode,
         deleteServer,
         deleteSession,
         ensureLocalNodeProcess,
@@ -373,6 +380,10 @@ export interface LocalNodeProcessState {
     pid: number | null;
     port: number | null;
     autoRestart?: boolean;
+}
+
+export interface MaintenanceMode {
+    enabled: boolean;
 }
 
 export interface MaintenanceNoticeResult {

@@ -101,7 +101,22 @@
     "confirmTitle": "Send Maintenance Notice",
     "confirmMessage": "Send a maintenance notice to all active voice channels?",
     "noticeSent": "Delivered to {count} active guilds.",
-    "noticeFailed": "Failed to send maintenance notice."
+    "noticeFailed": "Failed to send maintenance notice.",
+    "modeTitle": "Maintenance Mode",
+    "modeOn": "On",
+    "modeOff": "Off",
+    "modeDesc": "While maintenance mode is on, the bot shows its maintenance status, answers every command with a maintenance message, and ends all playback: each active channel is told, then the bot leaves the voice channel.",
+    "enableMode": "Enter Maintenance Mode",
+    "disableMode": "Exit Maintenance Mode",
+    "enableConfirmTitle": "Enter Maintenance Mode",
+    "enableConfirmMessage": "Stop all playback and refuse every command until maintenance mode is turned off?",
+    "disableConfirmTitle": "Exit Maintenance Mode",
+    "disableConfirmMessage": "Return the bot to normal operation?",
+    "modeEnabled": "Maintenance mode is on.",
+    "modeDisabled": "Maintenance mode is off.",
+    "modeFailed": "Failed to change maintenance mode.",
+    "modeNotApplied": "Saved, but not every shard applied it yet. Shards apply it when they are ready.",
+    "modeLoadFailed": "Failed to load the maintenance mode."
   },
   "nodes": {
     "title": "Nodes",

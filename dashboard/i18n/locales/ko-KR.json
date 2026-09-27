@@ -101,7 +101,22 @@
     "confirmTitle": "유지보수 공지 전송",
     "confirmMessage": "모든 활성 음성 채널에 유지보수 공지를 전송하시겠습니까?",
     "noticeSent": "활성화된 {count}개의 서버에 공지를 전송했습니다.",
-    "noticeFailed": "유지보수 공지 전송에 실패했습니다."
+    "noticeFailed": "유지보수 공지 전송에 실패했습니다.",
+    "modeTitle": "점검 모드",
+    "modeOn": "켜짐",
+    "modeOff": "꺼짐",
+    "modeDesc": "점검 모드가 켜져 있는 동안 봇은 점검 상태를 표시하고, 모든 명령어에 점검 중이라고 응답하며, 모든 재생을 종료합니다. 재생 중인 각 채널에 알린 뒤 음성 채널에서 나갑니다.",
+    "enableMode": "점검 모드 시작",
+    "disableMode": "점검 모드 종료",
+    "enableConfirmTitle": "점검 모드 시작",
+    "enableConfirmMessage": "모든 재생을 중지하고 점검 모드를 끌 때까지 모든 명령어를 거부할까요?",
+    "disableConfirmTitle": "점검 모드 종료",
+    "disableConfirmMessage": "봇을 정상 운영으로 되돌릴까요?",
+    "modeEnabled": "점검 모드가 켜졌습니다.",
+    "modeDisabled": "점검 모드가 꺼졌습니다.",
+    "modeFailed": "점검 모드를 변경하지 못했습니다.",
+    "modeNotApplied": "저장되었지만 일부 샤드에는 아직 적용되지 않았습니다. 샤드가 준비되면 적용됩니다.",
+    "modeLoadFailed": "점검 모드 상태를 불러오지 못했습니다."
   },
   "nodes": {
     "title": "노드",

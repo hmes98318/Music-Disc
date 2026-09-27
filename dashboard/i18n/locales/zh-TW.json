@@ -101,7 +101,22 @@
     "confirmTitle": "發送維護通知",
     "confirmMessage": "是否向所有活躍語音頻道發送維護通知？",
     "noticeSent": "已成功送達 {count} 個伺服器。",
-    "noticeFailed": "發送維護通知失敗。"
+    "noticeFailed": "發送維護通知失敗。",
+    "modeTitle": "維護模式",
+    "modeOn": "開啟",
+    "modeOff": "關閉",
+    "modeDesc": "維護模式開啟時，機器人會顯示維護狀態，所有指令一律回覆維護中，並結束所有播放：先通知每個播放中的頻道，再離開語音頻道。",
+    "enableMode": "進入維護模式",
+    "disableMode": "結束維護模式",
+    "enableConfirmTitle": "進入維護模式",
+    "enableConfirmMessage": "停止所有播放，並在關閉維護模式前拒絕所有指令？",
+    "disableConfirmTitle": "結束維護模式",
+    "disableConfirmMessage": "讓機器人恢復正常運作？",
+    "modeEnabled": "維護模式已開啟。",
+    "modeDisabled": "維護模式已關閉。",
+    "modeFailed": "切換維護模式失敗。",
+    "modeNotApplied": "已儲存，但尚未套用到所有分片。分片就緒後會自動套用。",
+    "modeLoadFailed": "無法載入維護模式狀態。"
   },
   "nodes": {
     "title": "節點",

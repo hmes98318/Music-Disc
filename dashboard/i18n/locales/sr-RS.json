@@ -101,7 +101,22 @@
     "confirmTitle": "Пошаљи обавештење о одржавању",
     "confirmMessage": "Послати обавештење у све активне гласовне канале?",
     "noticeSent": "Испоручено на {count} активних сервера.",
-    "noticeFailed": "Неуспешно слање обавештења о одржавању."
+    "noticeFailed": "Неуспешно слање обавештења о одржавању.",
+    "modeTitle": "Režim održavanja",
+    "modeOn": "Uključen",
+    "modeOff": "Isključen",
+    "modeDesc": "Dok je režim održavanja uključen, bot prikazuje status održavanja, na svaku komandu odgovara porukom o održavanju i prekida celokupnu reprodukciju: svaki aktivni kanal dobija obaveštenje, a zatim bot napušta glasovni kanal.",
+    "enableMode": "Uključi režim održavanja",
+    "disableMode": "Isključi režim održavanja",
+    "enableConfirmTitle": "Uključi režim održavanja",
+    "enableConfirmMessage": "Zaustaviti svu reprodukciju i odbijati sve komande dok se režim održavanja ne isključi?",
+    "disableConfirmTitle": "Isključi režim održavanja",
+    "disableConfirmMessage": "Vratiti bota u normalan rad?",
+    "modeEnabled": "Režim održavanja je uključen.",
+    "modeDisabled": "Režim održavanja je isključen.",
+    "modeFailed": "Promena režima održavanja nije uspela.",
+    "modeNotApplied": "Sačuvano, ali ga nisu primenili svi šardovi. Šardovi će ga primeniti kada budu spremni.",
+    "modeLoadFailed": "Učitavanje stanja režima održavanja nije uspelo."
   },
   "nodes": {
     "title": "Чворови",

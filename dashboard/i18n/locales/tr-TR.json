@@ -101,7 +101,22 @@
     "confirmTitle": "Bakım Bildirimi Gönder",
     "confirmMessage": "Tüm aktif ses kanallarına bakım bildirimi gönderilsin mi?",
     "noticeSent": "{count} aktif sunucuya başarıyla gönderildi.",
-    "noticeFailed": "Bakım bildirimi gönderilemedi."
+    "noticeFailed": "Bakım bildirimi gönderilemedi.",
+    "modeTitle": "Bakım Modu",
+    "modeOn": "Açık",
+    "modeOff": "Kapalı",
+    "modeDesc": "Bakım modu açıkken bot bakım durumunu gösterir, her komuta bakım mesajıyla yanıt verir ve tüm oynatmayı sonlandırır: etkin her kanala haber verilir, ardından bot ses kanalından ayrılır.",
+    "enableMode": "Bakım Moduna Geç",
+    "disableMode": "Bakım Modundan Çık",
+    "enableConfirmTitle": "Bakım Moduna Geç",
+    "enableConfirmMessage": "Tüm oynatma durdurulsun ve bakım modu kapatılana kadar tüm komutlar reddedilsin mi?",
+    "disableConfirmTitle": "Bakım Modundan Çık",
+    "disableConfirmMessage": "Bot normal çalışmaya döndürülsün mü?",
+    "modeEnabled": "Bakım modu açıldı.",
+    "modeDisabled": "Bakım modu kapatıldı.",
+    "modeFailed": "Bakım modu değiştirilemedi.",
+    "modeNotApplied": "Kaydedildi, ancak tüm shard'lar henüz uygulamadı. Shard'lar hazır olunca uygular.",
+    "modeLoadFailed": "Bakım modu durumu yüklenemedi."
   },
   "nodes": {
     "title": "Düğümler",
