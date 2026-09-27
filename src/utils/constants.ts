@@ -37,7 +37,10 @@ export const cst = {
     
             name                    : 'Music Disc',
             prefix                  : '+',
-            status                  : ('online' as ClientPresenceStatus),       // 'online' | 'idle' | 'dnd'
+            status: {
+                online              : ('online' as ClientPresenceStatus),       // Status while running normally: 'online' | 'idle' | 'dnd'
+                maintenance         : ('idle' as ClientPresenceStatus),         // Status while in maintenance mode
+            },
             activity: {
                 type                : ActivityType.Playing,                     // https://discord.com/developers/docs/topics/gateway-events#activity-object-activity-types
                 name                : '+help | music',

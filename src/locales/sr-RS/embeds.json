@@ -48,5 +48,7 @@
   "STATUS_USAGE_VALUE": "CPU: **{{cpuUsage}}**\nRam: **{{ramUsage}}**\nHeap: **{{heapUsage}}**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
   "QUEUE_NOW_PLAYING": "**Trenutno svira:**",
   "QUEUE_EMPTY": "*Nema pesama u redu*",
-  "QUEUE_HEADER": "**Red:**"
+  "QUEUE_HEADER": "**Red:**",
+  "MAINTENANCE_START_TITLE": "🛠️ Režim održavanja 🛠️",
+  "MAINTENANCE_START_DESCRIPTION": "Bot je ušao u režim održavanja. Reprodukcija je zaustavljena i bot je napustio glasovni kanal. Komande nisu dostupne dok održavanje ne završi."
 }

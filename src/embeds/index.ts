@@ -14,7 +14,7 @@ import { radioList } from './radio.embed.js';
 import { removeList, removeTrack } from './remove.embed.js';
 import { save } from './save.embed.js';
 import { server } from './server.embed.js';
-import { botStatus, maintainNotice, nodeDisconnected, nodesStatus, nodeStatus, validNodeName } from './status.embed.js';
+import { botStatus, maintainNotice, maintenanceStart, nodeDisconnected, nodesStatus, nodeStatus, validNodeName } from './status.embed.js';
 
 
 const embeds = {
@@ -29,6 +29,7 @@ const embeds = {
     filterMsg,
     help,
     maintainNotice,
+    maintenanceStart,
     nodeDisconnected,
     nodesStatus,
     nodeStatus,

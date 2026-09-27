@@ -61,9 +61,14 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
         // Bot settings
         name: config.bot.name || defaultConfig.bot.name,
         prefix: config.bot.prefix || defaultConfig.bot.prefix,
-        status: ['online', 'idle', 'dnd'].includes(config.bot.status)
-            ? config.bot.status
-            : defaultConfig.bot.status,
+        status: {
+            online: STATUSES.includes(config.bot.status.online)
+                ? config.bot.status.online
+                : defaultConfig.bot.status.online,
+            maintenance: STATUSES.includes(config.bot.status.maintenance)
+                ? config.bot.status.maintenance
+                : defaultConfig.bot.status.maintenance,
+        },
         activity: {
             name: config.bot.activity.name || defaultConfig.bot.activity.name,
             type: Object.values(ActivityType).includes(config.bot.activity.type)
@@ -232,6 +237,8 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
 
 export { setEnvironment };
 
+
+const STATUSES = ['online', 'idle', 'dnd'];
 
 const isNumber = (value: any): boolean => {
     return (typeof (value) === 'number' && !isNaN(value));

@@ -1,9 +1,9 @@
-import { Message, ChatInputCommandInteraction } from 'discord.js';
+import { Message, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 
 import { embeds } from '../../../embeds/index.js';
 import { PermissionManager } from '../../../lib/PermissionManager.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client, GuildMember, RepliableInteraction } from 'discord.js';
 import type { Bot } from '../../../@types/index.js';
 import type { BaseCommand } from '../../../commands/base/BaseCommand.js';
 
@@ -76,6 +76,32 @@ export class CommandValidator {
         }
 
         return { valid: true };
+    }
+
+    /**
+     * Refuse the request while maintenance mode is on.
+     * Covers text and slash commands as well as button and select menu interactions.
+     */
+    public static async validateMaintenance(
+        bot: Bot,
+        source: Message | RepliableInteraction,
+        guildId: string
+    ): Promise<ValidationResult> {
+        if (!bot.maintenanceManager?.isEnabled()) {
+            return { valid: true };
+        }
+
+        const lng = bot.guildLanguageManager?.get(guildId);
+        const embed = embeds.textErrorMsg(bot, bot.i18n.t('events:MAINTENANCE_MODE_ACTIVE', { lng }));
+        const reply = source instanceof Message
+            ? source.reply({ embeds: [embed], allowedMentions: { repliedUser: false } })
+            : source.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+
+        await reply.catch((error) => {
+            bot.logger.error( bot.shardId, `Error reply (maintenance): ${error}`);
+        });
+
+        return { valid: false, errorSent: true };
     }
 
     /**

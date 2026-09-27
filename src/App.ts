@@ -13,6 +13,7 @@ import { Logger } from './lib/Logger.js';
 import { BlacklistManager } from './lib/BlacklistManager.js';
 import { GuildLanguageManager } from './lib/GuildLanguageManager.js';
 import { GuildVolumeManager } from './lib/GuildVolumeManager.js';
+import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { DashboardManager } from './lib/DashboardManager.js';
 import { DatabaseManager } from './lib/DatabaseManager.js';
 import { QueuePersistence } from './lib/QueuePersistence.js';
@@ -93,6 +94,10 @@ class App {
 
         // Initialize dynamic blacklist manager
         this.bot.blacklistManager = new BlacklistManager(this.bot);
+
+        // Maintenance mode, switched from the web dashboard
+        this.bot.maintenanceManager = new MaintenanceManager(this.bot);
+        this.#client.maintenanceManager = this.bot.maintenanceManager;
 
         // Initialize queue persistence
         if (this.bot.config.queuePersistence.enabled) {

@@ -13,6 +13,7 @@ import type { Logger } from '../lib/Logger.js';
 import type { BlacklistManager } from '../lib/BlacklistManager.js';
 import type { GuildLanguageManager } from '../lib/GuildLanguageManager.js';
 import type { GuildVolumeManager } from '../lib/GuildVolumeManager.js';
+import type { MaintenanceManager } from '../lib/MaintenanceManager.js';
 import type { DashboardManager } from '../lib/DashboardManager.js';
 import type { DatabaseManager } from '../lib/DatabaseManager.js';
 import type { QueuePersistence } from '../lib/QueuePersistence.js';
@@ -34,6 +35,7 @@ declare module 'discord.js' {
         dashboard: DashboardManager;
         lastPlayedTracks: Map<string, Track>;
         queuePersistence?: QueuePersistence;
+        maintenanceManager?: MaintenanceManager;
     }
 }
 
@@ -67,6 +69,14 @@ export enum AdminModeEnum {
 export type AdminMode = keyof typeof AdminModeEnum;
 
 export type DJLeaveMode = 'PLAY' | 'COOLDOWN';
+
+/**
+ * Presence status of the bot in each mode
+ */
+export interface BotStatusConfig {
+    online: ClientPresenceStatus;
+    maintenance: ClientPresenceStatus;
+}
 
 export interface DJLeaveConfig {
     mode: DJLeaveMode;
@@ -107,6 +117,7 @@ export type Bot = {
     lang: Language;
     databaseManager?: DatabaseManager;
     blacklistManager?: BlacklistManager;
+    maintenanceManager?: MaintenanceManager;
     guildLanguageManager?: GuildLanguageManager;
     guildVolumeManager?: GuildVolumeManager;
     playlistManager?: PlaylistManager;
@@ -151,7 +162,7 @@ export type BotConfig = {
 
     name: string;
     prefix: string;
-    status: ClientPresenceStatus;
+    status: BotStatusConfig;
     activity: {
         type: ActivityType;
         name: string;

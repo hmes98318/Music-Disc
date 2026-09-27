@@ -46,7 +46,10 @@ const config = {
 
         name                    : 'Music Disc',
         prefix                  : '+',                  // Text command prefix
-        status                  : 'online',             // 'online' | 'idle' | 'dnd'
+        status: {
+            online              : 'online',             // Status while running normally: 'online' | 'idle' | 'dnd'
+            maintenance         : 'idle',               // Status while in maintenance mode (switched on in the web dashboard)
+        },
         activity: {
             type                : 0,                    // https://discord.com/developers/docs/topics/gateway-events#activity-object-activity-types
             name                : '+help | music',

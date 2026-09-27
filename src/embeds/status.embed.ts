@@ -36,6 +36,16 @@ const maintainNotice = (bot: Bot, lng?: string) => {
     return embed_;
 };
 
+const maintenanceStart = (bot: Bot, lng?: string) => {
+    const embed_ = new EmbedBuilder()
+        .setColor(bot.config.bot.embedsColors.warning as HexColorString | number)
+        .setTitle(bot.i18n.t('embeds:MAINTENANCE_START_TITLE', { lng }))
+        .setDescription(bot.i18n.t('embeds:MAINTENANCE_START_DESCRIPTION', { lng }))
+        .setTimestamp();
+
+    return embed_;
+};
+
 const nodesStatus = (bot: Bot, unhealthValue: number, nodesStatus: { name: string; value: string; }[], lng?: string) => {
     const healthString = unhealthValue > 0 ? bot.i18n.t('embeds:NODE_UNHEALTHY', { unhealthValue: unhealthValue, lng }) : bot.i18n.t('embeds:NODE_ALL_ACTIVE', { lng });
     const embedColor = unhealthValue > 0 ? bot.config.bot.embedsColors.warning : bot.config.bot.embedsColors.success;
@@ -85,4 +95,4 @@ const validNodeName = (bot: Bot, nodesName: string, lng?: string) => {
     return embed_;
 };
 
-export { botStatus, maintainNotice, nodeDisconnected, nodesStatus, nodeStatus, validNodeName };
+export { botStatus, maintainNotice, maintenanceStart, nodeDisconnected, nodesStatus, nodeStatus, validNodeName };

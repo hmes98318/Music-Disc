@@ -136,6 +136,11 @@ export class DatabaseManager {
                 user_id TEXT PRIMARY KEY
             );
 
+            CREATE TABLE IF NOT EXISTS bot_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS playlists (
                 id INTEGER PRIMARY KEY,
                 guild_id TEXT NOT NULL,

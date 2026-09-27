@@ -48,5 +48,7 @@
   "STATUS_USAGE_VALUE": "CPU: **{{cpuUsage}}**\nRam: **{{ramUsage}}**\nHeap: **{{heapUsage}}**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
   "QUEUE_NOW_PLAYING": "**Şu An Çalıyor:**",
   "QUEUE_EMPTY": "*Kuyrukta şarkı yok*",
-  "QUEUE_HEADER": "**Kuyruk:**"
+  "QUEUE_HEADER": "**Kuyruk:**",
+  "MAINTENANCE_START_TITLE": "🛠️ Bakım Modu 🛠️",
+  "MAINTENANCE_START_DESCRIPTION": "Bot bakım moduna geçti. Oynatma durduruldu ve bot ses kanalından ayrıldı. Bakım bitene kadar komutlar kullanılamaz."
 }

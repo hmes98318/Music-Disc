@@ -74,3 +74,9 @@ export const localNodeProcessSchema = z.object({
 });
 
 export type LocalNodeProcessBody = z.infer<typeof localNodeProcessSchema>;
+
+export const maintenanceModeSchema = z.object({
+    enabled: z.boolean(),
+});
+
+export type MaintenanceModeBody = z.infer<typeof maintenanceModeSchema>;

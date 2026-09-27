@@ -45,6 +45,10 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
         );
         if (!channelValidation.valid) return;
 
+        // Nothing runs during maintenance, whoever asks
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, message, message.guild.id);
+        if (!maintenanceValidation.valid) return;
+
         // Validate admin permission
         const adminValidation = await CommandValidator.validateAdminPermission(
             bot,

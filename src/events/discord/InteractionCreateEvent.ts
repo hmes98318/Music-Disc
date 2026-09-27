@@ -40,6 +40,9 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             await this.#handleButtonInteraction(bot, client, interaction);
         }
         else if (interaction.isStringSelectMenu()) {
+            const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId!);
+            if (!maintenanceValidation.valid) return;
+
             await LanguageSelectHandler.handle(bot, client, interaction);
             await NodeSelectHandler.handle(bot, client, interaction);
         }
@@ -60,6 +63,9 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             || (Object.values(MusicButtonId) as string[]).includes(interaction.customId);
 
         if (!isMusicPlayerButton) return;
+
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId!);
+        if (!maintenanceValidation.valid) return;
 
         const lng = bot.guildLanguageManager?.get(interaction.guildId!);
         const guildMember = interaction.guild!.members.cache.get(interaction.user.id);
@@ -191,6 +197,10 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             interaction.channelId
         );
         if (!channelValidation.valid) return;
+
+        // Nothing runs during maintenance, whoever asks
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guild!.id);
+        if (!maintenanceValidation.valid) return;
 
         // Validate admin permission
         const adminValidation = await CommandValidator.validateAdminPermission(

@@ -18,5 +18,6 @@
   "LOOP_MODE_ALL": "Tümü",
   "MESSAGE_SEND_PRIVATE_MESSAGE": "✅ Parçanın adını size özel mesaj olarak gönderdim",
   "MESSAGE_SET_LOOP_MODE": "✅ Döngü modu `{{mode}}` olarak ayarlandı",
-  "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ Bu kanalda komut kullanamazsınız! Lütfen <#{{channelId}}> metin kanalını kullanın."
+  "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ Bu kanalda komut kullanamazsınız! Lütfen <#{{channelId}}> metin kanalını kullanın.",
+  "MAINTENANCE_MODE_ACTIVE": "Bot bakımda. Lütfen daha sonra tekrar deneyin."
 }

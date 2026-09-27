@@ -2,6 +2,7 @@ import { ChannelType, Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { getSysInfo } from '../../utils/functions/getSysInfo.js';
+import { setBotPresence } from '../../utils/functions/setBotPresence.js';
 import { setIdleVoiceStatus } from '../../utils/functions/setVoiceStatus.js';
 import { cst } from '../../utils/constants.js';
 
@@ -70,6 +71,12 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #initializeLavalink(bot: Bot, client: Client): Promise<void> {
         client.lavashark.once('nodeConnect', async () => {
+            // No playback starts during maintenance
+            if (bot.maintenanceManager?.isEnabled()) {
+                bot.logger.log( bot.shardId, 'Maintenance mode is on: skipping queue restore and auto-join.');
+                return;
+            }
+
             // Every shard restores the queues of its own guilds.
             // Queue persistence restore takes priority over bare auto-join
             if (bot.config.queuePersistence.enabled && client.queuePersistence) {
@@ -175,23 +182,10 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      * @private
      */
     #setupBotPresence(bot: Bot, client: Client): void {
-        client.user?.setStatus(bot.config.bot.status);
-        client.user?.setActivity({
-            name: bot.config.bot.activity.name,
-            type: bot.config.bot.activity.type,
-            state: bot.config.bot.activity.state,
-            url: bot.config.bot.activity.url
-        });
+        setBotPresence(bot, client);
 
         // Prevent the disappearance of the activity status
-        setInterval(() => {
-            client.user?.setActivity({
-                name: bot.config.bot.activity.name,
-                type: bot.config.bot.activity.type,
-                state: bot.config.bot.activity.state,
-                url: bot.config.bot.activity.url
-            });
-        }, 10 * 60 * 1000); // 10 minutes
+        setInterval(() => setBotPresence(bot, client), 10 * 60 * 1000); // 10 minutes
     }
 
     /**

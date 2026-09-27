@@ -48,5 +48,7 @@
   "STATUS_USAGE_VALUE": "CPU: **{{cpuUsage}}**\nRam: **{{ramUsage}}**\nHeap: **{{heapUsage}}**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
   "QUEUE_NOW_PLAYING": "**正在播放:**",
   "QUEUE_EMPTY": "*播放清單中沒有歌曲*",
-  "QUEUE_HEADER": "**播放清單:**"
+  "QUEUE_HEADER": "**播放清單:**",
+  "MAINTENANCE_START_TITLE": "🛠️ 維護模式 🛠️",
+  "MAINTENANCE_START_DESCRIPTION": "機器人已進入維護模式，播放已停止，機器人已離開語音頻道。維護結束前無法使用任何指令。"
 }

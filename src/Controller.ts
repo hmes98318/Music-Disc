@@ -1,5 +1,7 @@
 import { loadControllerI18Next, loadLocalNode, loadSite, setEnvironment } from './loader/index.js';
+import { DatabaseManager } from './lib/DatabaseManager.js';
 import { Logger } from './lib/Logger.js';
+import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { LocalNodeController } from './lib/localnode/LocalNodeController.js';
 import { ShardingController } from './ShardingController.js';
 import { getSysInfo } from './utils/functions/getSysInfo.js';
@@ -30,6 +32,11 @@ export class Controller {
 
         setEnvironment(this.#bot.config, this.#bot.logger);
         this.#bot.logger.shard( 'Set environment variables.');
+
+        // The web dashboard switches maintenance mode; the flag is shared with the shards through the database
+        this.#bot.databaseManager = new DatabaseManager(this.#bot);
+        this.#bot.databaseManager.initialize();
+        this.#bot.maintenanceManager = new MaintenanceManager(this.#bot);
 
         this.#shardManager = new ShardingController();
         // Register IPC listener so all shard log messages are routed through this Logger instance.

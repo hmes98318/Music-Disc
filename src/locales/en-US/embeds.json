@@ -48,5 +48,7 @@
   "STATUS_USAGE_VALUE": "CPU: **{{cpuUsage}}**\nRam: **{{ramUsage}}**\nHeap: **{{heapUsage}}**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
   "QUEUE_NOW_PLAYING": "**Now Playing:**",
   "QUEUE_EMPTY": "*No songs in queue*",
-  "QUEUE_HEADER": "**Queue:**"
+  "QUEUE_HEADER": "**Queue:**",
+  "MAINTENANCE_START_TITLE": "🛠️ Maintenance Mode 🛠️",
+  "MAINTENANCE_START_DESCRIPTION": "The bot has entered maintenance mode. Playback has been stopped and the bot left the voice channel. Commands are unavailable until maintenance ends."
 }
