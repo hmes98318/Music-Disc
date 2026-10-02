@@ -81,7 +81,7 @@ export class PlayLastCommand extends BaseCommand {
             .catch(async (error) => {
                 bot.logger.error( bot.shardId, 'Error playing track: ' + error);
                 await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                return newPlayer.destroy();
+                return PlayerSession.destroy(bot, client, newPlayer);
             });
 
         await this.#replyWithTrackEmbed(bot, client, context, lastTrack);

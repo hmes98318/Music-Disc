@@ -101,7 +101,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 await context.client.queuePersistence.saveQueue(player);
             }
         } else {
-            await PlayerSession.releaseIfIdle(player);
+            await PlayerSession.releaseIfIdle(context.bot, context.client, player);
         }
 
         await progressMessage.edit({
@@ -192,7 +192,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                         context.bot.shardId,
                         `[PlaylistCommand] Error playing track: ${error}`,
                     );
-                    await player.destroy();
+                    await PlayerSession.destroy(context.bot, context.client, player);
                 }
             }
             return;

@@ -61,13 +61,13 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
                 await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_STREAM_FAILED', {
                     title: station.name,
                 }));
-                await PlayerSession.releaseIfIdle(player);
+                await PlayerSession.releaseIfIdle(bot, client, player);
                 return;
             }
 
             track.setRequester(command.user as unknown as Parameters<Track['setRequester']>[0]);
 
-            await RadioSession.start(bot, player, track, PlayerSession.getVolume(bot, player));
+            await RadioSession.start(bot, client, player, track, PlayerSession.getVolume(bot, player));
 
             if (bot.config.queuePersistence.enabled && client.queuePersistence) {
                 await client.queuePersistence.saveQueue(player);
@@ -83,7 +83,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_LOAD_FAILED', {
                 error: error instanceof Error ? error.message : String(error),
             }));
-            await PlayerSession.releaseIfIdle(player);
+            await PlayerSession.releaseIfIdle(bot, client, player);
         }
     }
 }

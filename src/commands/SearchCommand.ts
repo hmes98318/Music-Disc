@@ -147,7 +147,7 @@ export class SearchCommand extends BaseCommand {
                 .catch(async (error) => {
                     bot.logger.error( bot.shardId, 'Error playing track: ' + error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return player.destroy();
+                    return PlayerSession.destroy(bot, client, player);
                 });
         }
 
@@ -198,7 +198,7 @@ export class SearchCommand extends BaseCommand {
                 .catch(async (error) => {
                     bot.logger.error( bot.shardId, 'Error playing track: ' + error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return player.destroy();
+                    return PlayerSession.destroy(bot, client, player);
                 });
         }
 
@@ -267,7 +267,7 @@ export class SearchCommand extends BaseCommand {
                             allowedMentions: { repliedUser: false }
                         });
 
-                        return player.destroy();
+                        return PlayerSession.destroy(bot, client, player);
                     });
             }
 
@@ -282,7 +282,7 @@ export class SearchCommand extends BaseCommand {
         collector.on('end', async (collected: Collection<string, ButtonInteraction>, reason: string) => {
             if (reason === 'time' && collected.size === 0) {
                 if (!player.playing) {
-                    player.destroy();
+                    await PlayerSession.destroy(bot, client, player);
                 }
 
                 await msg.edit({

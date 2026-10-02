@@ -203,7 +203,7 @@ export class PlayFirstCommand extends BaseCommand {
                 .catch(async (error) => {
                     bot.logger.error(bot.shardId, 'Error playing track: ' + error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return player.destroy();
+                    return PlayerSession.destroy(bot, client, player);
                 });
 
             if (player.current && client.dashboard) {
@@ -216,7 +216,7 @@ export class PlayFirstCommand extends BaseCommand {
                 .catch(async (error) => {
                     bot.logger.error(bot.shardId, 'Error playing track: ' + error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return player.destroy();
+                    return PlayerSession.destroy(bot, client, player);
                 });
         }
 

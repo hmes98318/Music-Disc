@@ -3,6 +3,7 @@ import { Events } from 'discord.js';
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { cst } from '../../utils/constants.js';
 import { DJManager } from '../../lib/DjManager.js';
+import { PlayerSession } from '../../lib/PlayerSession.js';
 import { DJModeEnum } from '../../@types/index.js';
 
 import type { Client, VoiceBasedChannel, VoiceState } from 'discord.js';
@@ -213,7 +214,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
                 if (bot.config.bot.autoLeave.enabled) {
                     const activePlayer = client.lavashark.getPlayer(guildId);
                     if (activePlayer) {
-                        activePlayer.destroy();
+                        await PlayerSession.destroy(bot, client, activePlayer);
                     }
                 }
                 else {

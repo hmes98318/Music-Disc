@@ -14,6 +14,7 @@ import { BlacklistManager } from './lib/BlacklistManager.js';
 import { GuildLanguageManager } from './lib/GuildLanguageManager.js';
 import { GuildVolumeManager } from './lib/GuildVolumeManager.js';
 import { MaintenanceManager } from './lib/MaintenanceManager.js';
+import { PlayerSession } from './lib/PlayerSession.js';
 import { DashboardManager } from './lib/DashboardManager.js';
 import { DatabaseManager } from './lib/DatabaseManager.js';
 import { QueuePersistence } from './lib/QueuePersistence.js';
@@ -170,7 +171,7 @@ class App {
                 this.bot.logger.log( this.bot.shardId, 'Closing voice channel connection...');
                 const activePlayers = Array.from(this.#client.lavashark?.players?.values() ?? []);
                 await Promise.allSettled(
-                    activePlayers.map(player => player.destroy())
+                    activePlayers.map(player => PlayerSession.destroy(this.bot, this.#client, player))
                 );
                 this.bot.logger.log( this.bot.shardId, 'Voice channel connection closed.');
 

@@ -2,6 +2,7 @@ import i18next from 'i18next';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -36,7 +37,7 @@ export class LeaveCommand extends BaseCommand {
             client.queuePersistence.deleteQueue(player.guildId);
         }
 
-        player.destroy();
+        await PlayerSession.destroy(bot, client, player);
 
         if (context.isMessage()) {
             await context.react('👍');

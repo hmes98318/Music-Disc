@@ -20,7 +20,8 @@ export class GuildDeleteEvent extends BaseDiscordEvent<Events.GuildDelete> {
     public async execute(bot: Bot, client: Client, guild: Guild): Promise<void> {
         bot.logger.discord( bot.shardId, `[guildDelete] Removed from guild "${guild.id}"`);
 
-        // The playerDestroy event stops the periodic queue save and removes the dashboard
+        // The playerDestroy event stops the periodic queue save and removes the dashboard.
+        // The voice channel status stays: the bot has already lost access to the guild.
         await client.lavashark.getPlayer(guild.id)?.destroy();
 
         try {

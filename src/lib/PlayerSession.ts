@@ -2,6 +2,7 @@ import { DJModeEnum } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { DJManager } from './DjManager.js';
 import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
+import { clearVoiceStatus } from '../utils/functions/setVoiceStatus.js';
 
 import type { Client, VoiceBasedChannel } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -69,7 +70,7 @@ export class PlayerSession {
         } catch (error) {
             bot.logger.error(bot.shardId, `Error joining channel: ${error}`);
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
-            await player.destroy();
+            await PlayerSession.destroy(bot, client, player);
             return null;
         }
 
@@ -87,16 +88,30 @@ export class PlayerSession {
     }
 
     /**
-     * Destroy a player that has nothing to play, such as one that was just
-     * created for a request that failed. The playerDestroy event removes its
-     * dashboard. A player that is playing or has queued tracks is kept.
+     * Clear the voice channel status, then destroy the player and leave the channel.
+     * Discord only lets the bot change the status while it is in the channel and
+     * `Player.destroy()` disconnects first, so every bot-initiated leave goes through here.
+     * The playerDestroy event removes the dashboard.
      */
-    public static async releaseIfIdle(player: Player): Promise<void> {
+    public static async destroy(bot: Bot, client: Client, player: Player): Promise<void> {
+        if (player.voiceChannelId) {
+            await clearVoiceStatus(bot, client, player.voiceChannelId);
+        }
+
+        player.destroy();
+    }
+
+    /**
+     * Destroy a player that has nothing to play, such as one that was just
+     * created for a request that failed. A player that is playing or has
+     * queued tracks is kept.
+     */
+    public static async releaseIfIdle(bot: Bot, client: Client, player: Player): Promise<void> {
         if (player.current || player.queue.tracks.length > 0) {
             return;
         }
 
-        await player.destroy();
+        await PlayerSession.destroy(bot, client, player);
     }
 
     /**

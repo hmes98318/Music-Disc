@@ -1,5 +1,8 @@
 import { RepeatMode, Track } from 'lavashark';
 
+import { PlayerSession } from './PlayerSession.js';
+
+import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../@types/index.js';
 
@@ -41,11 +44,12 @@ export class RadioSession {
      * A track that is currently playing is skipped.
      *
      * @param bot - Bot instance
+     * @param client - Discord client
      * @param player - Player that is connected to the voice channel
      * @param track - Resolved station stream
      * @param volume - Volume to start with when the player is idle
      */
-    public static async start(bot: Bot, player: Player, track: Track, volume: number): Promise<void> {
+    public static async start(bot: Bot, client: Client, player: Player, track: Track, volume: number): Promise<void> {
         const isAlreadyPlaying = player.playing;
 
         RadioSession.removeQueued(player);
@@ -60,7 +64,7 @@ export class RadioSession {
         await player.setVolume(volume);
         await player.play().catch(async (error) => {
             bot.logger.error(bot.shardId, `Error playing radio: ${error}`);
-            return player.destroy();
+            return PlayerSession.destroy(bot, client, player);
         });
     }
 

@@ -1,4 +1,5 @@
 import { embeds } from '../embeds/index.js';
+import { PlayerSession } from './PlayerSession.js';
 import { setBotPresence } from '../utils/functions/setBotPresence.js';
 
 import type { Client } from 'discord.js';
@@ -91,7 +92,7 @@ export class MaintenanceManager {
         client.queuePersistence?.stopPeriodicSave(player.guildId);
         client.queuePersistence?.deleteQueue(player.guildId);
 
-        // The playerDestroy event removes the dashboard message and the voice channel status
-        await player.destroy();
+        // Clears the voice channel status before leaving; the playerDestroy event removes the dashboard message
+        await PlayerSession.destroy(this.#bot, client, player);
     }
 }

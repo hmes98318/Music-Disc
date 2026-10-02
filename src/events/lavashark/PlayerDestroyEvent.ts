@@ -1,5 +1,4 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
-import { setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -33,10 +32,8 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
             client.queuePersistence.stopPeriodicSave(player.guildId);
         }
 
-        // Clear voice channel status
-        if (player.voiceChannelId && bot.config.bot.voiceStatusEmojis.length > 0) {
-            await setVoiceChannelStatus(bot, client, player.voiceChannelId, null);
-        }
+        // The voice channel status is not cleared here: the player has already left the
+        // channel, where Discord refuses the change. PlayerSession.destroy clears it before leaving.
 
         // Clean up dashboard message: the session is over and nothing will
         // update it anymore, so delete it instead of leaving a stale message

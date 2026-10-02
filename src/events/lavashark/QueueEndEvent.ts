@@ -1,5 +1,6 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
-import { setIdleVoiceStatus, setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
+import { PlayerSession } from '../../lib/PlayerSession.js';
+import { clearVoiceStatus, setIdleVoiceStatus } from '../../utils/functions/setVoiceStatus.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -21,7 +22,7 @@ export class QueueEndEvent extends BaseLavaSharkEvent<'queueEnd'> {
             if (!bot.config.bot.autoLeave.enabled && bot.config.bot.voiceStatusIdleText) {
                 await setIdleVoiceStatus(bot, client, player.voiceChannelId);
             } else {
-                await setVoiceChannelStatus(bot, client, player.voiceChannelId, null);
+                await clearVoiceStatus(bot, client, player.voiceChannelId);
             }
         }
 
@@ -39,7 +40,7 @@ export class QueueEndEvent extends BaseLavaSharkEvent<'queueEnd'> {
             }
 
             player.autoLeaveTimeout = setTimeout(() => {
-                player.destroy();
+                void PlayerSession.destroy(bot, client, player);
             }, bot.config.bot.autoLeave.cooldown);
         }
     }
