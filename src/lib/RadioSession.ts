@@ -1,6 +1,7 @@
 import { RepeatMode, Track } from 'lavashark';
 
 import { PlayerSession } from './PlayerSession.js';
+import { PlaylistSession } from './PlaylistSession.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -52,6 +53,8 @@ export class RadioSession {
     public static async start(bot: Bot, client: Client, player: Player, track: Track, volume: number): Promise<void> {
         const isAlreadyPlaying = player.playing;
 
+        // The station takes over: the rest of a loading playlist must not queue behind it
+        PlaylistSession.cancel(player);
         RadioSession.removeQueued(player);
         track.isRadio = true;
         player.queue.tracks.unshift(track);

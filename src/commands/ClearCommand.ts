@@ -2,6 +2,7 @@ import i18next from 'i18next';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
+import { PlaylistSession } from '../lib/PlaylistSession.js';
 import { RadioSession } from '../lib/RadioSession.js';
 
 import type { Client } from 'discord.js';
@@ -32,6 +33,7 @@ export class ClearCommand extends BaseCommand {
             return;
         }
 
+        PlaylistSession.cancel(player);
         player.queue.clear();
         const wasRadioPlaying = await RadioSession.stop(player);
 

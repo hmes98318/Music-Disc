@@ -35,6 +35,13 @@ export interface ResolveOptions {
 export interface ResolveManyOptions extends ResolveOptions {
     /** Stop resolving once this many tracks were resolved. Defaults to no limit. */
     limit?: number;
+    /** Stop looking up entries once aborted. The remaining entries count as skipped. */
+    signal?: AbortSignal;
+    /**
+     * Called with each track as soon as it is resolved, in input order.
+     * The next lookup waits until the returned promise settles.
+     */
+    onResolved?: (resolved: ResolvedTrack) => void | Promise<void>;
 }
 
 export interface ResolvedTrack {
@@ -47,7 +54,7 @@ export interface ResolveManyResult {
     resolved: ResolvedTrack[];
     /** Entries that were looked up but could not be resolved */
     unresolved: number;
-    /** Entries that were not looked up because `limit` was reached */
+    /** Entries that were not looked up because `limit` was reached or `signal` was aborted */
     skipped: number;
 }
 
@@ -75,7 +82,8 @@ export async function resolveStoredTrack(
 /**
  * Resolve many stored tracks in order.
  * Saved encoded strings are decoded in a single request; the remaining
- * entries fall back to paced per-track lookups.
+ * entries fall back to paced per-track lookups. `onResolved` hands each track
+ * over as soon as it is ready, so the caller does not wait for the whole list.
  */
 export async function resolveStoredTracks(
     lavashark: LavaShark,
@@ -90,25 +98,37 @@ export async function resolveStoredTracks(
     let skipped = 0;
 
     for (const [index, stored] of entries.entries()) {
-        if (resolved.length >= limit) {
+        if (resolved.length >= limit || options.signal?.aborted) {
             skipped++;
             continue;
         }
 
         const decodedTrack = decoded.get(index);
         if (decodedTrack) {
-            resolved.push({ index, track: applyStoredMetadata(decodedTrack, stored) });
+            const item = { index, track: applyStoredMetadata(decodedTrack, stored) };
+            resolved.push(item);
+            await options.onResolved?.(item);
             continue;
         }
 
         const track = await resolveStoredTrack(lavashark, stored, options);
-        await sleep(TRACK_REQUEST_DELAY_MS);
+
+        // The lookup takes a while: the caller may have given up on the list meanwhile
+        if (options.signal?.aborted) {
+            skipped++;
+            continue;
+        }
 
         if (track) {
-            resolved.push({ index, track });
+            const item = { index, track };
+            resolved.push(item);
+            await options.onResolved?.(item);
         } else {
             unresolved++;
         }
+
+        // Pace after the hand-over so a caller can start playing before the wait
+        await sleep(TRACK_REQUEST_DELAY_MS);
     }
 
     return { resolved, unresolved, skipped };

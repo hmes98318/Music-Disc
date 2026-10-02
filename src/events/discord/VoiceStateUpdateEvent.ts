@@ -4,6 +4,7 @@ import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { cst } from '../../utils/constants.js';
 import { DJManager } from '../../lib/DjManager.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
+import { PlaylistSession } from '../../lib/PlaylistSession.js';
 import { DJModeEnum } from '../../@types/index.js';
 
 import type { Client, VoiceBasedChannel, VoiceState } from 'discord.js';
@@ -218,6 +219,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
                     }
                 }
                 else {
+                    PlaylistSession.cancel(player);
                     player.queue.clear();
                     await player.skip();
                     await client.dashboard.destroy(player);

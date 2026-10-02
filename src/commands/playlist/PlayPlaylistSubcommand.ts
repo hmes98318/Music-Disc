@@ -1,5 +1,6 @@
 import { embeds } from '../../embeds/index.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
+import { PlaylistSession } from '../../lib/PlaylistSession.js';
 import { QueueLimitManager } from '../../lib/QueueLimitManager.js';
 import { RadioSession } from '../../lib/RadioSession.js';
 import { sleep } from '../../utils/functions/lavasharkRequest.js';
@@ -15,15 +16,12 @@ import type {
 } from './BasePlaylistSubcommand.js';
 
 
-interface PlaylistLoadResult {
-    added: number;
-    skipped: number;
-}
-
 type PlayerRequester = Parameters<Player['addTracks']>[1];
 
 /**
- * Load a stored playlist into the guild player and start playback
+ * Load a stored playlist into the guild player and start playback.
+ * Playback starts with the first track that resolves; the rest is queued in
+ * the background while it plays.
  */
 export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
     public readonly name: PlaylistSubcommandName = 'play';
@@ -92,73 +90,100 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 context.command.language,
             )],
         });
-        const result = await this.loadTracks(context, player, playlist, member);
 
-        if (result.added > 0) {
-            await this.startPlayback(context, player);
-            if (context.bot.config.queuePersistence.enabled &&
-                context.client.queuePersistence) {
-                await context.client.queuePersistence.saveQueue(player);
+        const load = PlaylistSession.begin(player);
+        const added = await this.loadTracks(context, player, playlist, member, load.signal);
+        PlaylistSession.end(player, load);
+
+        // A cancelled load means the session was stopped or taken over: it has
+        // nothing left to save or release
+        if (!load.signal.aborted) {
+            if (added > 0) {
+                if (context.bot.config.queuePersistence.enabled &&
+                    context.client.queuePersistence) {
+                    await context.client.queuePersistence.saveQueue(player);
+                }
+            } else {
+                await PlayerSession.releaseIfIdle(context.bot, context.client, player);
             }
-        } else {
-            await PlayerSession.releaseIfIdle(context.bot, context.client, player);
         }
 
         await progressMessage.edit({
             embeds: [embeds.playlistLoadResult(
                 context.bot,
                 playlist.name,
-                result.added,
-                result.skipped,
+                added,
+                tracks.length - added,
                 context.command.language,
             )],
+        }).catch((error) => {
+            context.bot.logger.error(
+                context.bot.shardId,
+                `[PlaylistCommand] Error updating the load result: ${error}`,
+            );
         });
     }
 
     /**
-     * Resolve and enqueue tracks while respecting queue limits
+     * Resolve the stored tracks in order and queue each one as soon as it is ready,
+     * respecting queue limits. The first queued track starts the playback.
+     *
+     * @returns The number of tracks that were queued
      */
     private async loadTracks(
         context: PlaylistSubcommandContext,
         player: Player,
         playlist: Playlist,
         member: GuildMember,
-    ): Promise<PlaylistLoadResult> {
-        const { availableSlots } = QueueLimitManager.canAddSongs(
-            context.bot,
-            player,
-            context.command.user.id,
-            member,
-            0,
-        );
+        signal: AbortSignal,
+    ): Promise<number> {
+        const { bot, client } = context;
+        const requester = context.command.user as unknown as PlayerRequester;
+        const userId = context.command.user.id;
 
-        const { resolved, unresolved, skipped } = await resolveStoredTracks(
-            context.client.lavashark,
-            playlist.tracks ?? [],
-            { limit: availableSlots },
-        );
-        const resolvedTracks = resolved.map(({ track }) => track);
+        const { availableSlots } = QueueLimitManager.canAddSongs(bot, player, userId, member, 0);
+        let added = 0;
 
-        // Recheck immediately before the synchronous add in case another
-        // command changed the queue while remote tracks were being resolved.
-        const finalAvailableSlots = QueueLimitManager.canAddSongs(
-            context.bot,
-            player,
-            context.command.user.id,
-            member,
-            0,
-        ).availableSlots;
-        const finalTracks = resolvedTracks.slice(0, finalAvailableSlots);
+        try {
+            await resolveStoredTracks(
+                client.lavashark,
+                playlist.tracks ?? [],
+                {
+                    limit: availableSlots,
+                    signal,
+                    onResolved: async ({ track }) => {
+                        // Other commands may have filled the queue while the lookups ran
+                        if (QueueLimitManager.canAddSongs(bot, player, userId, member, 0).availableSlots <= 0) {
+                            return;
+                        }
 
-        if (finalTracks.length > 0) {
-            const requester = context.command.user as unknown as PlayerRequester;
-            player.addTracks(finalTracks, requester);
+                        if (added === 0) {
+                            // The first track goes through addTracks so a player that is
+                            // already playing announces the playlist once
+                            player.addTracks([track], requester);
+                        } else {
+                            // The trackAdd event would announce every one of the
+                            // remaining tracks in the channel, so they are queued silently
+                            track.setRequester(requester);
+                            player.queue.add(track);
+                        }
+                        added++;
+
+                        // The queue may have run dry while the lookups were still going
+                        if (added === 1 || (!player.playing && !player.current)) {
+                            await this.startPlayback(context, player);
+                        }
+                    },
+                },
+            );
+        } catch (error) {
+            bot.logger.error(
+                bot.shardId,
+                `[PlaylistCommand] Error loading playlist "${playlist.name}": ${error}`,
+            );
         }
 
-        return {
-            added: finalTracks.length,
-            skipped: unresolved + skipped + (resolvedTracks.length - finalTracks.length),
-        };
+        return added;
     }
 
     /**

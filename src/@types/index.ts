@@ -47,6 +47,7 @@ declare module 'lavashark' {
         djUsers?: Set<string>;              // Dynamic DJ users for this guild
         leaveTimeout?: NodeJS.Timeout;      // Timeout for DJ leave channel
         autoLeaveTimeout?: NodeJS.Timeout;  // Timeout for auto leave channel
+        playlistLoad?: AbortController;     // Running background load of a stored playlist; owned by PlaylistSession
     }
 
     export interface Track {

@@ -3,6 +3,7 @@ import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
+import { PlaylistSession } from '../lib/PlaylistSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -43,6 +44,7 @@ export class StopCommand extends BaseCommand {
             player.setRepeatMode(RepeatMode.OFF);
         }
 
+        PlaylistSession.cancel(player);
         player.queue.clear();
         await player.skip();
         await client.dashboard.destroy(player);

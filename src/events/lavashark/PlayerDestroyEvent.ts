@@ -1,4 +1,5 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
+import { PlaylistSession } from '../../lib/PlaylistSession.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -15,6 +16,9 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
     }
 
     public async execute(bot: Bot, client: Client, player: Player): Promise<void> {
+        // Stop queueing the rest of a playlist that is still loading
+        PlaylistSession.cancel(player);
+
         // Clear any pending timeouts
         if (player.autoLeaveTimeout) {
             clearTimeout(player.autoLeaveTimeout);
