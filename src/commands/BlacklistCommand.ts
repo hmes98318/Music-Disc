@@ -156,7 +156,7 @@ export class BlacklistCommand extends BaseCommand {
         context: CommandContext,
         userId: string,
     ): Promise<void> {
-        if (blacklistManager.add(userId)) {
+        if (blacklistManager.add(userId, context.user.id)) {
             await context.replySuccess(
                 bot,
                 context.t('commands:MESSAGE_BLACKLIST_ADDED', { userId }),

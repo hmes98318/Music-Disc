@@ -63,6 +63,7 @@ export class AddPlaylistSubcommand extends BasePlaylistSubcommand {
             command.guild!.id,
             name,
             tracks.map((track) => this.serializeTrack(track)),
+            command.user.id,
         );
         if (!result) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAYLIST_SAVE_FAILED'));

@@ -17,12 +17,17 @@ export class BlacklistManager {
     /**
      * Add a user to the blacklist
      *
+     * @param userId - The user to blacklist
+     * @param createdBy - The user who adds the entry
      * @returns `false` when the user is already listed or the database failed
      */
-    public add(userId: string): boolean {
+    public add(userId: string, createdBy: string): boolean {
         try {
             const changes = this.bot.databaseManager?.executeTransaction((db, id: string) => {
-                return db.prepare('INSERT OR IGNORE INTO blacklisted_users (user_id) VALUES (?)').run(id).changes;
+                return db
+                    .prepare('INSERT OR IGNORE INTO blacklisted_users (user_id, created_by, created_at) VALUES (?, ?, ?)')
+                    .run(id, createdBy, Date.now())
+                    .changes;
             }, userId);
 
             return (changes ?? 0) > 0;
@@ -57,7 +62,7 @@ export class BlacklistManager {
         try {
             const rows = this.bot.databaseManager?.getDatabase()
                 ?.prepare('SELECT user_id FROM blacklisted_users ORDER BY rowid')
-                .all() as BlacklistedUserTableRow[] | undefined;
+                .all() as Array<Pick<BlacklistedUserTableRow, 'user_id'>> | undefined;
 
             return rows?.map((row) => row.user_id) ?? [];
         } catch (error) {

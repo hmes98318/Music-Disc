@@ -9,6 +9,8 @@ export interface RadioStation {
     guildId: string;
     name: string;
     url: string;
+    /** User who added the station */
+    createdBy: string;
     createdAt: number;
 }
 
@@ -51,9 +53,11 @@ export class RadioStationManager {
 
     /**
      * Add one station
+     *
+     * @param userId - The user who adds the station
      */
-    public add(guildId: string, name: string, url: string): AddRadioStationResult {
-        const result = this.addMany(guildId, [{ name, url }]);
+    public add(guildId: string, name: string, url: string, userId: string): AddRadioStationResult {
+        const result = this.addMany(guildId, [{ name, url }], userId);
         if (!result) return 'FAILED';
 
         if (result.added > 0) return 'ADDED';
@@ -63,24 +67,25 @@ export class RadioStationManager {
     /**
      * Add stations in one transaction, skipping duplicates and anything over the guild limit
      *
+     * @param userId - The user who adds the stations
      * @returns The counts, or `null` when the database failed
      */
-    public addMany(guildId: string, stations: RadioStationInput[]): AddRadioStationsResult | null {
+    public addMany(guildId: string, stations: RadioStationInput[], userId: string): AddRadioStationsResult | null {
         try {
             const result = this.bot.databaseManager?.executeTransaction((db) => {
                 const { count } = db
                     .prepare('SELECT COUNT(*) AS count FROM radio_stations WHERE guild_id = ?')
                     .get(guildId) as { count: number };
                 const insert = db.prepare(`
-                    INSERT OR IGNORE INTO radio_stations (guild_id, name, url, created_at)
-                    VALUES (?, ?, ?, ?)
+                    INSERT OR IGNORE INTO radio_stations (guild_id, name, url, created_by, created_at)
+                    VALUES (?, ?, ?, ?, ?)
                 `);
 
                 const outcome: AddRadioStationsResult = { added: 0, duplicate: 0, overLimit: 0 };
                 for (const station of stations) {
                     if (count + outcome.added >= RADIO_STATION_LIMIT) {
                         outcome.overLimit++;
-                    } else if (insert.run(guildId, station.name, station.url, Date.now()).changes > 0) {
+                    } else if (insert.run(guildId, station.name, station.url, userId, Date.now()).changes > 0) {
                         outcome.added++;
                     } else {
                         outcome.duplicate++;
@@ -121,7 +126,7 @@ export class RadioStationManager {
 
         try {
             const rows = db.prepare(`
-                SELECT id, guild_id, name, url, created_at
+                SELECT id, guild_id, name, url, created_by, created_at
                 FROM radio_stations
                 WHERE guild_id = ?
                 ORDER BY name
@@ -132,6 +137,7 @@ export class RadioStationManager {
                 guildId: row.guild_id,
                 name: row.name,
                 url: row.url,
+                createdBy: row.created_by,
                 createdAt: row.created_at,
             }));
         } catch (error) {

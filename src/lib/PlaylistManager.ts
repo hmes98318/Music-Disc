@@ -13,14 +13,15 @@ export interface PlaylistTrack {
     author?: string | null;
     duration?: number | null;
     position: number;
+    /** User who added the track */
+    addedBy: string;
+    addedAt: number;
 }
 
-
-
 /**
- * A track to store; its position is assigned when it is inserted
+ * A track to store; its position and who added it are assigned when it is inserted
  */
-export type NewPlaylistTrack = Omit<PlaylistTrack, 'position'>;
+export type NewPlaylistTrack = Omit<PlaylistTrack, 'position' | 'addedBy' | 'addedAt'>;
 
 export type SaveNewPlaylistResult = 'SAVED' | 'EXISTS' | 'LIMIT' | 'FAILED';
 
@@ -38,6 +39,8 @@ export interface Playlist {
     id: number;
     guildId: string;
     name: string;
+    /** User who created the playlist */
+    createdBy: string;
     createdAt: number;
     tracks?: PlaylistTrack[];
 }
@@ -59,7 +62,7 @@ export class PlaylistManager {
 
         try {
             const playlistRow = db.prepare(`
-                SELECT id, guild_id as guildId, name, created_at as createdAt
+                SELECT id, guild_id as guildId, name, created_by as createdBy, created_at as createdAt
                 FROM playlists
                 WHERE guild_id = ? AND name = ?
             `).get(guildId, name) as any;
@@ -70,11 +73,13 @@ export class PlaylistManager {
                 id: Number(playlistRow.id),
                 guildId: String(playlistRow.guildId),
                 name: String(playlistRow.name),
+                createdBy: String(playlistRow.createdBy),
                 createdAt: Number(playlistRow.createdAt),
             };
 
             const tracks = db.prepare(`
-                SELECT id, playlist_id as playlistId, title, url, encoded, author, duration, position
+                SELECT id, playlist_id as playlistId, title, url, encoded, author, duration, position,
+                    added_by as addedBy, added_at as addedAt
                 FROM playlist_tracks
                 WHERE playlist_id = ?
                 ORDER BY position ASC
@@ -88,7 +93,9 @@ export class PlaylistManager {
                 encoded: t.encoded,
                 author: t.author,
                 duration: t.duration,
-                position: t.position
+                position: t.position,
+                addedBy: t.addedBy,
+                addedAt: t.addedAt,
             }));
 
             return playlist;
@@ -139,19 +146,26 @@ export class PlaylistManager {
     /**
      * Save tracks as a new playlist. An existing playlist with the same name
      * (case-insensitive) is never replaced.
+     *
+     * @param userId - The user who creates the playlist and adds the tracks
      */
-    public saveNewPlaylist(guildId: string, name: string, tracks: NewPlaylistTrack[]): SaveNewPlaylistResult {
+    public saveNewPlaylist(
+        guildId: string,
+        name: string,
+        tracks: NewPlaylistTrack[],
+        userId: string,
+    ): SaveNewPlaylistResult {
         if (tracks.length === 0) return 'FAILED';
         if (tracks.length > PLAYLIST_TRACK_LIMIT) return 'LIMIT';
 
         try {
             const result = this.bot.databaseManager?.executeTransaction((db) => {
                 const created = db
-                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_at) VALUES (?, ?, ?)')
-                    .run(guildId, name, Date.now());
+                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
+                    .run(guildId, name, userId, Date.now());
                 if (created.changes === 0) return 'EXISTS' as const;
 
-                this.insertTracks(db, Number(created.lastInsertRowid), tracks, 0);
+                this.insertTracks(db, Number(created.lastInsertRowid), tracks, 0, userId);
                 return 'SAVED' as const;
             });
 
@@ -166,14 +180,20 @@ export class PlaylistManager {
      * Append tracks to a playlist, creating it when it does not exist.
      * Tracks beyond {@link PLAYLIST_TRACK_LIMIT} are dropped.
      *
+     * @param userId - The user who adds the tracks, and who creates the playlist when it is new
      * @returns What was stored, or `null` when the database failed
      */
-    public appendTracks(guildId: string, name: string, tracks: NewPlaylistTrack[]): AppendTracksResult | null {
+    public appendTracks(
+        guildId: string,
+        name: string,
+        tracks: NewPlaylistTrack[],
+        userId: string,
+    ): AppendTracksResult | null {
         try {
             const result = this.bot.databaseManager?.executeTransaction((db) => {
                 const created = db
-                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_at) VALUES (?, ?, ?)')
-                    .run(guildId, name, Date.now())
+                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
+                    .run(guildId, name, userId, Date.now())
                     .changes > 0;
                 const { id, name: storedName } = db
                     .prepare('SELECT id, name FROM playlists WHERE guild_id = ? AND name = ?')
@@ -183,7 +203,7 @@ export class PlaylistManager {
                     .get(id) as { count: number };
 
                 const accepted = tracks.slice(0, Math.max(0, PLAYLIST_TRACK_LIMIT - count));
-                this.insertTracks(db, id, accepted, count);
+                this.insertTracks(db, id, accepted, count, userId);
 
                 return { name: storedName, created, added: accepted.length, total: count + accepted.length };
             });
@@ -226,11 +246,18 @@ export class PlaylistManager {
     /**
      * Insert tracks at consecutive positions. Call inside a transaction.
      */
-    private insertTracks(db: Database, playlistId: number, tracks: NewPlaylistTrack[], startPosition: number): void {
+    private insertTracks(
+        db: Database,
+        playlistId: number,
+        tracks: NewPlaylistTrack[],
+        startPosition: number,
+        userId: string,
+    ): void {
         const insert = db.prepare(`
-            INSERT INTO playlist_tracks (playlist_id, title, url, encoded, author, duration, position)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO playlist_tracks (playlist_id, title, url, encoded, author, duration, position, added_by, added_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
+        const addedAt = Date.now();
 
         for (const [offset, track] of tracks.entries()) {
             insert.run(
@@ -241,6 +268,8 @@ export class PlaylistManager {
                 track.author ?? null,
                 track.duration ?? null,
                 startPosition + offset,
+                userId,
+                addedAt,
             );
         }
     }

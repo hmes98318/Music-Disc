@@ -21,6 +21,8 @@ export interface GuildLanguageTableRow {
 
 export interface BlacklistedUserTableRow {
     user_id: string;
+    created_by: string;
+    created_at: number;
 }
 
 
@@ -29,5 +31,6 @@ export interface RadioStationTableRow {
     guild_id: string;
     name: string;
     url: string;
+    created_by: string;
     created_at: number;
 }

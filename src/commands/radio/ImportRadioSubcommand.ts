@@ -61,6 +61,7 @@ export class ImportRadioSubcommand extends BaseRadioSubcommand {
                 name: entry.title.slice(0, RADIO_NAME_MAX_LENGTH),
                 url: entry.url,
             })),
+            command.user.id,
         );
         if (!result) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_SAVE_FAILED'));

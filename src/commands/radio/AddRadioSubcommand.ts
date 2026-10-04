@@ -63,7 +63,7 @@ export class AddRadioSubcommand extends BaseRadioSubcommand {
             return;
         }
 
-        const result = radioStationManager.add(command.guild!.id, name, url);
+        const result = radioStationManager.add(command.guild!.id, name, url, command.user.id);
         if (result === 'ADDED') {
             await command.replySuccess(bot, command.t('commands:MESSAGE_RADIO_ADD_SUCCESS', { name }));
             return;

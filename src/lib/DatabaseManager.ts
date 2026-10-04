@@ -133,7 +133,9 @@ export class DatabaseManager {
             );
 
             CREATE TABLE IF NOT EXISTS blacklisted_users (
-                user_id TEXT PRIMARY KEY
+                user_id TEXT PRIMARY KEY,
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS bot_settings (
@@ -145,6 +147,7 @@ export class DatabaseManager {
                 id INTEGER PRIMARY KEY,
                 guild_id TEXT NOT NULL,
                 name TEXT NOT NULL COLLATE NOCASE,
+                created_by TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
                 UNIQUE(guild_id, name)
             );
@@ -158,6 +161,8 @@ export class DatabaseManager {
                 author TEXT,
                 duration INTEGER,
                 position INTEGER NOT NULL,
+                added_by TEXT NOT NULL,
+                added_at INTEGER NOT NULL,
                 FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE
             );
 
@@ -169,6 +174,7 @@ export class DatabaseManager {
                 guild_id TEXT NOT NULL,
                 name TEXT NOT NULL COLLATE NOCASE,
                 url TEXT NOT NULL,
+                created_by TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
                 UNIQUE(guild_id, name)
             );

@@ -36,7 +36,7 @@ export class SavePlaylistSubcommand extends BasePlaylistSubcommand {
             return;
         }
 
-        const result = playlistManager.saveNewPlaylist(guildId, name, tracks);
+        const result = playlistManager.saveNewPlaylist(guildId, name, tracks, command.user.id);
         if (result === 'SAVED') {
             await command.replySuccess(bot, command.t('commands:MESSAGE_PLAYLIST_SAVE_SUCCESS', {
                 count: tracks.length,
