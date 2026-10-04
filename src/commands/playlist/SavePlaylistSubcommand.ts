@@ -1,5 +1,6 @@
 import { PLAYLIST_TRACK_LIMIT } from '../../lib/PlaylistManager.js';
 import { RadioSession } from '../../lib/RadioSession.js';
+import { isLiveStream } from '../../utils/functions/lookupUrl.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
 
 import type {
@@ -10,7 +11,8 @@ import type {
 
 /**
  * Save the current track and queue as a new guild playlist.
- * An existing playlist is never replaced, and a playing radio station is not saved.
+ * An existing playlist is never replaced. Live streams are not saved: a playing radio
+ * station is ignored, and any other live stream belongs to `/radio add`.
  */
 export class SavePlaylistSubcommand extends BasePlaylistSubcommand {
     public readonly name: PlaylistSubcommandName = 'save';
@@ -22,11 +24,15 @@ export class SavePlaylistSubcommand extends BasePlaylistSubcommand {
         const player = client.lavashark.getPlayer(guildId);
 
         // Preserve playback order by storing the current track before the queue
-        const tracks = [player?.current, ...(player?.queue.tracks ?? [])]
-            .filter((track) => track && !RadioSession.isRadioTrack(track))
+        const candidates = [player?.current, ...(player?.queue.tracks ?? [])]
+            .filter((track) => track && !RadioSession.isRadioTrack(track));
+        const tracks = candidates
+            .filter((track) => !isLiveStream(track!))
             .map((track) => this.serializeTrack(track!));
         if (tracks.length === 0) {
-            await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAYLIST_NO_PLAYING'));
+            await command.replyEphemeralError(bot, command.t(candidates.length > 0
+                ? 'commands:ERROR_PLAYLIST_USE_RADIO_ADD'
+                : 'commands:ERROR_PLAYLIST_NO_PLAYING'));
             return;
         }
 
