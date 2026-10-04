@@ -1,3 +1,4 @@
+import { embeds } from '../../embeds/index.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
 import { RadioSession } from '../../lib/RadioSession.js';
 import { resolveStoredTrack } from '../../utils/functions/trackResolver.js';
@@ -48,7 +49,11 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
         const player = await PlayerSession.ensure(bot, client, command, voiceChannel);
         if (!player) return;
 
-        await command.replySuccess(bot, command.t('commands:MESSAGE_RADIO_SEARCHING', { title: station.name }));
+        // Reuse one message: the search progress becomes the "playing" confirmation
+        const progressMessage = await command.replySuccess(
+            bot,
+            command.t('commands:MESSAGE_RADIO_SEARCHING', { title: station.name }),
+        );
 
         try {
             // A title search would match unrelated videos, so only the stream URL is resolved
@@ -73,11 +78,11 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
                 await client.queuePersistence.saveQueue(player);
             }
 
-            if (command.channel && 'send' in command.channel) {
-                await command.channel.send({
-                    content: command.t('commands:MESSAGE_RADIO_PLAYING', { title: station.name }),
-                });
-            }
+            await progressMessage.edit({
+                embeds: [embeds.textSuccessMsg(bot, command.t('commands:MESSAGE_RADIO_PLAYING', { title: station.name }))],
+            }).catch((error) => {
+                bot.logger.error(bot.shardId, `[RadioCommand] Error updating the playing message: ${error}`);
+            });
         } catch (error) {
             bot.logger.error(bot.shardId, `Error loading radio station ${station.name}: ${error}`);
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_LOAD_FAILED', {
