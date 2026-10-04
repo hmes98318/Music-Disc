@@ -8,6 +8,7 @@ import i18next from 'i18next';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory, MusicButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
+import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -42,7 +43,7 @@ export class NowPlayingCommand extends BaseCommand {
         const requesterInfo = requester?.id ? ` | <@${requester.id}>` : '';
         const subtitle = context.t('commands:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track?.author,
-            label: track?.duration.label
+            label: track ? formatTrackDuration(track) : undefined
         }) + requesterInfo;
 
         const saveButton = new ButtonBuilder()

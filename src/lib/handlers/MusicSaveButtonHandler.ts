@@ -1,5 +1,6 @@
 import { MessageFlags } from 'discord.js';
 import { embeds } from '../../embeds/index.js';
+import { formatTrackDuration } from '../../utils/functions/formatTrackDuration.js';
 import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
@@ -22,7 +23,7 @@ export class MusicSaveButtonHandler {
         const member = interaction.member as GuildMember;
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
-            label: track.duration.label,
+            label: formatTrackDuration(track),
             lng
         });
 

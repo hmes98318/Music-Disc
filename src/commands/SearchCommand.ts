@@ -12,6 +12,7 @@ import { CommandCategory, LoadType, SelectButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
+import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -219,7 +220,7 @@ export class SearchCommand extends BaseCommand {
             .setOptions(res.tracks.map((x: any) => {
                 return {
                     label: x.title.length >= 25 ? x.title.substring(0, 22) + '...' : x.title,
-                    description: context.t('commands:MESSAGE_PLAY_SELECT_DURATION', { label: x.duration.label }),
+                    description: context.t('commands:MESSAGE_PLAY_SELECT_DURATION', { label: formatTrackDuration(x) }),
                     value: x.uri
                 };
             }));

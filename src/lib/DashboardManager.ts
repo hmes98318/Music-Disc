@@ -4,6 +4,7 @@ import { embeds } from '../embeds/index.js';
 import { DJManager } from './DjManager.js';
 import { DJModeEnum } from '../@types/index.js';
 import { ButtonsBuilder } from './builders/ButtonsBuilder.js';
+import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Player, Track } from 'lavashark';
 import type { Bot } from '../@types/index.js';
@@ -246,7 +247,7 @@ export class DashboardManager {
 
         let subtitle = this.#bot.i18n.t('embeds:DASHBOARD_SUBTITLE', {
             author: track.author,
-            duration: track.duration.label,
+            duration: formatTrackDuration(track),
             volume: currentVolume,
             repeatMode: repeatModeLabel,
             lng

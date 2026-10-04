@@ -1,6 +1,7 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { embeds } from '../../embeds/index.js';
 import { RadioSession } from '../../lib/RadioSession.js';
+import { formatTrackDuration } from '../../utils/functions/formatTrackDuration.js';
 
 import type { Client, Message } from 'discord.js';
 import type { Player, Track } from 'lavashark';
@@ -58,7 +59,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
         const lng = bot.guildLanguageManager?.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: firstTrack.author,
-            label: firstTrack.duration.label,
+            label: formatTrackDuration(firstTrack),
             lng
         });
 
@@ -75,7 +76,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
         const lng = bot.guildLanguageManager?.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
-            label: track.duration.label,
+            label: formatTrackDuration(track),
             lng
         });
 
