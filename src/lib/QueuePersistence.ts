@@ -219,11 +219,9 @@ export class QueuePersistence {
             const rows = stmt.all() as QueueTableRow[];
 
             const queues: PersistedQueue[] = [];
-            const shardId = client.shard?.ids[0] ?? 0;
-            const shardCount = client.shard?.count ?? 1;
 
             for (const row of rows) {
-                if (shardCount > 1 && ShardClientUtil.shardIdForGuildId(row.guild_id, shardCount) !== shardId) {
+                if (!this.belongsToShard(client, row.guild_id)) {
                     continue;
                 }
 
@@ -251,6 +249,50 @@ export class QueuePersistence {
             this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to load queues: ${error}`);
             return [];
         }
+    }
+
+    /**
+     * Delete the persisted queues of the guilds that belong to this shard.
+     * Queues of other shards are left to their own shard.
+     * @param client - Discord client instance
+     * @returns Number of deleted queues
+     */
+    public clearQueues(client: Client): number {
+        const db = this.bot.databaseManager?.getDatabase();
+        if (!this.bot.config.queuePersistence.enabled || !db) {
+            return 0;
+        }
+
+        try {
+            const rows = db.prepare('SELECT guild_id FROM queues').all() as Pick<QueueTableRow, 'guild_id'>[];
+            const guildIds = rows
+                .map((row) => row.guild_id)
+                .filter((guildId) => this.belongsToShard(client, guildId));
+
+            this.bot.databaseManager?.executeTransaction((database, ids: string[]) => {
+                const statement = database.prepare('DELETE FROM queues WHERE guild_id = ?');
+                for (const id of ids) {
+                    statement.run(id);
+                }
+            }, guildIds);
+
+            if (guildIds.length > 0) {
+                this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Deleted ${guildIds.length} persisted queue(s)`);
+            }
+            return guildIds.length;
+        } catch (error) {
+            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to delete persisted queues: ${error}`);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether a guild is served by this shard
+     */
+    private belongsToShard(client: Client, guildId: string): boolean {
+        const shardId = client.shard?.ids[0] ?? 0;
+        const shardCount = client.shard?.count ?? 1;
+        return shardCount <= 1 || ShardClientUtil.shardIdForGuildId(guildId, shardCount) === shardId;
     }
 
     /**

@@ -71,9 +71,10 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #initializeLavalink(bot: Bot, client: Client): Promise<void> {
         client.lavashark.once('nodeConnect', async () => {
-            // No playback starts during maintenance
+            // No playback starts during maintenance, and the queues left by the last run are dropped
             if (bot.maintenanceManager?.isEnabled()) {
                 bot.logger.log( bot.shardId, 'Maintenance mode is on: skipping queue restore and auto-join.');
+                await bot.maintenanceManager.apply(client);
                 return;
             }
 

@@ -62,7 +62,8 @@ export class MaintenanceManager {
 
     /**
      * Bring this shard in line with the stored flag: set the presence and,
-     * when maintenance mode is on, tell every channel with a player and end the playback.
+     * when maintenance mode is on, tell every channel with a player and end the playback,
+     * and drop the persisted queues of this shard, also those without a player.
      * Safe to call repeatedly.
      */
     public async apply(client: Client): Promise<void> {
@@ -74,6 +75,8 @@ export class MaintenanceManager {
 
         const players = [...client.lavashark.players.values()];
         await Promise.allSettled(players.map((player) => this.#endPlayback(client, player)));
+
+        client.queuePersistence?.clearQueues(client);
     }
 
     /**
