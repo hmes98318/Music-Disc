@@ -20,16 +20,21 @@ export interface RadioStationInput {
 }
 
 /**
- * Outcome of adding a single station
+ * Outcome of adding a single station.
+ * `name` is the name the station is stored under: the requested one, or with a number
+ * appended when the guild already has a station of that name (`name-2`, `name-3`, ...).
+ * For `DUPLICATE` it is the name of the station that already uses the URL.
  */
-export type AddRadioStationResult = 'ADDED' | 'DUPLICATE' | 'LIMIT' | 'FAILED';
+export type AddRadioStationResult =
+    | { status: 'ADDED' | 'DUPLICATE'; name: string }
+    | { status: 'LIMIT' | 'FAILED' };
 
 /**
  * Outcome of adding several stations: how many were stored and why the others were not
  */
 export interface AddRadioStationsResult {
     added: number;
-    /** A station with the same name (case-insensitive) already exists, or repeats in the input */
+    /** The URL is already saved in the guild, or repeats in the input */
     duplicate: number;
     /** The guild already holds {@link RADIO_STATION_LIMIT} stations */
     overLimit: number;
@@ -42,7 +47,26 @@ const normalizeSearchTerm = (value: string): string =>
     value.toLowerCase().replace(/['’`\s_-]/g, '');
 
 /**
+ * Make a station name unique within a guild by appending `-2`, `-3`, ... until it is free.
+ * The name stays within {@link RADIO_NAME_MAX_LENGTH}.
+ *
+ * @param taken - The lower-cased names already in use
+ */
+const makeUniqueName = (name: string, taken: ReadonlySet<string>): string => {
+    if (!taken.has(name.toLowerCase())) return name;
+
+    for (let counter = 2; ; counter++) {
+        const suffix = `-${counter}`;
+        const candidate = name.slice(0, RADIO_NAME_MAX_LENGTH - suffix.length).trimEnd() + suffix;
+        if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+};
+
+/**
  * Radio stations saved per guild. Reads go straight to the database, there is no cache.
+ *
+ * A guild keeps a stream URL only once. Names are unique too (case-insensitive),
+ * a name that is taken gets a number appended instead of being refused.
  */
 export class RadioStationManager {
     private readonly bot: Bot;
@@ -57,45 +81,73 @@ export class RadioStationManager {
      * @param userId - The user who adds the station
      */
     public add(guildId: string, name: string, url: string, userId: string): AddRadioStationResult {
-        const result = this.addMany(guildId, [{ name, url }], userId);
-        if (!result) return 'FAILED';
+        const outcome = this.store(guildId, [{ name, url }], userId)?.[0];
+        if (!outcome) return { status: 'FAILED' };
 
-        if (result.added > 0) return 'ADDED';
-        return result.duplicate > 0 ? 'DUPLICATE' : 'LIMIT';
+        return outcome.status === 'LIMIT' ? { status: 'LIMIT' } : { status: outcome.status, name: outcome.name };
     }
 
     /**
-     * Add stations in one transaction, skipping duplicates and anything over the guild limit
+     * Add stations in one transaction, skipping known URLs and anything over the guild limit
      *
      * @param userId - The user who adds the stations
      * @returns The counts, or `null` when the database failed
      */
     public addMany(guildId: string, stations: RadioStationInput[], userId: string): AddRadioStationsResult | null {
+        const outcomes = this.store(guildId, stations, userId);
+        if (!outcomes) return null;
+
+        const result: AddRadioStationsResult = { added: 0, duplicate: 0, overLimit: 0 };
+        for (const { status } of outcomes) {
+            if (status === 'ADDED') result.added++;
+            else if (status === 'DUPLICATE') result.duplicate++;
+            else result.overLimit++;
+        }
+        return result;
+    }
+
+    /**
+     * Store stations in one transaction and report what happened to each, in input order.
+     * The guild is read once, so the names and URLs of earlier entries count for later ones.
+     *
+     * @returns One outcome per station, or `null` when the database failed
+     */
+    private store(
+        guildId: string,
+        stations: RadioStationInput[],
+        userId: string,
+    ): Array<{ status: 'ADDED' | 'DUPLICATE' | 'LIMIT'; name: string }> | null {
         try {
-            const result = this.bot.databaseManager?.executeTransaction((db) => {
-                const { count } = db
-                    .prepare('SELECT COUNT(*) AS count FROM radio_stations WHERE guild_id = ?')
-                    .get(guildId) as { count: number };
+            const outcomes = this.bot.databaseManager?.executeTransaction((db) => {
+                const rows = db
+                    .prepare('SELECT name, url FROM radio_stations WHERE guild_id = ?')
+                    .all(guildId) as Pick<RadioStationTableRow, 'name' | 'url'>[];
+                const names = new Set(rows.map((row) => row.name.toLowerCase()));
+                const nameByUrl = new Map(rows.map((row) => [row.url, row.name]));
                 const insert = db.prepare(`
-                    INSERT OR IGNORE INTO radio_stations (guild_id, name, url, created_by, created_at)
+                    INSERT INTO radio_stations (guild_id, name, url, created_by, created_at)
                     VALUES (?, ?, ?, ?, ?)
                 `);
 
-                const outcome: AddRadioStationsResult = { added: 0, duplicate: 0, overLimit: 0 };
-                for (const station of stations) {
-                    if (count + outcome.added >= RADIO_STATION_LIMIT) {
-                        outcome.overLimit++;
-                    } else if (insert.run(guildId, station.name, station.url, userId, Date.now()).changes > 0) {
-                        outcome.added++;
-                    } else {
-                        outcome.duplicate++;
+                return stations.map((station) => {
+                    const knownName = nameByUrl.get(station.url);
+                    if (knownName !== undefined) {
+                        return { status: 'DUPLICATE' as const, name: knownName };
                     }
-                }
 
-                return outcome;
+                    if (names.size >= RADIO_STATION_LIMIT) {
+                        return { status: 'LIMIT' as const, name: station.name };
+                    }
+
+                    const name = makeUniqueName(station.name, names);
+                    insert.run(guildId, name, station.url, userId, Date.now());
+                    names.add(name.toLowerCase());
+                    nameByUrl.set(station.url, name);
+                    return { status: 'ADDED' as const, name };
+                });
             });
 
-            return result ?? null;
+            return outcomes ?? null;
         } catch (error) {
             this.bot.logger.error(this.bot.shardId, `[RadioStationManager] Error adding stations: ${error}`);
             return null;

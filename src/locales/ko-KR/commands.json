@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ M3U 파일은 여기서 사용할 수 없습니다. `/radio import <URL>`로 라디오 방송국으로 가져오세요",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ 라이브 스트림이 아닙니다. 트랙과 플레이리스트는 `/playlist add`를 사용해주세요",
   "ERROR_RADIO_NO_STATIONS": "❌ 저장된 라디오 방송국이 없습니다. `/radio add` 또는 `/radio import`로 추가해주세요",
-  "ERROR_RADIO_DUPLICATE": "❌ `{{name}}` 이름의 라디오 방송국이 이미 있습니다. 교체하려면 먼저 삭제해주세요",
+  "ERROR_RADIO_DUPLICATE": "❌ 이 스트림 URL은 이미 라디오 방송국 `{{name}}`(으)로 저장되어 있습니다",
   "ERROR_RADIO_STATION_LIMIT": "❌ 서버당 최대 {{limit}}개의 라디오 방송국을 저장할 수 있습니다",
   "ERROR_RADIO_SAVE_FAILED": "❌ 라디오 방송국 저장에 실패했습니다",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ 방송국을 찾을 수 없습니다. M3U 파일 URL이어야 합니다. 트랙과 플레이리스트는 `/playlist add`를 사용해주세요",

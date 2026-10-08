@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ 此處無法使用 M3U 檔案。請使用 `/radio import <網址>` 將其匯入為電台。",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ 這不是直播串流。曲目與歌單請使用 `/playlist add`。",
   "ERROR_RADIO_NO_STATIONS": "❌ 尚未儲存任何電台。請使用 `/radio add` 或 `/radio import` 新增。",
-  "ERROR_RADIO_DUPLICATE": "❌ 已有名為 `{{name}}` 的電台。若要取代，請先移除。",
+  "ERROR_RADIO_DUPLICATE": "❌ 此串流網址已儲存為電台 `{{name}}`。",
   "ERROR_RADIO_STATION_LIMIT": "❌ 每個伺服器最多只能有 {{limit}} 個電台。",
   "ERROR_RADIO_SAVE_FAILED": "❌ 儲存電台失敗。",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ 找不到任何電台。網址必須是 M3U 檔案；曲目與歌單請使用 `/playlist add`。",

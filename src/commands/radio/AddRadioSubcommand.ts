@@ -63,17 +63,22 @@ export class AddRadioSubcommand extends BaseRadioSubcommand {
             return;
         }
 
+        // The saved name differs from the requested one when that name is already taken
         const result = radioStationManager.add(command.guild!.id, name, url, command.user.id);
-        if (result === 'ADDED') {
-            await command.replySuccess(bot, command.t('commands:MESSAGE_RADIO_ADD_SUCCESS', { name }));
+        if (result.status === 'ADDED') {
+            await command.replySuccess(bot, command.t('commands:MESSAGE_RADIO_ADD_SUCCESS', { name: result.name }));
+            return;
+        }
+
+        if (result.status === 'DUPLICATE') {
+            await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_DUPLICATE', { name: result.name }));
             return;
         }
 
         const errorKey = {
-            DUPLICATE: 'commands:ERROR_RADIO_DUPLICATE',
             LIMIT: 'commands:ERROR_RADIO_STATION_LIMIT',
             FAILED: 'commands:ERROR_RADIO_SAVE_FAILED',
-        }[result];
-        await command.replyEphemeralError(bot, command.t(errorKey, { name, limit: RADIO_STATION_LIMIT }));
+        }[result.status];
+        await command.replyEphemeralError(bot, command.t(errorKey, { limit: RADIO_STATION_LIMIT }));
     }
 }

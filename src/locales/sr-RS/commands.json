@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ M3U fajlovi se ovde ne mogu koristiti. Uvezite ih kao radio stanice komandom `/radio import <URL>`",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ Ovo nije strim uživo. Za pesme i plejliste koristite `/playlist add`",
   "ERROR_RADIO_NO_STATIONS": "❌ Nema sačuvanih radio stanica. Dodajte ih komandom `/radio add` ili `/radio import`",
-  "ERROR_RADIO_DUPLICATE": "❌ Radio stanica `{{name}}` već postoji. Da biste je zamenili, prvo je uklonite",
+  "ERROR_RADIO_DUPLICATE": "❌ Ovaj URL strima je već sačuvan kao radio stanica `{{name}}`",
   "ERROR_RADIO_STATION_LIMIT": "❌ Server može imati najviše {{limit}} radio stanica",
   "ERROR_RADIO_SAVE_FAILED": "❌ Čuvanje radio stanice nije uspelo",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ Nijedna stanica nije pronađena. URL mora voditi do M3U fajla. Za pesme i plejliste koristite `/playlist add`",

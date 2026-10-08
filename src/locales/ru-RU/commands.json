@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ M3U-файлы здесь использовать нельзя. Импортируйте их как радиостанции командой `/radio import <URL>`",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ Это не прямой эфир. Для треков и плейлистов используйте `/playlist add`",
   "ERROR_RADIO_NO_STATIONS": "❌ Нет сохранённых радиостанций. Добавьте их командой `/radio add` или `/radio import`",
-  "ERROR_RADIO_DUPLICATE": "❌ Радиостанция `{{name}}` уже существует. Чтобы заменить её, сначала удалите",
+  "ERROR_RADIO_DUPLICATE": "❌ Этот URL потока уже сохранён как радиостанция `{{name}}`",
   "ERROR_RADIO_STATION_LIMIT": "❌ На сервере может быть не более {{limit}} радиостанций",
   "ERROR_RADIO_SAVE_FAILED": "❌ Не удалось сохранить радиостанцию",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ Станции не найдены. URL должен вести на M3U-файл. Для треков и плейлистов используйте `/playlist add`",

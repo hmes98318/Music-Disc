@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ M3U files can't be used here. Use `/radio import <URL>` to import them as radio stations.",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ This is not a live stream. Use `/playlist add` for tracks and playlists.",
   "ERROR_RADIO_NO_STATIONS": "❌ No radio stations saved. Add one with `/radio add` or `/radio import`.",
-  "ERROR_RADIO_DUPLICATE": "❌ A radio station named `{{name}}` already exists. Remove it first to replace it.",
+  "ERROR_RADIO_DUPLICATE": "❌ This stream URL is already saved as radio station `{{name}}`.",
   "ERROR_RADIO_STATION_LIMIT": "❌ A server can have at most {{limit}} radio stations",
   "ERROR_RADIO_SAVE_FAILED": "❌ Failed to save the radio station",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ No stations found. The URL must be an M3U file. For tracks and playlists use `/playlist add`.",

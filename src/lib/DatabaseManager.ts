@@ -176,7 +176,8 @@ export class DatabaseManager {
                 url TEXT NOT NULL,
                 created_by TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
-                UNIQUE(guild_id, name)
+                UNIQUE(guild_id, name),
+                UNIQUE(guild_id, url)
             );
         `);
     }

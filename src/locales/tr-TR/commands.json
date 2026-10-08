@@ -257,7 +257,7 @@
   "ERROR_M3U_USE_RADIO_IMPORT": "❌ M3U dosyaları burada kullanılamaz. Radyo istasyonu olarak içe aktarmak için `/radio import <URL>` kullanın",
   "ERROR_RADIO_USE_PLAYLIST_ADD": "❌ Bu bir canlı yayın değil. Parçalar ve çalma listeleri için `/playlist add` kullanın",
   "ERROR_RADIO_NO_STATIONS": "❌ Kayıtlı radyo istasyonu yok. `/radio add` veya `/radio import` ile ekleyin",
-  "ERROR_RADIO_DUPLICATE": "❌ `{{name}}` adında bir radyo istasyonu zaten var. Değiştirmek için önce kaldırın",
+  "ERROR_RADIO_DUPLICATE": "❌ Bu yayın URL'si zaten `{{name}}` radyo istasyonu olarak kaydedilmiş",
   "ERROR_RADIO_STATION_LIMIT": "❌ Bir sunucuda en fazla {{limit}} radyo istasyonu olabilir",
   "ERROR_RADIO_SAVE_FAILED": "❌ Radyo istasyonu kaydedilemedi",
   "ERROR_RADIO_IMPORT_EMPTY": "❌ İstasyon bulunamadı. URL bir M3U dosyası olmalıdır. Parçalar ve çalma listeleri için `/playlist add` kullanın",
