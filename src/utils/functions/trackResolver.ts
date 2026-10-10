@@ -215,7 +215,8 @@ async function findTrack(
     const title = stored.title?.trim();
     if (title && options.titleSearch !== false) {
         const author = stored.author?.trim();
-        return searchFirstTrack(lavashark, `ytsearch:${author ? `${title} ${author}` : title}`);
+        // LavaShark searches YouTube for a query that is not a URL, adding the prefix itself
+        return searchFirstTrack(lavashark, author ? `${title} ${author}` : title);
     }
 
     return null;
