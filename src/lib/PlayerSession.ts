@@ -65,6 +65,8 @@ export class PlayerSession {
             : context.getInteraction();
 
         try {
+            // A new player picks its node asynchronously: wait for one, so playback can start right away
+            player.node ??= await client.lavashark.bestNode();
             await player.connect();
             player.metadata = metadata;
         } catch (error) {

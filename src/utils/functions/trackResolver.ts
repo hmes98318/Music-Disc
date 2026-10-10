@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 import {
     decodeTracksWithRetry,
     decodeTrackWithRetry,
@@ -6,7 +8,15 @@ import {
 } from './lavasharkRequest.js';
 
 import type { LavaShark, Track } from 'lavashark';
+import type UnresolvedTrackModule from 'lavashark/typings/src/lib/queue/UnresolvedTrack.js';
+import type { LookedUpTrack } from './lookupUrl.js';
 
+
+// LavaShark does not export this class from its package root, and its player only
+// builds instances of this exact class, so it is loaded from the package itself
+const require = createRequire(import.meta.url);
+const { default: UnresolvedTrack } =
+    require('lavashark/dist/src/lib/queue/UnresolvedTrack.js') as typeof UnresolvedTrackModule;
 
 // Lavalink nodes rate-limit REST calls (HTTP 429), so per-track lookups are paced
 const TRACK_REQUEST_DELAY_MS = 400;
@@ -25,7 +35,8 @@ export interface StoredTrack {
 
 export interface ResolveOptions {
     /**
-     * Allow a last-resort `ytsearch:` lookup by title and author.
+     * Allow matching by title and author, either as a last-resort search or when
+     * the player reaches a track saved without an encoded string.
      * Disable it for live streams, where a title search would match unrelated videos.
      * Defaults to `true`.
      */
@@ -47,7 +58,7 @@ export interface ResolveManyOptions extends ResolveOptions {
 export interface ResolvedTrack {
     /** Position of the track in the input list */
     index: number;
-    track: Track;
+    track: LookedUpTrack;
 }
 
 export interface ResolveManyResult {
@@ -81,9 +92,11 @@ export async function resolveStoredTrack(
 
 /**
  * Resolve many stored tracks in order.
- * Saved encoded strings are decoded in a single request; the remaining
- * entries fall back to paced per-track lookups. `onResolved` hands each track
- * over as soon as it is ready, so the caller does not wait for the whole list.
+ * Saved encoded strings are decoded in a single request. Entries saved without one
+ * (Spotify, Apple Music and Deezer links) need no request: the player matches each
+ * of them when its turn comes. Anything else falls back to paced per-track lookups.
+ * `onResolved` hands each track over as soon as it is ready, so the caller does not
+ * wait for the whole list.
  */
 export async function resolveStoredTracks(
     lavashark: LavaShark,
@@ -103,9 +116,13 @@ export async function resolveStoredTracks(
             continue;
         }
 
+        // Neither kind needs a request, so there is nothing to pace
         const decodedTrack = decoded.get(index);
-        if (decodedTrack) {
-            const item = { index, track: applyStoredMetadata(decodedTrack, stored) };
+        const readyTrack = decodedTrack
+            ? applyStoredMetadata(decodedTrack, stored)
+            : createDeferredTrack(lavashark, stored, options);
+        if (readyTrack) {
+            const item = { index, track: readyTrack };
             resolved.push(item);
             await options.onResolved?.(item);
             continue;
@@ -132,6 +149,28 @@ export async function resolveStoredTracks(
     }
 
     return { resolved, unresolved, skipped };
+}
+
+/**
+ * Build a track that the player matches when it is about to play it, the same way
+ * `/play` queues Spotify, Apple Music and Deezer links. Such tracks are the ones
+ * saved without an encoded string.
+ *
+ * @returns The deferred track, or `null` when the entry has to be looked up instead
+ */
+function createDeferredTrack(
+    lavashark: LavaShark,
+    stored: StoredTrack,
+    options: ResolveOptions,
+): InstanceType<typeof UnresolvedTrack> | null {
+    const url = stored.url?.trim();
+    const title = stored.title?.trim();
+    const author = stored.author?.trim();
+    if (stored.encoded?.trim() || options.titleSearch === false || !url || !title || !author) {
+        return null;
+    }
+
+    return new UnresolvedTrack(lavashark, title, author, stored.durationMs ?? 0, url);
 }
 
 /**

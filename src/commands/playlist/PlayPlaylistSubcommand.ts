@@ -98,14 +98,13 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         // A cancelled load means the session was stopped or taken over: it has
         // nothing left to save or release
         if (!load.signal.aborted) {
-            if (added > 0) {
-                if (context.bot.config.queuePersistence.enabled &&
-                    context.client.queuePersistence) {
-                    await context.client.queuePersistence.saveQueue(player);
-                }
-            } else {
-                await PlayerSession.releaseIfIdle(context.bot, context.client, player);
+            if (added > 0 &&
+                context.bot.config.queuePersistence.enabled &&
+                context.client.queuePersistence) {
+                await context.client.queuePersistence.saveQueue(player);
             }
+            // Nothing is left when no track resolved, or none matched once it was to be played
+            await PlayerSession.releaseIfIdle(context.bot, context.client, player);
         }
 
         await progressMessage.edit({
@@ -144,10 +143,15 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         const { availableSlots } = QueueLimitManager.canAddSongs(bot, player, userId, member, 0);
         let added = 0;
 
+        const entries = (playlist.tracks ?? []).map((track) => ({
+            ...track,
+            durationMs: track.duration,
+        }));
+
         try {
             await resolveStoredTracks(
                 client.lavashark,
-                playlist.tracks ?? [],
+                entries,
                 {
                     limit: availableSlots,
                     signal,
