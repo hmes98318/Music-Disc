@@ -150,6 +150,11 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                     break;
                 }
 
+                case QueueButtonId.Refresh: {
+                    await QueueButtonHandler.handleRefresh(bot, client, interaction, player);
+                    break;
+                }
+
                 case QueueButtonId.Delete: {
                     await QueueButtonHandler.handleDelete(bot, client, interaction, player);
                     break;

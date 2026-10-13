@@ -205,6 +205,7 @@ export const cst = {
             shuffle     : '<:w_shuffle:1106270712542531624>',
             prev        : '<:w_prev:1153665768093921280>',
             next        : '<:w_next:1153665809990815874>',
+            refresh     : '<:w_refresh:1581325993002532934>',
         },
         label: {
             delete      : 'commands:LABEL_DELETE_MESSAGE',

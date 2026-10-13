@@ -20,6 +20,7 @@ export enum DashboardButtonId {
 export enum QueueButtonId {
     Previous = 'queue-prev',
     Next = 'queue-next',
+    Refresh = 'queue-refresh',
     Delete = 'queue-delete',
     Clear = 'queue-clear',
 }

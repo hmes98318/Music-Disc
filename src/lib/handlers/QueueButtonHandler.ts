@@ -68,6 +68,29 @@ export class QueueButtonHandler {
     }
 
     /**
+     * Handle queue refresh button: redraw the clicked list from its first page
+     */
+    public static async handleRefresh(
+        bot: Bot,
+        client: Client,
+        interaction: ButtonInteraction,
+        player: Player
+    ): Promise<void> {
+        // Acknowledge first: editing the message can outlast the interaction deadline
+        await interaction.deferUpdate();
+
+        // The clicked message is taken as the list, which also covers one left by an earlier player
+        player.setting.queuePage = {
+            curPage: 1,
+            maxPage: Math.max(1, Math.ceil(player.queue.tracks.length / this.QUEUE_PAGE_SIZE)),
+            msg: interaction.message
+        };
+
+        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        await this.updateQueueDisplay(bot, client, player, lng);
+    }
+
+    /**
      * Handle queue delete message button
      */
     public static async handleDelete(
