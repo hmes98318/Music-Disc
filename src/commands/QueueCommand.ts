@@ -61,7 +61,7 @@ export class QueueCommand extends BaseCommand {
             context.t('commands:REPEAT_MODE_ALL')
         ];
         const repeatMode = player.repeatMode;
-        const row = ButtonsBuilder.createQueueButtons();
+        const row = ButtonsBuilder.createQueueButtons(context.language);
 
         player.setting.queuePage.msg = await context.reply({
             embeds: [embeds.queue(bot, description, methods[repeatMode], context.language)],
