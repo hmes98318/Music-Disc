@@ -32,17 +32,9 @@ export class QueueButtonHandler {
         interaction: ButtonInteraction,
         player: Player
     ): Promise<void> {
-        if (!player.setting.queuePage) return;
-
-        if (player.setting.queuePage.curPage <= 1) {
-            player.setting.queuePage.curPage = 1;
-        } else {
-            player.setting.queuePage.curPage--;
-        }
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        await this.updateQueueDisplay(bot, client, player, lng);
+        // Acknowledge first: editing the message can outlast the interaction deadline
         await interaction.deferUpdate();
+        await this.showPage(bot, client, interaction, player, this.getShownPage(interaction, player) - 1);
     }
 
     /**
@@ -54,21 +46,12 @@ export class QueueButtonHandler {
         interaction: ButtonInteraction,
         player: Player
     ): Promise<void> {
-        if (!player.setting.queuePage) return;
-
-        if (player.setting.queuePage.curPage >= player.setting.queuePage.maxPage) {
-            player.setting.queuePage.curPage = player.setting.queuePage.maxPage;
-        } else {
-            player.setting.queuePage.curPage++;
-        }
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        await this.updateQueueDisplay(bot, client, player, lng);
         await interaction.deferUpdate();
+        await this.showPage(bot, client, interaction, player, this.getShownPage(interaction, player) + 1);
     }
 
     /**
-     * Handle queue refresh button: redraw the clicked list from its first page
+     * Handle queue refresh button: redraw the list from its first page
      */
     public static async handleRefresh(
         bot: Bot,
@@ -76,18 +59,8 @@ export class QueueButtonHandler {
         interaction: ButtonInteraction,
         player: Player
     ): Promise<void> {
-        // Acknowledge first: editing the message can outlast the interaction deadline
         await interaction.deferUpdate();
-
-        // The clicked message is taken as the list, which also covers one left by an earlier player
-        player.setting.queuePage = {
-            curPage: 1,
-            maxPage: Math.max(1, Math.ceil(player.queue.tracks.length / this.QUEUE_PAGE_SIZE)),
-            msg: interaction.message
-        };
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        await this.updateQueueDisplay(bot, client, player, lng);
+        await this.showPage(bot, client, interaction, player, 1);
     }
 
     /**
@@ -99,12 +72,13 @@ export class QueueButtonHandler {
         interaction: ButtonInteraction,
         player: Player
     ): Promise<void> {
-        if (player.setting.queuePage?.msg) {
-            await player.setting.queuePage.msg.delete().catch(() => { });
+        await interaction.deferUpdate();
+
+        if (player.setting.queuePage?.msg?.id === interaction.message.id) {
             player.setting.queuePage = null;
         }
 
-        await interaction.deferUpdate();
+        await interaction.message.delete().catch(() => { });
     }
 
     /**
@@ -143,20 +117,47 @@ export class QueueButtonHandler {
             }
         }
 
+        await interaction.deferUpdate();
         player.queue.clear();
 
         if (bot.config.queuePersistence.enabled && client.queuePersistence) {
             await client.queuePersistence.saveQueue(player);
         }
 
-        if (player.setting.queuePage) {
-            player.setting.queuePage.curPage = 1;
-            player.setting.queuePage.maxPage = 1;
-        }
+        await this.showPage(bot, client, interaction, player, 1);
+    }
 
+    /**
+     * The page the clicked list is showing, or the first one when that is no longer known
+     * (the player was recreated, or a newer list took its place)
+     * @private
+     */
+    private static getShownPage(interaction: ButtonInteraction, player: Player): number {
+        const queuePage = player.setting.queuePage;
+        return queuePage?.msg?.id === interaction.message.id ? queuePage.curPage : 1;
+    }
+
+    /**
+     * Redraw the clicked list at a page, limited to the pages the queue has now
+     * @private
+     */
+    private static async showPage(
+        bot: Bot,
+        client: Client,
+        interaction: ButtonInteraction,
+        player: Player,
+        page: number
+    ): Promise<void> {
+        const maxPage = Math.max(1, Math.ceil(player.queue.tracks.length / this.QUEUE_PAGE_SIZE));
+
+        player.setting.queuePage = {
+            curPage: Math.min(Math.max(page, 1), maxPage),
+            maxPage,
+            msg: interaction.message
+        };
+
+        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
         await this.updateQueueDisplay(bot, client, player, lng);
-
-        await interaction.deferUpdate();
     }
 
     /**
