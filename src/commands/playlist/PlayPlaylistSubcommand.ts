@@ -74,12 +74,6 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         );
         if (!player) return;
 
-        // A radio session is replaced by the playlist: drop its queued tracks
-        // so the playlist content plays next instead of the radio station
-        if (RadioSession.isActive(player)) {
-            player.queue.tracks = [];
-        }
-
         const tracks = playlist.tracks ?? [];
         // Reuse one progress message for the final load result
         const progressMessage = await context.command.reply({

@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { DJManager } from './DjManager.js';
+import { RadioSession } from './RadioSession.js';
 
 import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -79,8 +80,8 @@ export class QueueLimitManager {
             count = player.queue.tracks.filter(track => track.requester?.id === userId).length;
         }
 
-        // Check if current track is also from this user
-        if (player.current?.requester?.id === userId) {
+        // Check if current track is also from this user; a radio station is not a queued song
+        if (!RadioSession.isActive(player) && player.current?.requester?.id === userId) {
             count++;
         }
 
@@ -100,8 +101,8 @@ export class QueueLimitManager {
             count = player.queue.tracks.length;
         }
 
-        // Add current track if playing
-        if (player.current) {
+        // Add current track if playing; a radio station is not a queued song
+        if (player.current && !RadioSession.isActive(player)) {
             count++;
         }
 

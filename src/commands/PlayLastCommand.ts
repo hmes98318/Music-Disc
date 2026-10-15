@@ -4,6 +4,7 @@ import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
+import { RadioSession } from '../lib/RadioSession.js';
 import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client, GuildMember } from 'discord.js';
@@ -53,8 +54,9 @@ export class PlayLastCommand extends BaseCommand {
             return;
         }
 
-        // If player exists and is playing (queue IS empty): re-add current track
-        if (player && player.playing && player.current) {
+        // If player exists and is playing a song (queue IS empty): re-add current track.
+        // A radio station is not repeated: the last played song takes its place below.
+        if (player && player.playing && player.current && !RadioSession.isActive(player)) {
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
             player.addTracks(player.current, requester as any);
             await this.#replyWithTrackEmbed(bot, client, context, player.current);
@@ -76,14 +78,16 @@ export class PlayLastCommand extends BaseCommand {
         const curVolume = PlayerSession.getVolume(bot, newPlayer);
 
         newPlayer.addTracks(lastTrack, requester as any);
-        await newPlayer.setVolume(curVolume);
 
-        await newPlayer.play()
-            .catch(async (error) => {
-                bot.logger.error( bot.shardId, 'Error playing track: ' + error);
-                await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                return PlayerSession.destroy(bot, client, newPlayer);
-            });
+        if (!newPlayer.playing) {
+            await newPlayer.setVolume(curVolume);
+            await newPlayer.play()
+                .catch(async (error) => {
+                    bot.logger.error( bot.shardId, 'Error playing track: ' + error);
+                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
+                    return PlayerSession.destroy(bot, client, newPlayer);
+                });
+        }
 
         await this.#replyWithTrackEmbed(bot, client, context, lastTrack);
     }

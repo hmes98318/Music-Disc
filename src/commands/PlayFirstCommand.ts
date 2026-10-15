@@ -178,10 +178,24 @@ export class PlayFirstCommand extends BaseCommand {
     async #handleTracks(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<void> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
         const curVolume = PlayerSession.getVolume(bot, player);
-        const isRadioPlaying = RadioSession.isActive(player);
 
         if (player.repeatMode !== RepeatMode.OFF) {
             player.setRepeatMode(RepeatMode.OFF);
+        }
+
+        // `prioritizePlay` would put the station into the queue: queue the request and end the station
+        if (RadioSession.isActive(player)) {
+            const requested = res.loadType === LoadType.PLAYLIST
+                ? res.tracks.slice(0, tracksToAdd)
+                : [res.tracks[0]];
+
+            for (const track of requested) {
+                track.setRequester(requester);
+            }
+
+            player.queue.tracks.unshift(...requested);
+            await RadioSession.stop(player);
+            return;
         }
 
         if (res.loadType === LoadType.PLAYLIST) {
@@ -218,11 +232,6 @@ export class PlayFirstCommand extends BaseCommand {
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
                     return PlayerSession.destroy(bot, client, player);
                 });
-        }
-
-        // prioritizePlay re-queues the station it replaced
-        if (isRadioPlaying) {
-            RadioSession.removeQueued(player);
         }
     }
 }

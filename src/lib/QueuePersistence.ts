@@ -97,9 +97,7 @@ export class QueuePersistence {
             const currentTrack = RadioSession.isActive(player)
                 ? null
                 : player.current;
-            const queuedTracks = player.queue.tracks.filter(
-                (track) => !RadioSession.isRadioTrack(track),
-            );
+            const queuedTracks = player.queue.tracks;
 
             // Radio is an ephemeral request rather than persisted queue state.
             if (!currentTrack && queuedTracks.length === 0) {

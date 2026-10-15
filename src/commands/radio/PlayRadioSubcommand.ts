@@ -14,7 +14,7 @@ import type {
 const SAMPLE_STATION_COUNT = 10;
 
 /**
- * Play a saved radio station, replacing the current queue position like `playfirst`
+ * Play a saved radio station in place of the current track and the whole queue
  */
 export class PlayRadioSubcommand extends BaseRadioSubcommand {
     public readonly name: RadioSubcommandName = 'play';
