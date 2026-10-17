@@ -37,6 +37,10 @@ export class DashboardManager {
         target: DashboardTarget,
         player: Player
     ): Promise<void> {
+        if (this.#client.shutdown?.isActive) {
+            return;
+        }
+
         return this.#enqueue(
             player,
             () => this.#performInitialize(target, player),
@@ -97,6 +101,10 @@ export class DashboardManager {
      * Update dashboard with current track and player state (smart edit or re-send to bottom)
      */
     public async update(player: Player, track: Track): Promise<void> {
+        if (this.#client.shutdown?.isActive) {
+            return;
+        }
+
         return this.#enqueue(player, () => this.#performUpdate(player, track));
     }
 
@@ -177,6 +185,19 @@ export class DashboardManager {
         } catch (error) {
             this.#bot.logger.error(this.#bot.shardId, 'Dashboard update error: ' + error);
         }
+    }
+
+    /**
+     * Delete the dashboard message and wait until it is gone.
+     * Serialized with updates, so a queued update cannot bring it back.
+     */
+    public async remove(player: Player): Promise<void> {
+        return this.#enqueue(player, async () => {
+            const message = player.dashboardMsg;
+            player.dashboardMsg = null;
+            // It may already be deleted by someone else
+            await message?.delete().catch(() => {});
+        });
     }
 
     /**

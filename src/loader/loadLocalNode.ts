@@ -23,6 +23,11 @@ const loadLocalNode = (bot: Bot, localNodeController: LocalNodeController) => {
             return reject(error);
         }
 
+        // Not started: the bot is shutting down
+        if (localNodeController.port === null) {
+            return resolve();
+        }
+
         const nodeInfo = {
             active: `LavaLink: ${(localNodeController.lavalinkPid !== null ? 'ACTIVE' : 'INACTIVE').padStart(8, ' ')}`,
             port: `Port:   ${localNodeController.port!.toString().padStart(10, ' ')}`

@@ -98,6 +98,7 @@ services:
     image: hmes98318/music-disc:latest
     container_name: music-disc
     restart: always
+    stop_grace_period: 30s                      # Time to save the queues and leave the voice channels
     environment:
       TZ: "Asia/Taipei"
       BOT_TOKEN: "your_token"
@@ -122,6 +123,7 @@ Please put your **token** into the `BOT_TOKEN` variable.
 docker run -d \
   --name music-disc \
   --restart always \
+  --stop-timeout 30 \
   -e TZ="Asia/Taipei" \
   -e BOT_TOKEN="your_token" \
   -v $(pwd)/config.js:/bot/config.js \

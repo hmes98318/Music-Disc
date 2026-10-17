@@ -12,6 +12,8 @@ import type { Logger } from '../Logger.js';
 
 export class LocalNodeController {
     static readonly MAX_LOG_LINES = 5_000;
+    /** Longer than the node process takes to kill an unresponsive JVM */
+    static readonly STOP_TIMEOUT = 7_000;
 
     /** Local node download link */
     public readonly downloadLink: string;
@@ -34,6 +36,7 @@ export class LocalNodeController {
     #lavalinkProcessController: ChildProcess | null;
     #lavalinkProcessFileName: string;
     #isStarting: boolean;
+    #isStartDisabled: boolean;
     #logGeneration: number;
     #manualRestart: boolean;
     #startupPromise: Promise<void> | null;
@@ -52,6 +55,7 @@ export class LocalNodeController {
         this.#lavalinkProcessController = null;
         this.#lavalinkProcessFileName = (path.extname(__filename) === '.ts') ? 'LavalinkProcess.ts' : 'LavalinkProcess.js';
         this.#isStarting = false;
+        this.#isStartDisabled = false;
         this.#logGeneration = 0;
         this.#manualRestart = false;
         this.#startupPromise = null;
@@ -93,8 +97,12 @@ export class LocalNodeController {
 
     public async stop() {
         return new Promise<boolean>((resolve, _reject) => {
-            if (this.#lavalinkProcessController) {
-                this.#lavalinkProcessController.once('exit', async (_code, _signal) => {
+            const child = this.#lavalinkProcessController;
+            if (child) {
+                const timeout = setTimeout(() => this.kill(), LocalNodeController.STOP_TIMEOUT);
+
+                child.once('exit', async (_code, _signal) => {
+                    clearTimeout(timeout);
                     this.logger.localNode( 'Local Lavalink node stopped.');
 
                     this.#lavalinkProcessController = null;
@@ -110,7 +118,13 @@ export class LocalNodeController {
                 });
 
                 this.#manualRestart = true;
-                this.#lavalinkProcessController.kill('SIGINT');
+                // A message rather than a signal, Windows has no SIGTERM
+                if (child.connected) {
+                    child.send('STOP', () => {});
+                }
+                else {
+                    child.kill('SIGTERM');
+                }
             }
             else {
                 this.logger.localNode( 'Local Lavalink node does not exist.');
@@ -119,12 +133,39 @@ export class LocalNodeController {
         });
     }
 
+    /**
+     * Do not start the node anymore, neither automatically nor on request. Used by the shutdown.
+     */
+    public disableStart(): void {
+        this.#isStartDisabled = true;
+    }
+
+    /**
+     * Kill the node process together with its JVM, without waiting for them
+     */
+    public kill(): void {
+        const child = this.#lavalinkProcessController;
+        if (!child?.pid) {
+            return;
+        }
+
+        try {
+            if (process.platform === 'win32') {
+                child.kill('SIGKILL');
+            }
+            else {
+                // The node process leads its own group, which the JVM is part of
+                process.kill(-child.pid, 'SIGKILL');
+            }
+        } catch (_) {}
+    }
+
     public async initialize() {
         if (this.#startupPromise) {
             return this.#startupPromise;
         }
 
-        if (this.#lavalinkProcessController !== null || this.lavalinkPid !== null) {
+        if (this.#isStartDisabled || this.#lavalinkProcessController !== null || this.lavalinkPid !== null) {
             return;
         }
 
@@ -158,6 +199,10 @@ export class LocalNodeController {
     async #startProcess(): Promise<void> {
         const filename = 'Lavalink.jar';
         await this.#downloadFile(this.downloadLink, filename);
+
+        if (this.#isStartDisabled) {
+            return;
+        }
 
         this.#isStarting = true;
         this.#logGeneration += 1;
@@ -197,7 +242,13 @@ export class LocalNodeController {
                 reject(error);
             };
 
-            this.#lavalinkProcessController = child_process.fork(path.resolve(__dirname, this.#lavalinkProcessFileName));
+            // Its own process group, so that the signals of the terminal do not reach the node:
+            // it is stopped by the controller once the shards are done with it
+            this.#lavalinkProcessController = child_process.fork(
+                path.resolve(__dirname, this.#lavalinkProcessFileName),
+                [],
+                { detached: process.platform !== 'win32' },
+            );
             this.#lavalinkProcessController.once('error', (error) => {
                 this.#lavalinkProcessController = null;
                 settleReject(error instanceof Error ? error : new Error(String(error)));
@@ -257,7 +308,7 @@ export class LocalNodeController {
                     return;
                 }
 
-                if (this.autoRestart && !this.#manualRestart) {
+                if (this.autoRestart && !this.#manualRestart && !this.#isStartDisabled) {
                     this.logger.localNode( 'Try to restart automatically.');
                     void this.initialize().catch((error) => {
                         this.logger.localNode( `Automatic restart failed: ${error}`);

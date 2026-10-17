@@ -14,6 +14,7 @@ import { MediaRouter } from './routes/MediaRouter.js';
 import { NodeRouter } from './routes/NodeRouter.js';
 import { ServerRouter } from './routes/ServerRouter.js';
 
+import type { Server } from 'http';
 import type { Application } from 'express';
 import type { ShardingManager } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
@@ -46,6 +47,7 @@ export class ApiServer {
     readonly #port: number;
     readonly #authMiddleware: AuthMiddleware;
     readonly #deps: RouterDependencies;
+    #server: Server | null = null;
 
     /** Absolute path to the compiled Nuxt dashboard static output. */
     static readonly DASHBOARD_DIST = path.join(process.cwd(), 'dashboard', '.output', 'public');
@@ -77,11 +79,19 @@ export class ApiServer {
      */
     public listen(): Promise<void> {
         return new Promise((resolve) => {
-            this.#app.listen(this.#port, () => {
+            this.#server = this.#app.listen(this.#port, () => {
                 this.#bot.logger.api( `Server start listening port on ${this.#port}`);
                 resolve();
             });
         });
+    }
+
+    /**
+     * Stop listening and drop the open connections
+     */
+    public close(): void {
+        this.#server?.close();
+        this.#server?.closeAllConnections();
     }
 
     // -------------------------------------------------------------------------

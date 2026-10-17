@@ -41,9 +41,6 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
 
         // Clean up dashboard message: the session is over and nothing will
         // update it anymore, so delete it instead of leaving a stale message
-        if (player.dashboardMsg) {
-            await player.dashboardMsg.delete().catch(() => {});
-            player.dashboardMsg = null;
-        }
+        await client.dashboard.remove(player);
     }
 }

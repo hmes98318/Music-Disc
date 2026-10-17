@@ -6,7 +6,7 @@ import type { Bot } from './../@types/index.js';
 import type { LocalNodeController } from '../lib/localnode/LocalNodeController.js';
 
 
-const loadSite = async (bot: Bot, shardManager: ShardingManager, localNodeController: LocalNodeController): Promise<void> => {
+const loadSite = async (bot: Bot, shardManager: ShardingManager, localNodeController: LocalNodeController): Promise<ApiServer> => {
     bot.logger.api( `-> loading Web Framework ......`);
 
     const sessionManager = new SessionManager(
@@ -16,6 +16,8 @@ const loadSite = async (bot: Bot, shardManager: ShardingManager, localNodeContro
 
     const server = new ApiServer(bot, shardManager, localNodeController, sessionManager);
     await server.listen();
+
+    return server;
 };
 
 export { loadSite };

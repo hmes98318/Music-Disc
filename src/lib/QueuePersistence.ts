@@ -62,6 +62,9 @@ export class QueuePersistence {
 
     private bot: Bot;
     private periodicSaveTimers: Map<string, ReturnType<typeof setInterval>> = new Map();
+    /** Guilds whose queue is being restored: their player does not hold the persisted state yet */
+    private readonly restoringGuilds: Set<string> = new Set();
+    private isFrozen: boolean = false;
 
     constructor(bot: Bot) {
         this.bot = bot;
@@ -85,10 +88,26 @@ export class QueuePersistence {
     }
 
     /**
-     * Save a player's queue state to the database
+     * Keep the persisted queues as they are for the rest of the process: nothing is saved
+     * or deleted anymore. The shutdown calls this after its last save, so that the players
+     * it destroys cannot change what is restored at the next start.
+     */
+    public freeze(): void {
+        this.stopAllPeriodicSaves();
+        this.isFrozen = true;
+    }
+
+    /**
+     * Save a player's queue state to the database.
+     * Does nothing while the guild's queue is still being restored.
+     * The database is written before the returned promise is handed out.
      * @param player - Player instance to save
      */
     public async saveQueue(player: Player): Promise<void> {
+        if (this.isFrozen || this.restoringGuilds.has(player.guildId)) {
+            return;
+        }
+
         if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
             return;
         }
@@ -257,7 +276,7 @@ export class QueuePersistence {
      */
     public clearQueues(client: Client): number {
         const db = this.bot.databaseManager?.getDatabase();
-        if (!this.bot.config.queuePersistence.enabled || !db) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !db) {
             return 0;
         }
 
@@ -299,6 +318,8 @@ export class QueuePersistence {
      * @param queueData - Persisted queue data
      */
     public async restoreQueue(client: Client, queueData: PersistedQueue): Promise<void> {
+        this.restoringGuilds.add(queueData.guildId);
+
         try {
             const guild = client.guilds.cache.get(queueData.guildId);
             if (!guild) {
@@ -355,6 +376,11 @@ export class QueuePersistence {
                 client.lavashark,
                 queueData.tracks.map(toStoredTrack),
             );
+            // The player may be destroyed by now; the persisted queue stays for the next start
+            if (client.shutdown?.isActive) {
+                return;
+            }
+
             for (const { index, track } of resolved) {
                 const { requesterId, requesterTag } = queueData.tracks[index];
                 track.setRequester(
@@ -388,6 +414,9 @@ export class QueuePersistence {
             if (queueData.position > 0) {
                 // Wait briefly for the player to initialize playback before seeking
                 await new Promise(resolve => setTimeout(resolve, 2000));
+                if (client.shutdown?.isActive) {
+                    return;
+                }
 
                 try {
                     if (player.playing || player.paused) {
@@ -402,6 +431,8 @@ export class QueuePersistence {
             this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Restored queue for guild ${queueData.guildId} (${queueData.tracks.length} tracks)`);
         } catch (error) {
             this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to restore queue for guild ${queueData.guildId}: ${error}`);
+        } finally {
+            this.restoringGuilds.delete(queueData.guildId);
         }
     }
 
@@ -430,7 +461,7 @@ export class QueuePersistence {
      * @param guildId - Guild ID
      */
     public deleteQueue(guildId: string): void {
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
             return;
         }
 
@@ -450,7 +481,7 @@ export class QueuePersistence {
      * @param player - Player instance to periodically save
      */
     public startPeriodicSave(player: Player): void {
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
             return;
         }
 

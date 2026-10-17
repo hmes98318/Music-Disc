@@ -2,19 +2,41 @@ import child_process from 'child_process';
 import path from 'path';
 
 
+/**
+ * Runs the Lavalink JVM and owns its lifetime: the JVM is stopped when the controller
+ * asks for it, when this process is terminated or when the controller is gone.
+ */
 class LavalinkProcess {
+    /** Time the JVM has to exit before it is killed */
+    static readonly KILL_TIMEOUT = 5_000;
+
     public pid!: number;
     public lavalinkJarPath: string;
     public outputLog: boolean;
 
     #lavalinkProcess!: child_process.ChildProcessWithoutNullStreams;
+    #isStopping: boolean;
 
     constructor(lavalinkJarPath: any) {
         this.lavalinkJarPath = String(lavalinkJarPath);
         this.outputLog = true;
+        this.#isStopping = false;
         this.#startLavalink(this.lavalinkJarPath);
     }
 
+
+    /**
+     * Stop the JVM. This process ends once the JVM has exited.
+     */
+    public stop(): void {
+        if (this.#isStopping) {
+            return;
+        }
+        this.#isStopping = true;
+
+        this.#lavalinkProcess.kill('SIGTERM');
+        setTimeout(() => this.#lavalinkProcess.kill('SIGKILL'), LavalinkProcess.KILL_TIMEOUT);
+    }
 
     #startLavalink(lavalinkJarPath: string) {
         const lavalinkDir = path.dirname(lavalinkJarPath);
@@ -35,14 +57,13 @@ class LavalinkProcess {
         this.pid = this.#lavalinkProcess.pid!;
 
         this.#eventHandle();
-        this.#sendStatusCode('LAVALINK_STARTED');
+        this.#send('LAVALINK_STARTED');
     }
 
     #eventHandle() {
         this.#lavalinkProcess.on('exit', (code, signal) => {
-            const exitCode = (code ?? signal ?? 1) as number;
-            console.log(`[localNode] process exited with code ${exitCode}`);
-            process.exit(exitCode);
+            console.log(`[localNode] process exited with code ${code ?? signal}`);
+            process.exit(this.#isStopping ? 0 : (code ?? 1));
         });
 
 
@@ -51,19 +72,19 @@ class LavalinkProcess {
 
             // Deserialization
             data = Buffer.from(data).toString('utf-8');
-            process.send!(data);
+            this.#send(data);
 
             if (data.includes('Lavalink is ready to accept connections.')) {
                 this.outputLog = false;
 
-                this.#sendStatusCode('LAVALINK_READY');
-                this.#sendStatusCode(`LAVALINK_PID_${this.pid}`);
+                this.#send('LAVALINK_READY');
+                this.#send(`LAVALINK_PID_${this.pid}`);
             }
             else if (data.includes('Undertow started on port')) {
                 const match = data.match(/port (\d+)/);
                 const port = match && match[1];
 
-                this.#sendStatusCode(`LAVALINK_PORT_${port}`);
+                this.#send(`LAVALINK_PORT_${port}`);
             }
         });
 
@@ -72,15 +93,15 @@ class LavalinkProcess {
 
             // Deserialization
             data = Buffer.from(data).toString('utf-8');
-            process.send!(data);
+            this.#send(data);
         });
     }
 
 
     /**
-     * Send status code
+     * Send log output or a status code to the controller, if it is still there
      */
-    #sendStatusCode(status: string) {
+    #send(message: string) {
         /**
          * Valid status code
          * LAVALINK_STARTED
@@ -88,7 +109,9 @@ class LavalinkProcess {
          * LAVALINK_PORT_${number}
          * LAVALINK_PID_${number}
          */
-        process.send!(status);
+        if (process.connected) {
+            process.send!(message, undefined, undefined, () => {});
+        }
     }
 }
 
@@ -99,8 +122,31 @@ class LavalinkProcess {
  * another child process is opened to run.
  */
 
-process.once('message', (message) => {
-    // Wait for the .jar path to be received before running local node
-    const lavalinkJarPath = String(message);
-    new LavalinkProcess(lavalinkJarPath);
+let lavalink: LavalinkProcess | null = null;
+
+const stop = () => {
+    if (lavalink) {
+        lavalink.stop();
+    }
+    else {
+        process.exit(0);
+    }
+};
+
+// The controller sends the .jar path to run, and `STOP` to stop it
+process.on('message', (message) => {
+    if (message === 'STOP') {
+        stop();
+    }
+    else {
+        lavalink ??= new LavalinkProcess(message);
+    }
 });
+
+process.on('disconnect', stop);
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
+process.on('SIGHUP', stop);
+
+// The console may be gone together with the controller
+process.stdout.on('error', () => {});

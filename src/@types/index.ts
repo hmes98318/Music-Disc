@@ -21,10 +21,12 @@ import type { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import type { IPBlockerConfig, SessionManagerConfig } from './SessionManager.types.js';
 import type { PlaylistManager } from '../lib/PlaylistManager.js';
 import type { RadioStationManager } from '../lib/RadioStationManager.js';
+import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
 
 export * from './ButtonIds.types.js';
 export * from './BaseCommand.types.js';
 export * from './Database.types.js';
+export * from './Shutdown.types.js';
 
 
 declare module 'discord.js' {
@@ -36,6 +38,7 @@ declare module 'discord.js' {
         lastPlayedTracks: Map<string, Track>;
         queuePersistence?: QueuePersistence;
         maintenanceManager?: MaintenanceManager;
+        shutdown?: ShardShutdown;
     }
 }
 

@@ -5,7 +5,7 @@ import {
     runDocker,
 } from './docker.js';
 
-const EXPECTED_ENTRYPOINT = ['npm', 'run', 'start:server'];
+const EXPECTED_ENTRYPOINT = ['node', './dist/src/index.js'];
 const REQUIRED_PATHS = [
     '/bot/config.js',
     '/bot/dashboard/.output/public/index.html',

@@ -32,4 +32,4 @@ COPY --from=node_build /tmp/package*.json ./
 COPY --from=node_build /tmp/config.js ./
 
 
-ENTRYPOINT ["npm", "run", "start:server"]
+ENTRYPOINT ["node", "./dist/src/index.js"]

@@ -71,6 +71,8 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #initializeLavalink(bot: Bot, client: Client): Promise<void> {
         client.lavashark.once('nodeConnect', async () => {
+            if (client.shutdown?.isActive) return;
+
             // No playback starts during maintenance, and the queues left by the last run are dropped
             if (bot.maintenanceManager?.isEnabled()) {
                 bot.logger.log( bot.shardId, 'Maintenance mode is on: skipping queue restore and auto-join.');
@@ -83,6 +85,8 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             if (bot.config.queuePersistence.enabled && client.queuePersistence) {
                 await this.#restorePersistedQueues(bot, client);
             }
+
+            if (client.shutdown?.isActive) return;
 
             if (bot.shardId + 1 >= (client.shard?.count ?? 1)) {
                 // Auto-join only if no persisted queue was restored for this channel
@@ -120,6 +124,9 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             }
 
             for (const queueData of queues) {
+                // The queues that are not restored yet stay persisted for the next start
+                if (client.shutdown?.isActive) return;
+
                 await queuePersistence.restoreQueue(client, queueData);
             }
 

@@ -37,6 +37,10 @@ export class Logger {
     #currentLogDate: string;
     #isWriting: boolean;
     #logQueue: Array<{ date: string; message: string }>;
+    #drainListeners: Array<() => void>;
+
+    // Shard-process-only state: settles once the latest message has left the process
+    #lastForward: Promise<void>;
 
     // Common state
     #formatTokens: string[];
@@ -61,6 +65,8 @@ export class Logger {
         this.#currentLogDate = '';
         this.#isWriting = false;
         this.#logQueue = [];
+        this.#drainListeners = [];
+        this.#lastForward = Promise.resolve();
 
         console.log(this.getFormatTime(), 'Initialize Logger ......');
 
@@ -150,6 +156,22 @@ export class Logger {
     // -------------------------------------------------------------------------
     // Public utility methods
     // -------------------------------------------------------------------------
+
+    /**
+     * Waits until the messages logged so far are on their way: written to the log file
+     * in the main process, sent to the main process in a shard. Call it before exiting.
+     */
+    public flush(): Promise<void> {
+        if (this.#isShardProcess) {
+            return this.#lastForward;
+        }
+
+        if (!this.#isWriting && this.#logQueue.length === 0) {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => this.#drainListeners.push(resolve));
+    }
 
     /**
      * Registers a Discord.js ShardingManager so the main-process Logger can receive
@@ -280,9 +302,16 @@ export class Logger {
         console.log(message);
 
         if (this.#isShardProcess) {
+            // The main process is gone when the channel is closed; stdout still has the message
+            if (!process.connected) {
+                return;
+            }
+
             // Forward to the main process; it owns the log file.
             const ipcMsg: LogIPCMessage = { type: 'LOGGER_LOG', message };
-            process.send!(ipcMsg);
+            this.#lastForward = new Promise((resolve) => {
+                process.send!(ipcMsg, undefined, undefined, () => resolve());
+            });
         } else {
             // Extract date from the timestamp in the message (e.g. '2026-01-01')
             const date = message
@@ -359,6 +388,12 @@ export class Logger {
             }
             this.#isWriting = false;
             this.#processLogQueue();    // Continue processing the queue
+
+            if (!this.#isWriting) {
+                for (const resolve of this.#drainListeners.splice(0)) {
+                    resolve();
+                }
+            }
         });
     }
 
