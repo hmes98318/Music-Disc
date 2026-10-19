@@ -118,11 +118,6 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
             const queues = queuePersistence.loadQueues(client);
 
-            // Set idle voice status before restore attempts as a safety net
-            for (const queueData of queues) {
-                await setIdleVoiceStatus(bot, client, queueData.voiceChannelId);
-            }
-
             for (const queueData of queues) {
                 // The queues that are not restored yet stay persisted for the next start
                 if (client.shutdown?.isActive) return;
