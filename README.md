@@ -106,6 +106,7 @@ services:
       - ./config.js:/bot/config.js              # Bot config
       - ./logs:/bot/logs                        # Bot logs
       - ./server:/bot/server                    # localnode configuration file
+      - ./data:/bot/data                        # Database (playlists, radio stations, settings, saved queues)
     ports:
       - 33333:33333
 ```
@@ -129,6 +130,7 @@ docker run -d \
   -v $(pwd)/config.js:/bot/config.js \
   -v $(pwd)/logs:/bot/logs \
   -v $(pwd)/server:/bot/server \
+  -v $(pwd)/data:/bot/data \
   -p 33333:33333 \
   hmes98318/music-disc:latest
 ```

@@ -5,6 +5,7 @@ import {
     checkNodesStats,
     loadCommands,
     loadDiscordEvents,
+    loadDatabase,
     loadI18Next,
     loadLavaSharkEvents,
     setEnvironment
@@ -15,7 +16,6 @@ import { GuildLanguageManager } from './lib/GuildLanguageManager.js';
 import { GuildVolumeManager } from './lib/GuildVolumeManager.js';
 import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { DashboardManager } from './lib/DashboardManager.js';
-import { DatabaseManager } from './lib/DatabaseManager.js';
 import { QueuePersistence } from './lib/QueuePersistence.js';
 import { PlaylistManager } from './lib/PlaylistManager.js';
 import { RadioStationManager } from './lib/RadioStationManager.js';
@@ -93,10 +93,6 @@ class App {
         // Initialize last played tracks map
         this.#client.lastPlayedTracks = new Map();
 
-        // Initialize shared SQLite database
-        this.bot.databaseManager = new DatabaseManager(this.bot);
-        this.bot.databaseManager.initialize();
-
         // Initialize dynamic blacklist manager
         this.bot.blacklistManager = new BlacklistManager(this.bot);
 
@@ -107,16 +103,13 @@ class App {
         // Initialize queue persistence
         if (this.bot.config.queuePersistence.enabled) {
             this.#client.queuePersistence = new QueuePersistence(this.bot);
-            this.#client.queuePersistence.initialize();
         }
 
         // Initialize guild language manager
         this.bot.guildLanguageManager = new GuildLanguageManager(this.bot);
-        this.bot.guildLanguageManager.initialize();
 
         // Initialize guild volume manager
         this.bot.guildVolumeManager = new GuildVolumeManager(this.bot);
-        this.bot.guildVolumeManager.initialize();
 
         // Initialize playlist manager
         this.bot.playlistManager = new PlaylistManager(this.bot);
@@ -128,6 +121,13 @@ class App {
 
     public async init() {
         return Promise.resolve()
+            .then(() => loadDatabase(this.bot))
+            .then(() => {
+                // The managers that read the database when they start
+                this.#client.queuePersistence?.initialize();
+                this.bot.guildLanguageManager!.initialize();
+                this.bot.guildVolumeManager!.initialize();
+            })
             .then(() => loadI18Next(this.bot, this.#client))
             .then(() => loadDiscordEvents(this.bot, this.#client))
             .then(() => loadLavaSharkEvents(this.bot, this.#client))

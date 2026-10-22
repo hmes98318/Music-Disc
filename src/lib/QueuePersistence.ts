@@ -175,24 +175,27 @@ export class QueuePersistence {
 
             this.bot.databaseManager.executeTransaction(
                 (db, data: PersistedQueue) => {
+                    // The tracks change rarely: the row is left alone when nothing in it differs
                     db.prepare(`
-                        INSERT OR REPLACE INTO queues
-                        (
-                            guild_id,
-                            voice_channel_id,
-                            text_channel_id,
-                            tracks,
-                            volume,
-                            repeat_mode,
-                            paused,
-                            position
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO queues (guild_id, voice_channel_id, text_channel_id, tracks)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(guild_id) DO UPDATE SET
+                            voice_channel_id = excluded.voice_channel_id,
+                            text_channel_id = excluded.text_channel_id,
+                            tracks = excluded.tracks
+                        WHERE (voice_channel_id, text_channel_id, tracks)
+                            IS NOT (excluded.voice_channel_id, excluded.text_channel_id, excluded.tracks)
                     `).run(
                         data.guildId,
                         data.voiceChannelId,
                         data.textChannelId,
-                        JSON.stringify(data.tracks),
+                        JSON.stringify(data.tracks)
+                    );
+                    db.prepare(`
+                        INSERT OR REPLACE INTO queue_playback (guild_id, volume, repeat_mode, paused, position)
+                        VALUES (?, ?, ?, ?, ?)
+                    `).run(
+                        data.guildId,
                         data.volume,
                         data.repeatMode,
                         data.paused ? 1 : 0,
@@ -232,6 +235,7 @@ export class QueuePersistence {
                     paused,
                     position
                 FROM queues
+                JOIN queue_playback USING (guild_id)
             `);
             const rows = stmt.all() as QueueTableRow[];
 

@@ -1,5 +1,4 @@
-import { loadControllerI18Next, loadLocalNode, loadSite, setEnvironment } from './loader/index.js';
-import { DatabaseManager } from './lib/DatabaseManager.js';
+import { loadControllerI18Next, loadDatabase, loadLocalNode, loadSite, setEnvironment } from './loader/index.js';
 import { Logger } from './lib/Logger.js';
 import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { LocalNodeController } from './lib/localnode/LocalNodeController.js';
@@ -36,8 +35,6 @@ export class Controller {
         this.#bot.logger.shard( 'Set environment variables.');
 
         // The web dashboard switches maintenance mode; the flag is shared with the shards through the database
-        this.#bot.databaseManager = new DatabaseManager(this.#bot);
-        this.#bot.databaseManager.initialize();
         this.#bot.maintenanceManager = new MaintenanceManager(this.#bot);
 
         this.#shardManager = new ShardingController();
@@ -70,6 +67,10 @@ export class Controller {
 
 
     async #start(): Promise<void> {
+        // Before anything else: nothing is started without the database
+        await loadDatabase(this.#bot);
+        if (this.#shutdown.isActive) return;
+
         await loadControllerI18Next(this.#bot);
         if (this.#shutdown.isActive) return;
 

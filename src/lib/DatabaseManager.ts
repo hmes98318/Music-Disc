@@ -8,7 +8,8 @@ import type { Bot } from '../@types/index.js';
 type DatabaseTransaction<T extends unknown[], R> = (db: Database.Database, ...args: T) => R;
 
 /**
- * Tables that hold per-guild data. `playlist_tracks` is not listed, it is removed with its playlist (ON DELETE CASCADE).
+ * Tables that hold per-guild data. `playlist_tracks` and `queue_playback` are not listed,
+ * they are removed with their playlist or queue (ON DELETE CASCADE).
  * Add every new table with a `guild_id` column here.
  */
 const GUILD_TABLES = ['queues', 'guild_volumes', 'guild_languages', 'playlists', 'radio_stations'] as const;
@@ -23,6 +24,11 @@ export class DatabaseManager {
         this.dbPath = bot.config.database.path;
     }
 
+    /**
+     * Open the database and create the missing tables
+     *
+     * @throws When the database cannot be opened or set up, it is closed again
+     */
     public initialize(): void {
         try {
             const dir = dirname(this.dbPath);
@@ -36,8 +42,8 @@ export class DatabaseManager {
 
             this.bot.logger.log(this.bot.shardId, `[DatabaseManager] Database initialized at ${this.dbPath}`);
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[DatabaseManager] Failed to initialize database: ${error}`);
             this.close();
+            throw new Error(`Failed to initialize database at ${this.dbPath}: ${error}`, { cause: error });
         }
     }
 
@@ -46,7 +52,10 @@ export class DatabaseManager {
     }
 
     /**
-     * Run an operation in one transaction. It is rolled back if the operation throws.
+     * Run an operation in one write transaction. It is rolled back if the operation throws.
+     *
+     * The write lock is taken at the start (`BEGIN IMMEDIATE`), waiting for other processes. A deferred
+     * transaction that reads first fails at once when another process commits before it writes.
      *
      * @returns The operation's result, or `undefined` when the database is not open
      */
@@ -63,7 +72,7 @@ export class DatabaseManager {
             return operation(db, ...transactionArgs);
         });
 
-        return transaction(...args);
+        return transaction.immediate(...args);
     }
 
     /**
@@ -84,10 +93,7 @@ export class DatabaseManager {
             return;
         }
 
-        try {
-            this.db.pragma('wal_checkpoint(TRUNCATE)');
-        } catch (_) {}
-
+        // The last connection to close moves the WAL into the database and removes it
         this.db.close();
         this.db = null;
         this.bot.logger.log(this.bot.shardId, '[DatabaseManager] Database connection closed.');
@@ -98,11 +104,12 @@ export class DatabaseManager {
             return;
         }
 
-        this.db.pragma('journal_mode = WAL');   // Default is DELETE
-        this.db.pragma('synchronous = NORMAL'); // Default is FULL
+        // better-sqlite3 starts with most of these, they are set so the bot does not depend on how it was built
+        this.db.pragma('journal_mode = WAL');   // Readers and the writer do not block each other
+        this.db.pragma('synchronous = NORMAL'); // A power loss may undo the latest commits, the database stays intact
         this.db.pragma('temp_store = MEMORY');
-        this.db.pragma('foreign_keys = ON');    // Default is OFF
-        this.db.pragma('busy_timeout = 5000');  // Default is 0 (no timeout)
+        this.db.pragma('foreign_keys = ON');    // Needed by ON DELETE CASCADE
+        this.db.pragma('busy_timeout = 5000');  // Wait for another process that is writing
     }
 
     private initializeSchema(): void {
@@ -115,11 +122,17 @@ export class DatabaseManager {
                 guild_id TEXT PRIMARY KEY,
                 voice_channel_id TEXT NOT NULL,
                 text_channel_id TEXT NOT NULL,
-                tracks TEXT NOT NULL,
+                tracks TEXT NOT NULL
+            );
+
+            -- Saved every few seconds while playing, apart from the tracks so that those are not rewritten
+            CREATE TABLE IF NOT EXISTS queue_playback (
+                guild_id TEXT PRIMARY KEY,
                 volume INTEGER NOT NULL,
                 repeat_mode INTEGER NOT NULL,
                 paused INTEGER NOT NULL,
-                position INTEGER NOT NULL
+                position INTEGER NOT NULL,
+                FOREIGN KEY (guild_id) REFERENCES queues(guild_id) ON DELETE CASCADE
             );
 
             CREATE TABLE IF NOT EXISTS guild_volumes (

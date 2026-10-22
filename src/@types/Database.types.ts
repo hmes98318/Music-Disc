@@ -1,3 +1,4 @@
+/** A persisted queue: `queues` joined with `queue_playback` */
 export interface QueueTableRow {
     guild_id: string;
     voice_channel_id: string;
