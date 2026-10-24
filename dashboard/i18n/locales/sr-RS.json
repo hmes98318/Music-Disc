@@ -24,7 +24,8 @@
     "close": "Затвори",
     "apply": "Примени",
     "previousPage": "Претходна страница",
-    "nextPage": "Следећа страница"
+    "nextPage": "Следећа страница",
+    "ram": "РАМ"
   },
   "index": {
     "refreshIn": "Освежавање за {countdown}с",
@@ -35,7 +36,6 @@
     "shard": "Део (Shard)",
     "runtime": "Време извршавања",
     "cpuLoad": "Оптерећење процесора",
-    "ram": "РАМ",
     "heap": "Хеап меморија",
     "gatewayPing": "Пинг мрежног пролаза",
     "activePlayers": "Активни играчи",
@@ -147,7 +147,9 @@
       "disconnected": "Прекинута веза",
       "reconnecting": "Поновно повезивање",
       "unknown": "Непознато"
-    }
+    },
+    "jvm": "JVM",
+    "lavaplayer": "Lavaplayer"
   },
   "servers": {
     "title": "Сервери",

@@ -24,7 +24,8 @@
     "close": "關閉",
     "apply": "套用",
     "previousPage": "上一頁",
-    "nextPage": "下一頁"
+    "nextPage": "下一頁",
+    "ram": "RAM"
   },
   "index": {
     "refreshIn": "{countdown} 秒後更新",
@@ -35,15 +36,14 @@
     "shard": "分片 (Shard)",
     "runtime": "運行狀態",
     "cpuLoad": "CPU 負載",
-    "ram": "記憶體",
-    "heap": "堆積記憶體 (Heap)",
-    "gatewayPing": "閘道延遲 (Ping)",
+    "heap": "Heap",
+    "gatewayPing": "Gateway 延遲",
     "activePlayers": "播放中成員",
-    "gatewayIntents": "閘道意向 (Intents)",
-    "nonPrivilegedDesc": "機器人運行所需的非特權意向",
-    "privilegedIntents": "特權意向 (Privileged Intents)",
-    "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限意向",
-    "warningBanner": "已啟用一個或多個特權意向，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的特權意向，以降低安全風險。"
+    "gatewayIntents": "Gateway Intents",
+    "nonPrivilegedDesc": "機器人運行所需的非特權 Intents",
+    "privilegedIntents": "Privileged Intents",
+    "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限 Intents",
+    "warningBanner": "已啟用一個或多個 Privileged Intents，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的 Privileged Intents，以降低安全風險。"
   },
   "login": {
     "signInTitle": "登入控制面板",
@@ -72,7 +72,7 @@
     "title": "本地節點",
     "process": "進程",
     "pid": "PID",
-    "port": "連接埠 (Port)",
+    "port": "Port",
     "autoRestart": "自動重啟",
     "enable": "啟用",
     "disable": "停用",
@@ -125,7 +125,7 @@
     "title": "節點",
     "active": "活躍",
     "disconnected": "已中斷連接",
-    "ping": "延遲 (Ping)",
+    "ping": "延遲",
     "info": "資訊",
     "stats": "統計",
     "emptyNodes": "無可用節點。",
@@ -134,9 +134,9 @@
     "cpuSystem": "系統 CPU",
     "cpuLavalink": "Lavalink CPU",
     "version": "版本",
-    "branch": "分支 (Branch)",
-    "commit": "提交 (Commit)",
-    "build": "構建 (Build)",
+    "branch": "Branch",
+    "commit": "Commit",
+    "build": "Build",
     "sources": "來源",
     "filters": "過濾器",
     "plugins": "外掛程式",
@@ -147,7 +147,9 @@
       "disconnected": "已斷線",
       "reconnecting": "重新連線中",
       "unknown": "未知"
-    }
+    },
+    "jvm": "JVM",
+    "lavaplayer": "Lavaplayer"
   },
   "servers": {
     "title": "伺服器",
@@ -198,7 +200,7 @@
       "systemChannel": "系統頻道",
       "rulesChannel": "規則頻道",
       "updatesChannel": "公佈頻道",
-      "afkChannel": "閒置頻道 (AFK)",
+      "afkChannel": "AFK 頻道",
       "emptyPlayback": "此伺服器目前沒有播放任何曲目。",
       "voiceSnapshot": "語音成員快照",
       "emptyVoice": "機器人未連接至此伺服器的語音頻道。",

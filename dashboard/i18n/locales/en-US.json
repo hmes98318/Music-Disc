@@ -24,7 +24,8 @@
     "close": "Close",
     "apply": "Apply",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "ram": "RAM"
   },
   "index": {
     "refreshIn": "Refresh in {countdown}s",
@@ -35,7 +36,6 @@
     "shard": "Shard",
     "runtime": "Runtime",
     "cpuLoad": "CPU Load",
-    "ram": "RAM",
     "heap": "Heap",
     "gatewayPing": "Gateway Ping",
     "activePlayers": "Active Players",
@@ -147,7 +147,9 @@
       "disconnected": "Disconnected",
       "reconnecting": "Reconnecting",
       "unknown": "Unknown"
-    }
+    },
+    "jvm": "JVM",
+    "lavaplayer": "Lavaplayer"
   },
   "servers": {
     "title": "Servers",

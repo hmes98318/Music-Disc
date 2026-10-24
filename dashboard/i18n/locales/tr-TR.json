@@ -24,7 +24,8 @@
     "close": "Kapat",
     "apply": "Uygula",
     "previousPage": "Önceki sayfa",
-    "nextPage": "Sonraki sayfa"
+    "nextPage": "Sonraki sayfa",
+    "ram": "RAM"
   },
   "index": {
     "refreshIn": "{countdown} saniye içinde yenile",
@@ -35,7 +36,6 @@
     "shard": "Shard",
     "runtime": "Çalışma Zamanı",
     "cpuLoad": "İşlemci Yükü",
-    "ram": "RAM",
     "heap": "Heap Bellek",
     "gatewayPing": "Gateway Gecikmesi",
     "activePlayers": "Aktif Oyuncular",
@@ -147,7 +147,9 @@
       "disconnected": "Bağlantı Kesildi",
       "reconnecting": "Yeniden Bağlanıyor",
       "unknown": "Bilinmiyor"
-    }
+    },
+    "jvm": "JVM",
+    "lavaplayer": "Lavaplayer"
   },
   "servers": {
     "title": "Sunucular",

@@ -24,7 +24,8 @@
     "close": "Закрыть",
     "apply": "Применить",
     "previousPage": "Предыдущая страница",
-    "nextPage": "Следующая страница"
+    "nextPage": "Следующая страница",
+    "ram": "ОЗУ"
   },
   "index": {
     "refreshIn": "Обновление через {countdown} сек",
@@ -35,7 +36,6 @@
     "shard": "Шард",
     "runtime": "Время выполнения",
     "cpuLoad": "Нагрузка на ЦП",
-    "ram": "ОЗУ",
     "heap": "Куча",
     "gatewayPing": "Пинг шлюза",
     "activePlayers": "Активные игроки",
@@ -147,7 +147,9 @@
       "disconnected": "Отключен",
       "reconnecting": "Переподключение",
       "unknown": "Неизвестно"
-    }
+    },
+    "jvm": "JVM",
+    "lavaplayer": "Lavaplayer"
   },
   "servers": {
     "title": "Серверы",
