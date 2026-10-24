@@ -68,7 +68,6 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { ApiError } from '~/composables/useApi';
 import { useConfirm } from '~/composables/useConfirm';
 
 const api = useApi();
@@ -108,15 +107,17 @@ async function toggleMode() {
     modeMsg.value = '';
 
     try {
-        modeEnabled.value = (await api.setMaintenanceMode(enable)).enabled;
-        modeMsg.value = t(enable ? 'maintenance.modeEnabled' : 'maintenance.modeDisabled');
-        modeSuccess.value = true;
-    } catch (error) {
-        // The flag may have been saved even though a shard did not answer: show what is stored
+        const result = await api.setMaintenanceMode(enable);
+        modeEnabled.value = result.enabled;
+        // The shards that are not running apply the saved mode when they start
+        modeMsg.value = result.pendingShardIds.length > 0
+            ? t('maintenance.modeNotApplied', { shards: result.pendingShardIds.join(', ') })
+            : t(enable ? 'maintenance.modeEnabled' : 'maintenance.modeDisabled');
+        modeSuccess.value = result.pendingShardIds.length === 0;
+    } catch {
+        // The mode is only saved when the request succeeds: show what is stored
         await loadMode();
-        modeMsg.value = error instanceof ApiError && error.code === 'MAINTENANCE_MODE_NOT_APPLIED'
-            ? t('maintenance.modeNotApplied')
-            : t('maintenance.modeFailed');
+        modeMsg.value = t('maintenance.modeFailed');
         modeSuccess.value = false;
     } finally {
         modeLoading.value = false;
@@ -139,8 +140,10 @@ async function sendNotice() {
 
     try {
         const res = await api.createMaintenanceNotice();
-        resultMsg.value = t('maintenance.noticeSent', { count: res.sentGuildCount });
-        resultSuccess.value = true;
+        resultMsg.value = res.offlineShardIds.length > 0
+            ? t('maintenance.noticeSentPartial', { count: res.sentGuildCount, shards: res.offlineShardIds.join(', ') })
+            : t('maintenance.noticeSent', { count: res.sentGuildCount });
+        resultSuccess.value = res.offlineShardIds.length === 0;
     } catch {
         resultMsg.value = t('maintenance.noticeFailed');
         resultSuccess.value = false;

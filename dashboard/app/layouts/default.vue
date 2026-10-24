@@ -34,6 +34,16 @@
                 </li>
                 <li>
                     <NuxtLink
+                        to="/shards"
+                        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-sub transition hover:bg-hover hover:text-snow"
+                        active-class="!bg-blurple/20 !text-blurple-light"
+                    >
+                        <Icon name="lucide:layers" class="size-[18px] shrink-0" />
+                        {{ $t('common.shards') }}
+                    </NuxtLink>
+                </li>
+                <li>
+                    <NuxtLink
                         to="/nodes"
                         class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-sub transition hover:bg-hover hover:text-snow"
                         active-class="!bg-blurple/20 !text-blurple-light"

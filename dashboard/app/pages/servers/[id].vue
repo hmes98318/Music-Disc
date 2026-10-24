@@ -335,6 +335,7 @@ const loading = ref(true);
 const refreshing = ref(false);
 const loadError = ref('');
 const isNotFound = ref(false);
+const isShardOffline = ref(false);
 
 const guildId = computed(() => {
     const id = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
@@ -387,6 +388,7 @@ async function fetchServer(showLoader: boolean): Promise<void> {
         thumbnailUrl.value = await resolveThumbnail(detail.playback.currentTrack);
         loadError.value = '';
         isNotFound.value = false;
+        isShardOffline.value = false;
     } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
             server.value = null;
@@ -398,7 +400,8 @@ async function fetchServer(showLoader: boolean): Promise<void> {
         if (!server.value || showLoader) {
             server.value = null;
             thumbnailUrl.value = '';
-            loadError.value = t('servers.details.loadFailedDesc');
+            isShardOffline.value = error instanceof ApiError && error.code === 'SHARD_OFFLINE';
+            loadError.value = t(isShardOffline.value ? 'servers.details.shardOfflineDesc' : 'servers.details.loadFailedDesc');
         }
     } finally {
         loading.value = false;

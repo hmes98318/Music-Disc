@@ -25,6 +25,7 @@
     "apply": "Uygula",
     "previousPage": "Önceki sayfa",
     "nextPage": "Sonraki sayfa",
+    "shards": "Shard'lar",
     "ram": "RAM"
   },
   "index": {
@@ -32,8 +33,6 @@
     "systemInfo": "Sistem Bilgisi",
     "guildOverview": "Sunucu Genel Bakış",
     "totalGuilds": "Toplam Sunucu",
-    "shards": "Shardlar",
-    "shard": "Shard",
     "runtime": "Çalışma Zamanı",
     "cpuLoad": "İşlemci Yükü",
     "heap": "Heap Bellek",
@@ -43,7 +42,9 @@
     "nonPrivilegedDesc": "Bot için gerekli olan ayrıcalıklı olmayan intentler",
     "privilegedIntents": "Ayrıcalıklı Intentler",
     "privilegedDesc": "Discord portalından açık onay gerektiren yüksek erişimli intentler",
-    "warningBanner": "Bir veya daha fazla ayrıcalıklı intent etkin ancak bot tarafından kullanılmıyor. Güvenliği artırmak için kullanmadığınız intentleri Discord panelinden kaldırın."
+    "warningBanner": "Bir veya daha fazla ayrıcalıklı intent etkin ancak bot tarafından kullanılmıyor. Güvenliği artırmak için kullanmadığınız intentleri Discord panelinden kaldırın.",
+    "manageShards": "Shard'ları yönet",
+    "shardServers": "{count} sunucu"
   },
   "login": {
     "signInTitle": "Panele Giriş Yap",
@@ -104,6 +105,7 @@
     "confirmTitle": "Bakım Bildirimi Gönder",
     "confirmMessage": "Tüm aktif ses kanallarına bakım bildirimi gönderilsin mi?",
     "noticeSent": "{count} aktif sunucuya başarıyla gönderildi.",
+    "noticeSentPartial": "{count} aktif sunucuya iletildi. {shards} numaralı shard'lar çalışmıyor, bu yüzden onların sunucularına bildirim gitmedi.",
     "noticeFailed": "Bakım bildirimi gönderilemedi.",
     "modeTitle": "Bakım Modu",
     "modeOn": "Açık",
@@ -118,7 +120,7 @@
     "modeEnabled": "Bakım modu açıldı.",
     "modeDisabled": "Bakım modu kapatıldı.",
     "modeFailed": "Bakım modu değiştirilemedi.",
-    "modeNotApplied": "Kaydedildi, ancak tüm shard'lar henüz uygulamadı. Shard'lar hazır olunca uygular.",
+    "modeNotApplied": "Kaydedildi, ancak {shards} numaralı shard'lar henüz uygulamadı. Hazır olunca uygularlar.",
     "modeLoadFailed": "Bakım modu durumu yüklenemedi."
   },
   "nodes": {
@@ -161,6 +163,7 @@
     "playing": "Oynatılıyor",
     "idle": "Boşta",
     "emptyServers": "Mevcut filtrelerle eşleşen sunucu bulunamadı.",
+    "offlineShards": "{shards} numaralı shard'lar çalışmıyor, bu yüzden sunucuları listelenmiyor.",
     "memberCount": "{count} üye | {count} üye",
     "shardId": "Shard {id}",
     "paused": "Duraklatıldı",
@@ -171,6 +174,7 @@
       "notFoundDesc": "\"{id}\" sunucusu bulunamadı veya bot bu sunucudan zaten ayrılmış.",
       "loadFailedTitle": "Yükleme Başarısız",
       "loadFailedDesc": "Sunucu detayları şu anda yüklenemedi.",
+      "shardOfflineDesc": "Bu sunucuya bakan shard çalışmıyor, bu yüzden ayrıntılar şu anda yüklenemiyor.",
       "guildId": "Sunucu ID {id}",
       "owner": "Kurucu",
       "preferredLocale": "Tercih Edilen Dil",
@@ -208,6 +212,108 @@
       "unavailable": "Kullanılamaz",
       "capabilitiesDesc": "Ses kanalı üyeleri, kullanıcılar bağlıyken önbelleğe alınmış ses durumlarından alınabilir.",
       "notConfigured": "Yapılandırılmadı"
+    },
+    "shardFilter": "Shard",
+    "allShards": "Tüm shard'lar"
+  },
+  "shards": {
+    "title": "Shard'lar",
+    "desc": "Shard süreçlerinin durumunu izleyin; botun tamamını yeniden başlatmadan tek bir shard'ı yeniden başlatın veya durdurun.",
+    "restart": "Yeniden Başlat",
+    "start": "Başlat",
+    "stop": "Durdur",
+    "restartAll": "Tümünü Sırayla Yeniden Başlat",
+    "details": "Ayrıntılar",
+    "summary": {
+      "ready": "Hazır Shard'lar",
+      "servers": "Sunucular",
+      "players": "Oynatıcılar (çalan / toplam)",
+      "highestPing": "En Yüksek Ping"
+    },
+    "gateway": {
+      "recommended": "Discord'un Önerdiği",
+      "sessionsLeft": "Kalan Oturum Başlatma",
+      "resetsAt": "Sıfırlanma",
+      "moreRecommended": "Discord {recommended} shard öneriyor, ancak {running} shard çalışıyor. Shard eklemek için botun tamamını yeniden başlatmak gerekir.",
+      "unavailable": "Gateway bilgisi şu anda alınamıyor."
+    },
+    "table": {
+      "shard": "Shard",
+      "servers": "Sunucular",
+      "players": "Oynatıcılar",
+      "ping": "Ping",
+      "memory": "Bellek",
+      "cpu": "CPU",
+      "loop": "Olay Döngüsü p99",
+      "restarts": "Yeniden Başlatma",
+      "actions": "İşlemler"
+    },
+    "status": {
+      "starting": "Başlıyor",
+      "ready": "Hazır",
+      "reconnecting": "Yeniden bağlanıyor",
+      "stopping": "Duruyor",
+      "stopped": "Durdu",
+      "crashed": "Çöktü",
+      "unresponsive": "Yanıt vermiyor"
+    },
+    "operation": {
+      "restart": "{shard} numaralı shard yeniden başlatılıyor ...",
+      "stop": "{shard} numaralı shard durduruluyor ...",
+      "rollingRestart": "Shard'lar sırayla yeniden başlatılıyor ({done} / {total} tamamlandı), şu an {shard} numaralı shard ...",
+      "failed": "Son işlem başarısız oldu: {error}"
+    },
+    "confirm": {
+      "restartTitle": "{id} Numaralı Shard'ı Yeniden Başlat",
+      "restartMessage": "{id} numaralı shard yeniden başlatılsın mı? Önce kapatılır, sonra yeniden başlatılır.",
+      "startTitle": "{id} Numaralı Shard'ı Başlat",
+      "startMessage": "{id} numaralı shard başlatılsın mı?",
+      "stopTitle": "{id} Numaralı Shard'ı Durdur",
+      "stopMessage": "{id} numaralı shard durdurulsun mu? Yeniden başlatılana kadar durmuş kalır ve bu shard'ın sunucuları bu sürede yanıt vermez.",
+      "restartAllTitle": "Tüm Shard'ları Yeniden Başlat",
+      "restartAllMessage": "{count} shard'ın hepsi sırayla yeniden başlatılsın mı? Biri geri gelmezse kalanlara dokunulmaz.",
+      "players": "{count} oynatıcı sonlandırılacak.",
+      "persistOn": "Kuyruklar kaydedilir ve shard yeniden başladığında geri gelir.",
+      "persistOff": "Kuyruk kalıcılığı kapalı olduğu için oynatma kaybolur."
+    },
+    "errors": {
+      "SHARD_OPERATION_IN_PROGRESS": "Başka bir shard işlemi hâlâ sürüyor.",
+      "SHARD_NOT_RUNNING": "Shard çalışmıyor.",
+      "SHARD_NOT_FOUND": "Böyle bir shard yok.",
+      "SESSION_LIMIT_LOW": "Discord bugün yeniden başlatma için çok az oturum başlatmaya izin veriyor. Sınır sıfırlandıktan sonra tekrar deneyin.",
+      "BOT_SHUTTING_DOWN": "Bot kapanıyor.",
+      "failed": "İşlem başlatılamadı."
+    },
+    "event": {
+      "spawn": "Süreç başlatıldı",
+      "ready": "Hazır",
+      "reconnecting": "Bağlantı koptu, yeniden bağlanıyor",
+      "resume": "Bağlantı sürdürüldü",
+      "exit": "Süreç sonlandı",
+      "restart": "Yeniden başlatma istendi",
+      "stop": "Durdurma istendi",
+      "operation-failed": "İşlem başarısız",
+      "unresponsive": "Yanıt vermeyi bıraktı",
+      "recovered": "Yeniden yanıt veriyor",
+      "crashed": "Tekrarlayan çökmelerden sonra vazgeçildi"
+    },
+    "detail": {
+      "back": "Shard'lara Dön",
+      "title": "Shard {id}",
+      "notFound": "{id} numaralı shard yok.",
+      "viewServers": "Bu shard'ın sunucuları",
+      "playersHint": "Çalan / toplam",
+      "loopMax": "En uzun gecikme",
+      "process": "Süreç",
+      "startedAt": "Başlangıç",
+      "lastReport": "Son Rapor",
+      "lastExit": "Son Çıkış",
+      "exitCode": "kod {code}, sinyal {signal}",
+      "exitExpected": "durdurma isteğiyle",
+      "exitUnexpected": "beklenmedik",
+      "ago": "{time} önce",
+      "events": "Olaylar",
+      "noEvents": "Henüz olay yok."
     }
   }
 }

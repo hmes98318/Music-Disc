@@ -25,6 +25,7 @@
     "apply": "Примени",
     "previousPage": "Претходна страница",
     "nextPage": "Следећа страница",
+    "shards": "Шардови",
     "ram": "РАМ"
   },
   "index": {
@@ -32,8 +33,6 @@
     "systemInfo": "Информације о систему",
     "guildOverview": "Преглед сервера",
     "totalGuilds": "Укупно сервера",
-    "shards": "Делови (Shards)",
-    "shard": "Део (Shard)",
     "runtime": "Време извршавања",
     "cpuLoad": "Оптерећење процесора",
     "heap": "Хеап меморија",
@@ -43,7 +42,9 @@
     "nonPrivilegedDesc": "Обичне намере потребне за рад бота",
     "privilegedIntents": "Привилеговане намере",
     "privilegedDesc": "Намере високог приступа које захтевају одобрење на Discord порталу",
-    "warningBanner": "Једна или више привилегованих намера су омогућене али нису потребне боту. Уклоните непотребне намере како бисте побољшали безбедност."
+    "warningBanner": "Једна или више привилегованих намера су омогућене али нису потребне боту. Уклоните непотребне намере како бисте побољшали безбедност.",
+    "manageShards": "Управљање шардовима",
+    "shardServers": "Сервери: {count}"
   },
   "login": {
     "signInTitle": "Пријава на таблу",
@@ -104,6 +105,7 @@
     "confirmTitle": "Пошаљи обавештење о одржавању",
     "confirmMessage": "Послати обавештење у све активне гласовне канале?",
     "noticeSent": "Испоручено на {count} активних сервера.",
+    "noticeSentPartial": "Испоручено на {count} активних сервера. Шардови {shards} нису покренути, па њихови сервери нису обавештени.",
     "noticeFailed": "Неуспешно слање обавештења о одржавању.",
     "modeTitle": "Režim održavanja",
     "modeOn": "Uključen",
@@ -118,7 +120,7 @@
     "modeEnabled": "Režim održavanja je uključen.",
     "modeDisabled": "Režim održavanja je isključen.",
     "modeFailed": "Promena režima održavanja nije uspela.",
-    "modeNotApplied": "Sačuvano, ali ga nisu primenili svi šardovi. Šardovi će ga primeniti kada budu spremni.",
+    "modeNotApplied": "Sačuvano, ali šardovi {shards} još nisu primenili podešavanje. Primeniće ga kada budu spremni.",
     "modeLoadFailed": "Učitavanje stanja režima održavanja nije uspelo."
   },
   "nodes": {
@@ -161,6 +163,7 @@
     "playing": "Пушта музику",
     "idle": "Мирује",
     "emptyServers": "Ниједан сервер се не поклапа са тренутним филтерима.",
+    "offlineShards": "Шардови {shards} нису покренути, па њихови сервери нису приказани.",
     "memberCount": "{count} члан | {count} чланова",
     "shardId": "Део {id}",
     "paused": "Паузирано",
@@ -171,6 +174,7 @@
       "notFoundDesc": "Сервер \"{id}\" није пронађен или је бот већ напустио овај сервер.",
       "loadFailedTitle": "Неуспешно учитавање",
       "loadFailedDesc": "Тренутно није могуће учитати детаље сервера.",
+      "shardOfflineDesc": "Шард коме припада овај сервер није покренут, па се детаљи тренутно не могу учитати.",
       "guildId": "ИД сервера {id}",
       "owner": "Власник",
       "preferredLocale": "Жељени језик",
@@ -208,6 +212,108 @@
       "unavailable": "Недоступно",
       "capabilitiesDesc": "Чланови гласовног канала су доступни из кешираних гласовних стања док су корисници повезани.",
       "notConfigured": "Није конфигурисано"
+    },
+    "shardFilter": "Шард",
+    "allShards": "Сви шардови"
+  },
+  "shards": {
+    "title": "Шардови",
+    "desc": "Стање процеса шардова. Сваки шард се може поново покренути или зауставити без поновног покретања целог бота.",
+    "restart": "Поново покрени",
+    "start": "Покрени",
+    "stop": "Заустави",
+    "restartAll": "Поново покрени све редом",
+    "details": "Детаљи",
+    "summary": {
+      "ready": "Спремни шардови",
+      "servers": "Сервери",
+      "players": "Плејери (свира / укупно)",
+      "highestPing": "Највећи пинг"
+    },
+    "gateway": {
+      "recommended": "Препорука Discord-а",
+      "sessionsLeft": "Преостала покретања сесије",
+      "resetsAt": "Ресетовање",
+      "moreRecommended": "Discord препоручује {recommended} шардова, а покренуто је {running}. За додавање шардова треба поново покренути цео бот.",
+      "unavailable": "Информације о гејтвеју тренутно нису доступне."
+    },
+    "table": {
+      "shard": "Шард",
+      "servers": "Сервери",
+      "players": "Плејери",
+      "ping": "Пинг",
+      "memory": "Меморија",
+      "cpu": "CPU",
+      "loop": "Петља догађаја p99",
+      "restarts": "Поновна покретања",
+      "actions": "Радње"
+    },
+    "status": {
+      "starting": "Покреће се",
+      "ready": "Спреман",
+      "reconnecting": "Поновно повезивање",
+      "stopping": "Зауставља се",
+      "stopped": "Заустављен",
+      "crashed": "Пао",
+      "unresponsive": "Не одговара"
+    },
+    "operation": {
+      "restart": "Поновно покретање шарда {shard} ...",
+      "stop": "Заустављање шарда {shard} ...",
+      "rollingRestart": "Шардови се поново покрећу редом (готово {done} од {total}), тренутно шард {shard} ...",
+      "failed": "Последња радња није успела: {error}"
+    },
+    "confirm": {
+      "restartTitle": "Поновно покретање шарда {id}",
+      "restartMessage": "Поново покренути шард {id}? Прво се затвара, а затим поново покреће.",
+      "startTitle": "Покретање шарда {id}",
+      "startMessage": "Покренути шард {id}?",
+      "stopTitle": "Заустављање шарда {id}",
+      "stopMessage": "Зауставити шард {id}? Остаје заустављен док се поново не покрене, а сервери овог шарда за то време не одговарају.",
+      "restartAllTitle": "Поновно покретање свих шардова",
+      "restartAllMessage": "Поново покренути свих {count} шардова редом? Ако се један не врати, остали се не дирају.",
+      "players": "Биће прекинуто плејера: {count}.",
+      "persistOn": "Редови се чувају и враћају се када се шард поново покрене.",
+      "persistOff": "Чување редова је искључено, па се репродукција губи."
+    },
+    "errors": {
+      "SHARD_OPERATION_IN_PROGRESS": "Друга радња над шардовима још траје.",
+      "SHARD_NOT_RUNNING": "Шард није покренут.",
+      "SHARD_NOT_FOUND": "Шард не постоји.",
+      "SESSION_LIMIT_LOW": "Discord данас дозвољава премало покретања сесије за поновно покретање. Покушајте после ресетовања ограничења.",
+      "BOT_SHUTTING_DOWN": "Бот се гаси.",
+      "failed": "Радњу није могуће започети."
+    },
+    "event": {
+      "spawn": "Процес покренут",
+      "ready": "Спреман",
+      "reconnecting": "Веза прекинута, поновно повезивање",
+      "resume": "Веза настављена",
+      "exit": "Процес завршен",
+      "restart": "Затражено поновно покретање",
+      "stop": "Затражено заустављање",
+      "operation-failed": "Радња није успела",
+      "unresponsive": "Престао да одговара",
+      "recovered": "Поново одговара",
+      "crashed": "Одустало се после поновљених падова"
+    },
+    "detail": {
+      "back": "Назад на шардове",
+      "title": "Шард {id}",
+      "notFound": "Шард {id} не постоји.",
+      "viewServers": "Сервери овог шарда",
+      "playersHint": "Свира / укупно",
+      "loopMax": "Најдуже кашњење",
+      "process": "Процес",
+      "startedAt": "Покренут",
+      "lastReport": "Последњи извештај",
+      "lastExit": "Последњи завршетак",
+      "exitCode": "код {code}, сигнал {signal}",
+      "exitExpected": "по захтеву за заустављање",
+      "exitUnexpected": "неочекивано",
+      "ago": "пре {time}",
+      "events": "Догађаји",
+      "noEvents": "Још нема догађаја."
     }
   }
 }

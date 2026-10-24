@@ -52,8 +52,13 @@
             </div>
 
             <!-- Guild Overview -->
-            <div class="rounded-2xl bg-panel p-8 shadow">
-                <h2 class="mb-4 text-[13px] font-semibold tracking-wide text-muted">{{ $t('index.guildOverview') }}</h2>
+            <div class="flex flex-col rounded-2xl bg-panel p-8 shadow">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="text-[13px] font-semibold tracking-wide text-muted">{{ $t('index.guildOverview') }}</h2>
+                    <NuxtLink to="/shards" class="text-xs text-blurple-light transition hover:underline">
+                        {{ $t('index.manageShards') }}
+                    </NuxtLink>
+                </div>
                 <div v-if="botStore.summaryLoading" class="flex min-h-30 items-center justify-center">
                     <span
                         class="inline-block size-7 animate-spin rounded-full border-[3px] border-line border-t-blurple"
@@ -66,22 +71,30 @@
                             <p class="text-2xl font-bold text-snow">{{ botStore.summary.guilds.total }}</p>
                         </div>
                         <div>
-                            <p class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('index.shards') }}</p>
+                            <p class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('shards.summary.ready') }}</p>
                             <p class="text-2xl font-bold text-snow">
-                                {{ botStore.summary.guilds.perShard.length || 1 }}
+                                {{ shardsStore.readyCount }} / {{ shardsStore.items.length }}
                             </p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <div
-                            v-for="(count, index) in botStore.summary.guilds.perShard"
-                            :key="index"
-                            class="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs"
-                        >
-                            <span class="text-muted">{{ $t('index.shard') }} {{ index }}</span>
-                            <span class="font-semibold text-snow">{{ count }}</span>
-                        </div>
-                    </div>
+                    <!-- One row per shard; many shards scroll inside the height the card next to it gives -->
+                    <ul class="max-h-64 space-y-2 overflow-y-auto lg:max-h-none lg:min-h-24 lg:flex-1 lg:basis-0">
+                        <li v-for="shard in shardsStore.items" :key="shard.id">
+                            <NuxtLink
+                                :to="`/shards/${shard.id}`"
+                                class="flex items-center gap-3 rounded-xl bg-surface px-3 py-2 text-xs transition hover:bg-hover"
+                            >
+                                <span class="whitespace-nowrap font-semibold text-snow">
+                                    {{ $t('servers.shardId', { id: shard.id }) }}
+                                </span>
+                                <span class="min-w-0 flex-1 truncate text-muted">
+                                    {{ $t('index.shardServers', { count: shard.stats?.guilds ?? '-' }) }}
+                                </span>
+                                <span class="whitespace-nowrap tabular-nums text-muted">{{ shardPing(shard) }}</span>
+                                <ShardStatusBadge :status="shard.status" :unresponsive="shard.unresponsive" />
+                            </NuxtLink>
+                        </li>
+                    </ul>
                 </template>
             </div>
         </div>
@@ -120,7 +133,7 @@
                     <div>
                         <p class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('index.activePlayers') }}</p>
                         <p class="mt-0.5 text-sm font-medium text-snow">
-                            {{ botStore.runtime.players.total }} ({{ botStore.runtime.players.perShard.join(', ') }})
+                            {{ botStore.runtime.players.total }} ({{ botStore.runtime.players.perShard.map((count) => count ?? '-').join(', ') }})
                         </p>
                     </div>
                 </div>
@@ -218,17 +231,30 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { IntentStatus } from '~/composables/useApi';
+import type { IntentStatus, ShardInfo } from '~/composables/useApi';
 
 const botStore = useBotStore();
 const { t } = useI18n();
-const { countdown } = useAutoRefresh(3_000, botStore.fetchRuntime, { immediate: false });
+const shardsStore = useShardsStore();
+const { countdown } = useAutoRefresh(
+    3_000,
+    async () => {
+        await Promise.all([botStore.fetchRuntime(), shardsStore.fetch()]);
+    },
+    { immediate: false },
+);
 
 const startupTimeStr = computed(() => formatISODateTime(botStore.summary?.startupTime));
 
+/** The gateway ping of a ready shard; in any other state the badge says what matters */
+function shardPing(shard: ShardInfo): string {
+    const ping = shard.status === 'ready' && !shard.unresponsive ? (shard.stats?.ping ?? -1) : -1;
+    return ping >= 0 ? `${ping} ms` : '';
+}
+
 const pingStr = computed(() => {
     if (!botStore.runtime) return '-';
-    return '[' + botStore.runtime.ping.gateway.join(', ') + '] ms';
+    return '[' + botStore.runtime.ping.gateway.map((ping) => (ping >= 0 ? ping : '-')).join(', ') + '] ms';
 });
 
 // Split intents into standard (non-privileged) and privileged for separate display
@@ -251,6 +277,11 @@ function intentStatusLabel(intent: IntentStatus, isPrivileged = false): string {
 }
 
 onMounted(async () => {
-    await Promise.allSettled([botStore.fetchSummary(), botStore.fetchRuntime(), botStore.fetchIntents()]);
+    await Promise.allSettled([
+        botStore.fetchSummary(),
+        botStore.fetchRuntime(),
+        botStore.fetchIntents(),
+        shardsStore.fetch(),
+    ]);
 });
 </script>

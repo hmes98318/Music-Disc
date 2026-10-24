@@ -25,6 +25,7 @@
     "apply": "套用",
     "previousPage": "上一頁",
     "nextPage": "下一頁",
+    "shards": "分片",
     "ram": "RAM"
   },
   "index": {
@@ -32,8 +33,6 @@
     "systemInfo": "系統資訊",
     "guildOverview": "伺服器概覽",
     "totalGuilds": "總伺服器數",
-    "shards": "分片 (Shards)",
-    "shard": "分片 (Shard)",
     "runtime": "運行狀態",
     "cpuLoad": "CPU 負載",
     "heap": "Heap",
@@ -43,7 +42,9 @@
     "nonPrivilegedDesc": "機器人運行所需的非特權 Intents",
     "privilegedIntents": "Privileged Intents",
     "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限 Intents",
-    "warningBanner": "已啟用一個或多個 Privileged Intents，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的 Privileged Intents，以降低安全風險。"
+    "warningBanner": "已啟用一個或多個 Privileged Intents，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的 Privileged Intents，以降低安全風險。",
+    "manageShards": "管理分片",
+    "shardServers": "{count} 個伺服器"
   },
   "login": {
     "signInTitle": "登入控制面板",
@@ -104,6 +105,7 @@
     "confirmTitle": "發送維護通知",
     "confirmMessage": "是否向所有活躍語音頻道發送維護通知？",
     "noticeSent": "已成功送達 {count} 個伺服器。",
+    "noticeSentPartial": "已送達 {count} 個活躍伺服器。分片 {shards} 未運行，其伺服器沒有收到通知。",
     "noticeFailed": "發送維護通知失敗。",
     "modeTitle": "維護模式",
     "modeOn": "開啟",
@@ -118,7 +120,7 @@
     "modeEnabled": "維護模式已開啟。",
     "modeDisabled": "維護模式已關閉。",
     "modeFailed": "切換維護模式失敗。",
-    "modeNotApplied": "已儲存，但尚未套用到所有分片。分片就緒後會自動套用。",
+    "modeNotApplied": "已儲存，但分片 {shards} 尚未套用。分片就緒後會自動套用。",
     "modeLoadFailed": "無法載入維護模式狀態。"
   },
   "nodes": {
@@ -161,6 +163,7 @@
     "playing": "播放中",
     "idle": "閒置中",
     "emptyServers": "沒有符合目前過濾條件的伺服器。",
+    "offlineShards": "分片 {shards} 未運行，因此未列出其伺服器。",
     "memberCount": "{count} 個成員",
     "shardId": "分片 {id}",
     "paused": "已暫停",
@@ -171,6 +174,7 @@
       "notFoundDesc": "找不到伺服器 ID \"{id}\" 或機器人已離開該伺服器。",
       "loadFailedTitle": "載入失敗",
       "loadFailedDesc": "目前無法載入伺服器詳細資訊。",
+      "shardOfflineDesc": "負責此伺服器的分片未運行，目前無法載入詳細資訊。",
       "guildId": "伺服器 ID {id}",
       "owner": "擁有者",
       "preferredLocale": "偏好語系",
@@ -208,6 +212,108 @@
       "unavailable": "不可用",
       "capabilitiesDesc": "語音頻道成員可在使用者連線時，從快取的語音狀態中取得。",
       "notConfigured": "未設定"
+    },
+    "shardFilter": "分片",
+    "allShards": "所有分片"
+  },
+  "shards": {
+    "title": "分片",
+    "desc": "查看分片程序的狀態，並可單獨重啟或停止某個分片，不必重啟整個機器人。",
+    "restart": "重啟",
+    "start": "啟動",
+    "stop": "停止",
+    "restartAll": "依序重啟全部",
+    "details": "詳情",
+    "summary": {
+      "ready": "就緒分片",
+      "servers": "伺服器",
+      "players": "播放器（播放中 / 全部）",
+      "highestPing": "最高延遲"
+    },
+    "gateway": {
+      "recommended": "Discord 建議的分片數",
+      "sessionsLeft": "剩餘登入次數",
+      "resetsAt": "重置時間",
+      "moreRecommended": "Discord 建議使用 {recommended} 個分片，目前運行 {running} 個。增加分片需要重啟整個機器人。",
+      "unavailable": "目前無法取得 Gateway 資訊。"
+    },
+    "table": {
+      "shard": "分片",
+      "servers": "伺服器",
+      "players": "播放器",
+      "ping": "延遲",
+      "memory": "記憶體",
+      "cpu": "CPU",
+      "loop": "Event Loop p99",
+      "restarts": "重啟次數",
+      "actions": "操作"
+    },
+    "status": {
+      "starting": "啟動中",
+      "ready": "就緒",
+      "reconnecting": "重新連線中",
+      "stopping": "停止中",
+      "stopped": "已停止",
+      "crashed": "已崩潰",
+      "unresponsive": "無回應"
+    },
+    "operation": {
+      "restart": "正在重啟分片 {shard} ...",
+      "stop": "正在停止分片 {shard} ...",
+      "rollingRestart": "正在依序重啟分片（已完成 {done} / {total}），目前是分片 {shard} ...",
+      "failed": "上一個操作失敗：{error}"
+    },
+    "confirm": {
+      "restartTitle": "重啟分片 {id}",
+      "restartMessage": "要重啟分片 {id} 嗎？會先關閉，再重新啟動。",
+      "startTitle": "啟動分片 {id}",
+      "startMessage": "要啟動分片 {id} 嗎？",
+      "stopTitle": "停止分片 {id}",
+      "stopMessage": "要停止分片 {id} 嗎？停止後要再啟動才會恢復，期間這個分片的伺服器不會有任何回應。",
+      "restartAllTitle": "重啟全部分片",
+      "restartAllMessage": "要依序重啟全部 {count} 個分片嗎？任何一個沒有成功回來，其餘就不會再動。",
+      "players": "{count} 個播放器會被結束。",
+      "persistOn": "佇列會先儲存，分片再啟動時恢復。",
+      "persistOff": "佇列保存功能已關閉，播放內容會遺失。"
+    },
+    "errors": {
+      "SHARD_OPERATION_IN_PROGRESS": "另一個分片操作還在進行中。",
+      "SHARD_NOT_RUNNING": "這個分片沒有在運行。",
+      "SHARD_NOT_FOUND": "找不到這個分片。",
+      "SESSION_LIMIT_LOW": "Discord 今天剩餘的登入次數太少，無法重啟。請在限制重置後再試。",
+      "BOT_SHUTTING_DOWN": "機器人正在關閉。",
+      "failed": "無法開始這個操作。"
+    },
+    "event": {
+      "spawn": "程序已啟動",
+      "ready": "就緒",
+      "reconnecting": "連線中斷，重新連線中",
+      "resume": "連線已恢復",
+      "exit": "程序已結束",
+      "restart": "已要求重啟",
+      "stop": "已要求停止",
+      "operation-failed": "操作失敗",
+      "unresponsive": "不再回應",
+      "recovered": "恢復回應",
+      "crashed": "連續崩潰，不再自動重啟"
+    },
+    "detail": {
+      "back": "返回分片列表",
+      "title": "分片 {id}",
+      "notFound": "分片 {id} 不存在。",
+      "viewServers": "查看此分片的伺服器",
+      "playersHint": "播放中 / 全部",
+      "loopMax": "最長延遲",
+      "process": "程序",
+      "startedAt": "啟動時間",
+      "lastReport": "最後回報",
+      "lastExit": "上次結束",
+      "exitCode": "代碼 {code}，訊號 {signal}",
+      "exitExpected": "依要求停止",
+      "exitUnexpected": "非預期",
+      "ago": "{time}前",
+      "events": "事件",
+      "noEvents": "尚無事件。"
     }
   }
 }

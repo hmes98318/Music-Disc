@@ -16,13 +16,31 @@
         <div class="rounded-2xl bg-panel p-4 shadow">
             <form class="flex flex-wrap items-end gap-3" @submit.prevent="applyFilters">
                 <div class="flex min-w-60 flex-col gap-1.5">
-                    <span class="text-[11px] font-semibold tracking-wide text-muted">Guild ID</span>
+                    <span class="text-[11px] font-semibold leading-4 tracking-wide text-muted">Guild ID</span>
                     <input
                         v-model="guildIdInput"
                         class="w-full rounded-lg border border-line bg-input-bg px-4 py-2 text-sm text-snow outline-none placeholder:text-muted focus:border-blurple"
                         inputmode="numeric"
                         :placeholder="$t('servers.idPlaceholder')"
                     />
+                </div>
+                <div class="flex min-w-40 flex-col gap-1.5">
+                    <span class="text-[11px] font-semibold leading-4 tracking-wide text-muted">{{ $t('servers.shardFilter') }}</span>
+                    <div class="relative">
+                        <select
+                            v-model="shardIdInput"
+                            class="w-full cursor-pointer appearance-none rounded-lg border border-line bg-input-bg py-2 pl-4 pr-10 text-sm text-snow outline-none focus:border-blurple"
+                        >
+                            <option value="">{{ $t('servers.allShards') }}</option>
+                            <option v-for="shard in shardsStore.items" :key="shard.id" :value="String(shard.id)">
+                                {{ $t('servers.shardId', { id: shard.id }) }}
+                            </option>
+                        </select>
+                        <Icon
+                            name="lucide:chevron-down"
+                            class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                        />
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button
@@ -53,6 +71,13 @@
                 </div>
             </form>
         </div>
+
+        <p
+            v-if="serversStore.offlineShardIds.length > 0"
+            class="rounded-xl bg-warning/15 px-4 py-2 text-sm text-warning"
+        >
+            {{ $t('servers.offlineShards', { shards: serversStore.offlineShardIds.join(', ') }) }}
+        </p>
 
         <!-- Scrollable content area: only this section scrolls -->
         <div class="min-h-0 flex-1 overflow-y-auto">
@@ -102,8 +127,9 @@
                     <!-- Server info -->
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-[15px] font-semibold text-snow">{{ server.name }}</p>
-                        <p class="text-xs text-muted">{{ $t('servers.memberCount', { count: server.memberCount ?? 0 }) }}</p>
-                        <p class="text-xs text-muted">{{ $t('servers.shardId', { id: server.shardId }) }}</p>
+                        <p class="truncate text-xs text-muted">
+                            {{ $t('servers.memberCount', { count: server.memberCount ?? 0 }) }} · {{ $t('servers.shardId', { id: server.shardId }) }}
+                        </p>
                         <p class="truncate font-mono text-[11px] text-muted">{{ server.id }}</p>
                     </div>
 
@@ -131,23 +157,46 @@
 </template>
 
 <script setup lang="ts">
+const route = useRoute();
 const serversStore = useServersStore();
+const shardsStore = useShardsStore();
 const guildIdInput = ref(serversStore.guildIdFilter);
+const shardIdInput = ref(serversStore.shardIdFilter === undefined ? '' : String(serversStore.shardIdFilter));
+
+/** The shard filter as the API takes it: nothing when no shard is picked */
+function selectedShardId(): number | undefined {
+    return shardIdInput.value === '' ? undefined : Number(shardIdInput.value);
+}
 
 onMounted(() => {
-    if (serversStore.isStale) {
-        serversStore.fetch();
+    // The shard picker needs the list of shards
+    void shardsStore.fetch();
+
+    // A link from a shard page brings its shard along
+    const linked = route.query.shardId;
+    if (typeof linked === 'string' && /^\d+$/.test(linked)) {
+        shardIdInput.value = linked;
+        serversStore.setFilters({ guildId: '', playing: undefined, shardId: Number(linked) });
+        guildIdInput.value = '';
+        void serversStore.fetch();
+    } else if (serversStore.isStale) {
+        void serversStore.fetch();
     }
 });
 
 async function applyFilters(): Promise<void> {
-    serversStore.setFilters({ guildId: guildIdInput.value.trim(), playing: serversStore.playingFilter });
+    serversStore.setFilters({
+        guildId: guildIdInput.value.trim(),
+        playing: serversStore.playingFilter,
+        shardId: selectedShardId(),
+    });
     await serversStore.fetch();
 }
 
 async function clearFilters(): Promise<void> {
     guildIdInput.value = '';
-    serversStore.setFilters({ guildId: '', playing: undefined });
+    shardIdInput.value = '';
+    serversStore.setFilters({ guildId: '', playing: undefined, shardId: undefined });
     await serversStore.fetch();
 }
 
@@ -155,6 +204,7 @@ async function togglePlayingFilter(): Promise<void> {
     serversStore.setFilters({
         guildId: guildIdInput.value.trim(),
         playing: serversStore.playingFilter ? undefined : true,
+        shardId: selectedShardId(),
     });
     await serversStore.fetch();
 }

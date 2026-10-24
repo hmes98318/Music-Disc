@@ -25,6 +25,7 @@
     "apply": "Apply",
     "previousPage": "Previous page",
     "nextPage": "Next page",
+    "shards": "Shards",
     "ram": "RAM"
   },
   "index": {
@@ -32,8 +33,6 @@
     "systemInfo": "System Information",
     "guildOverview": "Guild Overview",
     "totalGuilds": "Total Guilds",
-    "shards": "Shards",
-    "shard": "Shard",
     "runtime": "Runtime",
     "cpuLoad": "CPU Load",
     "heap": "Heap",
@@ -43,7 +42,9 @@
     "nonPrivilegedDesc": "Non-privileged intents required for the Bot",
     "privilegedIntents": "Privileged Intents",
     "privilegedDesc": "High-access intents requiring explicit Discord portal approval",
-    "warningBanner": "One or more privileged intents are enabled but not required by the bot. Remove unnecessary privileged intents from your Discord application to reduce security exposure."
+    "warningBanner": "One or more privileged intents are enabled but not required by the bot. Remove unnecessary privileged intents from your Discord application to reduce security exposure.",
+    "manageShards": "Manage shards",
+    "shardServers": "{count} servers"
   },
   "login": {
     "signInTitle": "Sign in to Dashboard",
@@ -104,6 +105,7 @@
     "confirmTitle": "Send Maintenance Notice",
     "confirmMessage": "Send a maintenance notice to all active voice channels?",
     "noticeSent": "Delivered to {count} active guilds.",
+    "noticeSentPartial": "Delivered to {count} active guilds. Shards {shards} are not running, so their guilds were not notified.",
     "noticeFailed": "Failed to send maintenance notice.",
     "modeTitle": "Maintenance Mode",
     "modeOn": "On",
@@ -118,7 +120,7 @@
     "modeEnabled": "Maintenance mode is on.",
     "modeDisabled": "Maintenance mode is off.",
     "modeFailed": "Failed to change maintenance mode.",
-    "modeNotApplied": "Saved, but not every shard applied it yet. Shards apply it when they are ready.",
+    "modeNotApplied": "Saved, but shards {shards} did not apply it yet. Shards apply it when they are ready.",
     "modeLoadFailed": "Failed to load the maintenance mode."
   },
   "nodes": {
@@ -161,6 +163,7 @@
     "playing": "Playing",
     "idle": "Idle",
     "emptyServers": "No servers matched the current filters.",
+    "offlineShards": "Shards {shards} are not running, so their servers are not listed.",
     "memberCount": "{count} member | {count} members",
     "shardId": "Shard {id}",
     "paused": "Paused",
@@ -171,6 +174,7 @@
       "notFoundDesc": "Guild \"{id}\" could not be found or the bot has already left this server.",
       "loadFailedTitle": "Failed to Load",
       "loadFailedDesc": "Unable to load server details right now.",
+      "shardOfflineDesc": "The shard that owns this server is not running, so its details cannot be loaded right now.",
       "guildId": "Guild ID {id}",
       "owner": "Owner",
       "preferredLocale": "Preferred Locale",
@@ -208,6 +212,108 @@
       "unavailable": "Unavailable",
       "capabilitiesDesc": "Voice channel members are available from cached voice states while users are connected.",
       "notConfigured": "Not configured"
+    },
+    "shardFilter": "Shard",
+    "allShards": "All shards"
+  },
+  "shards": {
+    "title": "Shards",
+    "desc": "Watch the shard processes, and restart or stop one without restarting the whole bot.",
+    "restart": "Restart",
+    "start": "Start",
+    "stop": "Stop",
+    "restartAll": "Restart All",
+    "details": "Details",
+    "summary": {
+      "ready": "Ready Shards",
+      "servers": "Servers",
+      "players": "Players (Playing / Total)",
+      "highestPing": "Highest Ping"
+    },
+    "gateway": {
+      "recommended": "Recommended by Discord",
+      "sessionsLeft": "Session Starts Left",
+      "resetsAt": "Resets At",
+      "moreRecommended": "Discord recommends {recommended} shards, but {running} are running. Adding shards takes a restart of the whole bot.",
+      "unavailable": "The gateway information is not available right now."
+    },
+    "table": {
+      "shard": "Shard",
+      "servers": "Servers",
+      "players": "Players",
+      "ping": "Ping",
+      "memory": "Memory",
+      "cpu": "CPU",
+      "loop": "Event Loop p99",
+      "restarts": "Restarts",
+      "actions": "Actions"
+    },
+    "status": {
+      "starting": "Starting",
+      "ready": "Ready",
+      "reconnecting": "Reconnecting",
+      "stopping": "Stopping",
+      "stopped": "Stopped",
+      "crashed": "Crashed",
+      "unresponsive": "Unresponsive"
+    },
+    "operation": {
+      "restart": "Restarting shard {shard} ...",
+      "stop": "Stopping shard {shard} ...",
+      "rollingRestart": "Restarting the shards in order ({done} / {total} done), now shard {shard} ...",
+      "failed": "The last operation failed: {error}"
+    },
+    "confirm": {
+      "restartTitle": "Restart Shard {id}",
+      "restartMessage": "Restart shard {id}? It is closed first and then started again.",
+      "startTitle": "Start Shard {id}",
+      "startMessage": "Start shard {id}?",
+      "stopTitle": "Stop Shard {id}",
+      "stopMessage": "Stop shard {id}? It stays stopped until it is started again, and the servers of this shard do not get any answer meanwhile.",
+      "restartAllTitle": "Restart All Shards",
+      "restartAllMessage": "Restart all {count} shards one after the other? The rest is left alone when one does not come back.",
+      "players": "{count} players are ended.",
+      "persistOn": "The queues are saved and come back when the shard starts again.",
+      "persistOff": "Queue persistence is off, so the playback is lost."
+    },
+    "errors": {
+      "SHARD_OPERATION_IN_PROGRESS": "Another shard operation is still running.",
+      "SHARD_NOT_RUNNING": "The shard is not running.",
+      "SHARD_NOT_FOUND": "The shard does not exist.",
+      "SESSION_LIMIT_LOW": "Discord allows too few session starts today to restart. Try again after the limit resets.",
+      "BOT_SHUTTING_DOWN": "The bot is shutting down.",
+      "failed": "The operation could not be started."
+    },
+    "event": {
+      "spawn": "Process started",
+      "ready": "Ready",
+      "reconnecting": "Connection lost, reconnecting",
+      "resume": "Connection resumed",
+      "exit": "Process exited",
+      "restart": "Restart requested",
+      "stop": "Stop requested",
+      "operation-failed": "Operation failed",
+      "unresponsive": "Stopped responding",
+      "recovered": "Responding again",
+      "crashed": "Gave up after repeated crashes"
+    },
+    "detail": {
+      "back": "Back to Shards",
+      "title": "Shard {id}",
+      "notFound": "Shard {id} does not exist.",
+      "viewServers": "View its servers",
+      "playersHint": "Playing / total",
+      "loopMax": "Longest delay",
+      "process": "Process",
+      "startedAt": "Started",
+      "lastReport": "Last Report",
+      "lastExit": "Last Exit",
+      "exitCode": "code {code}, signal {signal}",
+      "exitExpected": "asked to stop",
+      "exitUnexpected": "unexpected",
+      "ago": "{time} ago",
+      "events": "Events",
+      "noEvents": "No events yet."
     }
   }
 }

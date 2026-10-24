@@ -25,6 +25,7 @@
     "apply": "적용",
     "previousPage": "이전 페이지",
     "nextPage": "다음 페이지",
+    "shards": "샤드",
     "ram": "RAM"
   },
   "index": {
@@ -32,8 +33,6 @@
     "systemInfo": "시스템 정보",
     "guildOverview": "서버 개요",
     "totalGuilds": "총 서버 수",
-    "shards": "샤드",
-    "shard": "샤드",
     "runtime": "런타임",
     "cpuLoad": "CPU 사용량",
     "heap": "힙 메모리",
@@ -43,7 +42,9 @@
     "nonPrivilegedDesc": "봇에 필요한 일반(비특권) 인텐트",
     "privilegedIntents": "특권 인텐트",
     "privilegedDesc": "디스코드 개발자 포털의 명시적 승인이 필요한 중요 인텐트",
-    "warningBanner": "하나 이상의 특권 인텐트가 활성화되어 있으나 봇에서 요구하지 않습니다. 보안 위험을 줄이기 위해 디스코드 애플리케이션 설정에서 불필요한 특권 인텐트를 제거하세요."
+    "warningBanner": "하나 이상의 특권 인텐트가 활성화되어 있으나 봇에서 요구하지 않습니다. 보안 위험을 줄이기 위해 디스코드 애플리케이션 설정에서 불필요한 특권 인텐트를 제거하세요.",
+    "manageShards": "샤드 관리",
+    "shardServers": "서버 {count}개"
   },
   "login": {
     "signInTitle": "대시보드 로그인",
@@ -104,6 +105,7 @@
     "confirmTitle": "유지보수 공지 전송",
     "confirmMessage": "모든 활성 음성 채널에 유지보수 공지를 전송하시겠습니까?",
     "noticeSent": "활성화된 {count}개의 서버에 공지를 전송했습니다.",
+    "noticeSentPartial": "활성 길드 {count}곳에 전송했습니다. 샤드 {shards}이(가) 실행 중이 아니어서 해당 길드에는 전송되지 않았습니다.",
     "noticeFailed": "유지보수 공지 전송에 실패했습니다.",
     "modeTitle": "점검 모드",
     "modeOn": "켜짐",
@@ -118,7 +120,7 @@
     "modeEnabled": "점검 모드가 켜졌습니다.",
     "modeDisabled": "점검 모드가 꺼졌습니다.",
     "modeFailed": "점검 모드를 변경하지 못했습니다.",
-    "modeNotApplied": "저장되었지만 일부 샤드에는 아직 적용되지 않았습니다. 샤드가 준비되면 적용됩니다.",
+    "modeNotApplied": "저장되었지만 샤드 {shards}에는 아직 적용되지 않았습니다. 샤드가 준비되면 적용됩니다.",
     "modeLoadFailed": "점검 모드 상태를 불러오지 못했습니다."
   },
   "nodes": {
@@ -161,6 +163,7 @@
     "playing": "재생 중",
     "idle": "대기 중",
     "emptyServers": "현재 필터에 일치하는 서버가 없습니다.",
+    "offlineShards": "샤드 {shards}이(가) 실행 중이 아니어서 해당 서버는 목록에 표시되지 않습니다.",
     "memberCount": "멤버 {count}명",
     "shardId": "샤드 {id}",
     "paused": "일시 중지됨",
@@ -171,6 +174,7 @@
       "notFoundDesc": "서버 ID \"{id}\"를 찾을 수 없거나 봇이 이미 해당 서버를 나갔습니다.",
       "loadFailedTitle": "로드 실패",
       "loadFailedDesc": "현재 서버 상세 정보를 불러올 수 없습니다.",
+      "shardOfflineDesc": "이 서버를 담당하는 샤드가 실행 중이 아니어서 지금은 상세 정보를 불러올 수 없습니다.",
       "guildId": "서버 ID {id}",
       "owner": "소유자",
       "preferredLocale": "기본 언어",
@@ -208,6 +212,108 @@
       "unavailable": "사용 불가",
       "capabilitiesDesc": "사용자가 음성 채널에 연결되어 있는 동안에는 캐시된 음성 상태로부터 참가자 목록을 확인할 수 있습니다.",
       "notConfigured": "설정 안 됨"
+    },
+    "shardFilter": "샤드",
+    "allShards": "모든 샤드"
+  },
+  "shards": {
+    "title": "샤드",
+    "desc": "샤드 프로세스의 상태를 확인하고, 봇 전체를 재시작하지 않고 샤드 하나만 재시작하거나 중지합니다.",
+    "restart": "재시작",
+    "start": "시작",
+    "stop": "중지",
+    "restartAll": "전체 순차 재시작",
+    "details": "상세",
+    "summary": {
+      "ready": "준비된 샤드",
+      "servers": "서버",
+      "players": "플레이어 (재생 중 / 전체)",
+      "highestPing": "최대 핑"
+    },
+    "gateway": {
+      "recommended": "Discord 권장 샤드 수",
+      "sessionsLeft": "남은 세션 시작 횟수",
+      "resetsAt": "초기화 시각",
+      "moreRecommended": "Discord는 샤드 {recommended}개를 권장하지만 현재 {running}개가 실행 중입니다. 샤드를 늘리려면 봇 전체를 재시작해야 합니다.",
+      "unavailable": "지금은 게이트웨이 정보를 가져올 수 없습니다."
+    },
+    "table": {
+      "shard": "샤드",
+      "servers": "서버",
+      "players": "플레이어",
+      "ping": "핑",
+      "memory": "메모리",
+      "cpu": "CPU",
+      "loop": "이벤트 루프 p99",
+      "restarts": "재시작 횟수",
+      "actions": "작업"
+    },
+    "status": {
+      "starting": "시작 중",
+      "ready": "준비됨",
+      "reconnecting": "재연결 중",
+      "stopping": "중지 중",
+      "stopped": "중지됨",
+      "crashed": "충돌",
+      "unresponsive": "응답 없음"
+    },
+    "operation": {
+      "restart": "샤드 {shard} 재시작 중 ...",
+      "stop": "샤드 {shard} 중지 중 ...",
+      "rollingRestart": "샤드를 순서대로 재시작 중입니다 ({done} / {total} 완료), 현재 샤드 {shard} ...",
+      "failed": "마지막 작업이 실패했습니다: {error}"
+    },
+    "confirm": {
+      "restartTitle": "샤드 {id} 재시작",
+      "restartMessage": "샤드 {id}를 재시작할까요? 먼저 종료한 뒤 다시 시작합니다.",
+      "startTitle": "샤드 {id} 시작",
+      "startMessage": "샤드 {id}를 시작할까요?",
+      "stopTitle": "샤드 {id} 중지",
+      "stopMessage": "샤드 {id}를 중지할까요? 다시 시작할 때까지 중지된 상태로 남으며, 그동안 이 샤드의 서버는 응답하지 않습니다.",
+      "restartAllTitle": "전체 샤드 재시작",
+      "restartAllMessage": "샤드 {count}개를 순서대로 재시작할까요? 하나라도 돌아오지 않으면 나머지는 그대로 둡니다.",
+      "players": "플레이어 {count}개가 종료됩니다.",
+      "persistOn": "대기열은 저장되며 샤드가 다시 시작되면 복원됩니다.",
+      "persistOff": "대기열 저장이 꺼져 있어 재생 내용이 사라집니다."
+    },
+    "errors": {
+      "SHARD_OPERATION_IN_PROGRESS": "다른 샤드 작업이 아직 진행 중입니다.",
+      "SHARD_NOT_RUNNING": "샤드가 실행 중이 아닙니다.",
+      "SHARD_NOT_FOUND": "샤드가 존재하지 않습니다.",
+      "SESSION_LIMIT_LOW": "오늘 Discord에서 허용하는 세션 시작 횟수가 부족해 재시작할 수 없습니다. 제한이 초기화된 뒤 다시 시도하세요.",
+      "BOT_SHUTTING_DOWN": "봇이 종료 중입니다.",
+      "failed": "작업을 시작할 수 없습니다."
+    },
+    "event": {
+      "spawn": "프로세스 시작됨",
+      "ready": "준비됨",
+      "reconnecting": "연결이 끊겨 재연결 중",
+      "resume": "연결 재개됨",
+      "exit": "프로세스 종료됨",
+      "restart": "재시작 요청됨",
+      "stop": "중지 요청됨",
+      "operation-failed": "작업 실패",
+      "unresponsive": "응답 중단",
+      "recovered": "다시 응답함",
+      "crashed": "반복된 충돌로 포기함"
+    },
+    "detail": {
+      "back": "샤드 목록으로",
+      "title": "샤드 {id}",
+      "notFound": "샤드 {id}가 존재하지 않습니다.",
+      "viewServers": "이 샤드의 서버 보기",
+      "playersHint": "재생 중 / 전체",
+      "loopMax": "최대 지연",
+      "process": "프로세스",
+      "startedAt": "시작 시각",
+      "lastReport": "마지막 보고",
+      "lastExit": "마지막 종료",
+      "exitCode": "코드 {code}, 시그널 {signal}",
+      "exitExpected": "중지 요청에 따름",
+      "exitUnexpected": "예기치 않음",
+      "ago": "{time} 전",
+      "events": "이벤트",
+      "noEvents": "아직 이벤트가 없습니다."
     }
   }
 }

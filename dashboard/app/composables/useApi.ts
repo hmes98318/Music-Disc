@@ -121,6 +121,18 @@ export const useApi = () => {
 
     const deleteServer = (guildId: string) => request<void>('DELETE', `/servers/${guildId}`);
 
+    const getShards = () => request<ShardListResponse>('GET', '/shards');
+
+    const getShard = (shardId: number) => request<ShardDetail>('GET', `/shards/${shardId}`);
+
+    const restartShard = (shardId: number) =>
+        request<ShardOperationResult>('POST', `/shards/${shardId}/restarts`);
+
+    const restartAllShards = () => request<ShardOperationResult>('POST', '/shards/restarts');
+
+    const stopShard = (shardId: number) =>
+        request<ShardOperationResult>('DELETE', `/shards/${shardId}/process`);
+
     const getBotLogs = (query: LogQuery = {}) =>
         request<LogsPage>('GET', '/logs/bot', {
             query: query as Record<string, string | number | boolean | null | undefined>,
@@ -141,7 +153,7 @@ export const useApi = () => {
     const getMaintenanceMode = () => request<MaintenanceMode>('GET', '/maintenance');
 
     const setMaintenanceMode = (enabled: boolean) =>
-        request<MaintenanceMode>('PUT', '/maintenance', { body: { enabled } });
+        request<MaintenanceModeResult>('PUT', '/maintenance', { body: { enabled } });
 
     const createMaintenanceNotice = () => request<MaintenanceNoticeResult>('POST', '/maintenance/notices');
 
@@ -168,8 +180,13 @@ export const useApi = () => {
         getServer,
         getServers,
         getSession,
+        getShard,
+        getShards,
         getThumbnailUrl,
+        restartAllShards,
+        restartShard,
         stopLocalNodeProcess,
+        stopShard,
     };
 };
 
@@ -201,7 +218,8 @@ export interface BotSummary {
     };
     guilds: {
         total: number;
-        perShard: number[];
+        /** Per shard id; `null` for a shard that has not reported yet */
+        perShard: Array<number | null>;
     };
     i18n: {
         defaultLocale: string;
@@ -213,8 +231,10 @@ export interface BotRuntime {
     memory: { percent: number; detail: string };
     heap: { percent: number; detail: string };
     uptime: string;
+    /** Per shard id; -1 for a shard that is not running */
     ping: { gateway: number[] };
-    players: { total: number; perShard: number[] };
+    /** Per shard id; `null` for a shard that is not running */
+    players: { total: number; perShard: Array<number | null> };
 }
 
 export interface IntentStatus {
@@ -246,6 +266,7 @@ export interface ServerListQuery {
     pageSize?: number;
     playing?: boolean;
     guildId?: string;
+    shardId?: number;
 }
 
 export interface ServerListItem {
@@ -265,6 +286,8 @@ export interface ServerListResponse {
         totalItems: number;
         totalPages: number;
     };
+    /** Shards that are not running; their servers are not in the list */
+    offlineShardIds: number[];
 }
 
 export interface ServerDetail {
@@ -386,10 +409,109 @@ export interface MaintenanceMode {
     enabled: boolean;
 }
 
+export interface MaintenanceModeResult extends MaintenanceMode {
+    /** Shards that did not apply it now; the ones not running apply it when they start */
+    pendingShardIds: number[];
+}
+
 export interface MaintenanceNoticeResult {
     sentGuildCount: number;
+    /** Shards that were not asked, because they are not running */
+    offlineShardIds: number[];
 }
 
 export interface ThumbnailResponse {
     url: string;
+}
+
+export type ShardStatus = 'starting' | 'ready' | 'reconnecting' | 'stopping' | 'stopped' | 'crashed';
+
+export type ShardEventType =
+    | 'spawn'
+    | 'ready'
+    | 'reconnecting'
+    | 'resume'
+    | 'exit'
+    | 'restart'
+    | 'stop'
+    | 'operation-failed'
+    | 'unresponsive'
+    | 'recovered'
+    | 'crashed';
+
+export interface ShardStats {
+    /** Gateway ping in ms, -1 until the first heartbeat is answered */
+    ping: number;
+    guilds: number;
+    players: { total: number; playing: number };
+    /** Bytes */
+    memory: { rss: number; heapUsed: number };
+    /** Of one core, so it can pass 100 */
+    cpuPercent: number;
+    eventLoop: { p99Ms: number; maxMs: number };
+    uptimeMs: number;
+}
+
+export interface ShardExit {
+    code: number | null;
+    signal: string | null;
+    at: string;
+    /** The controller asked the shard to stop */
+    expected: boolean;
+}
+
+export interface ShardInfo {
+    id: number;
+    status: ShardStatus;
+    /** The process runs but has not reported for a while */
+    unresponsive: boolean;
+    pid: number | null;
+    startedAt: string | null;
+    restarts: number;
+    lastHeartbeatAt: string | null;
+    /** The latest report; the last one while the shard is not running */
+    stats: ShardStats | null;
+    lastExit: ShardExit | null;
+}
+
+export interface ShardEvent {
+    at: string;
+    type: ShardEventType;
+    detail?: string;
+}
+
+export interface ShardDetail extends ShardInfo {
+    events: ShardEvent[];
+}
+
+export interface ShardOperation {
+    type: 'restart' | 'rolling-restart' | 'stop';
+    shardIds: number[];
+    current: number | null;
+    completed: number;
+    state: 'running' | 'done' | 'failed';
+    error?: string;
+}
+
+export interface GatewayInfo {
+    recommendedShards: number;
+    currentShards: number;
+    sessionStart: {
+        total: number;
+        remaining: number;
+        resetAt: string;
+        maxConcurrency: number;
+    };
+}
+
+export interface ShardListResponse {
+    items: ShardInfo[];
+    /** `null` when Discord could not be reached */
+    gateway: GatewayInfo | null;
+    queuePersistence: { enabled: boolean };
+    operation: ShardOperation | null;
+}
+
+export interface ShardOperationResult {
+    operation: ShardOperation;
 }
