@@ -16,9 +16,9 @@ import { ServerRouter } from './routes/ServerRouter.js';
 
 import type { Server } from 'http';
 import type { Application } from 'express';
-import type { ShardingManager } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
+import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
 import type { SessionManager } from '../session-manager/SessionManager.js';
 import type { RouterDependencies } from './routes/BaseRouter.js';
 
@@ -54,7 +54,7 @@ export class ApiServer {
 
     constructor(
         bot: Bot,
-        shardManager: ShardingManager,
+        shardSupervisor: ShardSupervisor,
         localNodeController: LocalNodeController,
         sessionManager: SessionManager,
     ) {
@@ -62,7 +62,7 @@ export class ApiServer {
         this.#bot = bot;
         this.#port = bot.config.webDashboard.port || 33333;
         this.#authMiddleware = new AuthMiddleware(sessionManager);
-        this.#deps = { bot, shardManager, localNodeController, sessionManager };
+        this.#deps = { bot, shardSupervisor, localNodeController, sessionManager };
 
         this.#setupMiddleware();
         this.#registerRoutes();

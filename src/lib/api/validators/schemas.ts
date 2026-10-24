@@ -46,6 +46,7 @@ export const serverListQuerySchema = z.object({
     pageSize: z.coerce.number().int().min(1).max(100).default(24),
     playing: booleanQuerySchema.optional(),
     guildId: snowflakeSchema.optional(),
+    shardId: z.coerce.number().int().min(0).optional(),
 });
 
 export type ServerListQuery = z.infer<typeof serverListQuerySchema>;

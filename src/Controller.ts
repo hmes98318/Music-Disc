@@ -25,10 +25,6 @@ export class Controller {
             config: cst.config,
             logger: new Logger(cst.logger.format, cst.logger.logDir),
             sysInfo: {} as SystemInfo,
-            stats: {
-                guildsCount: [-1],
-                lastRefresh: null,
-            },
             i18n: null,
             lang: null
         } as unknown as Bot;
@@ -87,7 +83,7 @@ export class Controller {
         if (this.#shutdown.isActive) return;
 
         if (this.#bot.config.webDashboard.enabled) {
-            this.#shutdown.setApiServer(await loadSite(this.#bot, this.#shardManager.manager, this.#localNodeController));
+            this.#shutdown.setApiServer(await loadSite(this.#bot, this.#shardSupervisor, this.#localNodeController));
         }
 
         this.#bot.logger.shard( cst.color.green + '*** ShardingController initialization completed ***' + cst.color.white);

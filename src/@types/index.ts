@@ -116,10 +116,6 @@ export type Bot = {
     config: Config;
     logger: Logger;
     sysInfo: SystemInfo;
-    stats: {
-        guildsCount: number[];
-        lastRefresh: number | null;     // Date.now()
-    },
     i18n: i18n;
     lang: Language;
     databaseManager?: DatabaseManager;

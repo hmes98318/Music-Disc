@@ -302,8 +302,8 @@ export class AuthRouter extends BaseRouter {
         }
 
         try {
-            const clientIds = await this.shardManager.fetchClientValues('user.id');
-            const clientId = (clientIds as string[])[0];
+            // The shards report the bot user, so no shard has to answer here
+            const clientId = this.shardSupervisor.botUserId;
             if (!clientId) {
                 this.#redirectToLogin(res, 'bot_not_ready');
                 return;

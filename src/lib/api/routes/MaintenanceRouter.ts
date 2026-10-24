@@ -35,10 +35,11 @@ export class MaintenanceRouter extends BaseRouter {
 
     /**
      * PUT /api/maintenance
-     * Stores the flag, then makes every shard apply it: set the status and, when turning it on,
+     * Stores the flag, then makes every running shard apply it: set the status and, when turning it on,
      * notify the channels with a player and end the playback.
+     * A shard that is not running applies the stored flag when it starts.
      * Body: { enabled: boolean }
-     * Response: { enabled: boolean }
+     * Response: { enabled: boolean, pendingShardIds: number[] } — the shards that did not apply it now
      */
     async #setMode(req: Request, res: Response): Promise<Response> {
         const body = validateBody(maintenanceModeSchema, req, res);
@@ -56,68 +57,61 @@ export class MaintenanceRouter extends BaseRouter {
 
         this.bot.logger.api( `Maintenance mode ${body.enabled ? 'enabled' : 'disabled'}`);
 
-        try {
-            await this.shardManager.broadcastEval((client) => client.maintenanceManager?.apply(client));
-        }
-        catch (error) {
-            // The flag is stored, so a shard that is not ready applies it when it starts
-            this.bot.logger.api( `Failed to apply the maintenance mode on every shard: ${error}`);
-            return problem(res, {
-                status: 502,
-                title: 'Maintenance mode not applied everywhere',
-                detail: 'The setting was saved, but not every shard could apply it yet. Shards that are not ready apply it when they start.',
-                code: 'MAINTENANCE_MODE_NOT_APPLIED',
-            });
+        const outcome = await this.shardSupervisor.evalAll((client) => client.maintenanceManager?.apply(client));
+        const pendingShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
+
+        if (pendingShardIds.length > 0) {
+            this.bot.logger.api( `Maintenance mode not applied on shards ${pendingShardIds.join(', ')} yet`);
         }
 
-        return ok(res, { enabled: maintenanceManager.isEnabled() });
+        return ok(res, { enabled: maintenanceManager.isEnabled(), pendingShardIds });
     }
 
     /**
      * POST /api/maintenance/notices
-     * Broadcasts a maintenance embed to every channel with an active player.
-     * Response: { sentGuildCount: number }
+     * Sends a maintenance embed to every channel with an active player on the running shards.
+     * Response: { sentGuildCount: number, offlineShardIds: number[] } — the shards that were not asked
      */
     async #sendNotice(_req: Request, res: Response): Promise<Response> {
         const maintainEmbed = embeds.maintainNotice(this.bot);
 
-        try {
-            const sentCounts = await this.shardManager.broadcastEval(
-                async (client, context) => {
-                    const deliveries = await Promise.all(
-                        Array.from(client.lavashark.players.values()).map(async (player) => {
-                            const channel = player.metadata?.channel;
-                            if (!channel || !('send' in channel)) {
-                                return 0;
-                            }
+        const outcome = await this.shardSupervisor.evalAll(
+            async (client, context) => {
+                const deliveries = await Promise.all(
+                    Array.from(client.lavashark.players.values()).map(async (player) => {
+                        const channel = player.metadata?.channel;
+                        if (!channel || !('send' in channel)) {
+                            return 0;
+                        }
 
-                            try {
-                                await (channel as { send: (payload: unknown) => Promise<unknown> })
-                                    .send({ embeds: [context.maintainEmbed] });
-                                return 1;
-                            }
-                            catch {
-                                return 0;
-                            }
-                        })
-                    );
+                        try {
+                            await (channel as { send: (payload: unknown) => Promise<unknown> })
+                                .send({ embeds: [context.maintainEmbed] });
+                            return 1;
+                        }
+                        catch {
+                            return 0;
+                        }
+                    })
+                );
 
-                    return deliveries.reduce<number>((total, count) => total + count, 0);
-                },
-                { context: { maintainEmbed } }
-            );
+                return deliveries.reduce<number>((total, count) => total + count, 0);
+            },
+            { maintainEmbed }
+        );
 
-            const sentGuildCount = sentCounts.reduce<number>((total, count) => total + count, 0);
-            return ok(res, { sentGuildCount });
-        }
-        catch (error) {
-            this.bot.logger.api( `Failed to broadcast maintenance notice: ${error}`);
+        if (outcome.results.length === 0) {
             return problem(res, {
                 status: 503,
                 title: 'Maintenance notice failed',
-                detail: 'The maintenance broadcast could not be completed.',
+                detail: 'No shard was able to send the maintenance notice.',
                 code: 'MAINTENANCE_NOTICE_FAILED',
             });
         }
+
+        const sentGuildCount = outcome.results.reduce((total, result) => total + result.value, 0);
+        const offlineShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
+
+        return ok(res, { sentGuildCount, offlineShardIds });
     }
 }

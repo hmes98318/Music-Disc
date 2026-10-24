@@ -2,9 +2,9 @@ import { parseCookie } from 'cookie';
 import { Router } from 'express';
 
 import type { Request } from 'express';
-import type { ShardingManager } from 'discord.js';
 import type { Bot } from '../../../@types/index.js';
 import type { LocalNodeController } from '../../localnode/LocalNodeController.js';
+import type { ShardSupervisor } from '../../shard/ShardSupervisor.js';
 import type { SessionManager } from '../../session-manager/SessionManager.js';
 
 
@@ -13,7 +13,7 @@ import type { SessionManager } from '../../session-manager/SessionManager.js';
  */
 export interface RouterDependencies {
     bot: Bot;
-    shardManager: ShardingManager;
+    shardSupervisor: ShardSupervisor;
     localNodeController: LocalNodeController;
     sessionManager: SessionManager;
 }
@@ -26,14 +26,14 @@ export interface RouterDependencies {
 export abstract class BaseRouter {
     protected readonly router: Router;
     protected readonly bot: Bot;
-    protected readonly shardManager: ShardingManager;
+    protected readonly shardSupervisor: ShardSupervisor;
     protected readonly localNodeController: LocalNodeController;
     protected readonly sessionManager: SessionManager;
 
     constructor(deps: RouterDependencies) {
         this.router = Router();
         this.bot = deps.bot;
-        this.shardManager = deps.shardManager;
+        this.shardSupervisor = deps.shardSupervisor;
         this.localNodeController = deps.localNodeController;
         this.sessionManager = deps.sessionManager;
 
