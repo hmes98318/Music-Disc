@@ -13,6 +13,7 @@ import { MaintenanceRouter } from './routes/MaintenanceRouter.js';
 import { MediaRouter } from './routes/MediaRouter.js';
 import { NodeRouter } from './routes/NodeRouter.js';
 import { ServerRouter } from './routes/ServerRouter.js';
+import { ShardRouter } from './routes/ShardRouter.js';
 
 import type { Server } from 'http';
 import type { Application } from 'express';
@@ -142,6 +143,7 @@ export class ApiServer {
         this.#app.use('/api/bot', auth, new BotInfoRouter(this.#deps).getRouter());
         this.#app.use('/api/nodes', auth, new NodeRouter(this.#deps).getRouter());
         this.#app.use('/api/servers', auth, new ServerRouter(this.#deps).getRouter());
+        this.#app.use('/api/shards', auth, new ShardRouter(this.#deps).getRouter());
         this.#app.use('/api/localnode', auth, new LocalNodeRouter(this.#deps).getRouter());
         this.#app.use('/api/logs', auth, new LoggerRouter(this.#deps).getRouter());
         this.#app.use('/api/maintenance', auth, new MaintenanceRouter(this.#deps).getRouter());

@@ -53,6 +53,18 @@ export type ServerListQuery = z.infer<typeof serverListQuerySchema>;
 
 
 // -------------------------------------------------------------------------
+// Shard schemas
+// -------------------------------------------------------------------------
+
+/** Params schema for the routes of one shard */
+export const shardIdParamsSchema = z.object({
+    shardId: z.coerce.number().int().min(0),
+});
+
+export type ShardIdParams = z.infer<typeof shardIdParamsSchema>;
+
+
+// -------------------------------------------------------------------------
 // Local node schemas
 // -------------------------------------------------------------------------
 
