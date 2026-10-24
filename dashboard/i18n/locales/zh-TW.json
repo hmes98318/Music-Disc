@@ -21,7 +21,10 @@
     "notRequired": "非必要",
     "send": "發送",
     "cancel": "取消",
-    "apply": "套用"
+    "close": "關閉",
+    "apply": "套用",
+    "previousPage": "上一頁",
+    "nextPage": "下一頁"
   },
   "index": {
     "refreshIn": "{countdown} 秒後更新",

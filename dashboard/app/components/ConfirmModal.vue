@@ -36,7 +36,7 @@
                             <h2 :id="titleId" class="font-display text-lg font-bold text-snow">{{ dialogTitle }}</h2>
                             <button
                                 class="flex items-center justify-center rounded p-1 text-muted transition hover:text-snow"
-                                aria-label="Close"
+                                v-tooltip="$t('common.close')"
                                 @click="handleCancel"
                             >
                                 <Icon name="lucide:x" class="size-5" />

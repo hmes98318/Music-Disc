@@ -18,17 +18,14 @@
             </p>
 
             <button
-                class="flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-50"
+                class="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-50"
                 :class="modeEnabled ? 'bg-online/80 hover:bg-online' : 'bg-warning/80 hover:bg-warning'"
                 :disabled="modeLoading || modeEnabled === null"
                 @click="toggleMode"
             >
-                <span
-                    v-if="modeLoading"
-                    class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                />
-                <Icon v-else :name="modeEnabled ? 'lucide:play' : 'lucide:wrench'" class="size-4" />
-                {{ modeEnabled ? $t('maintenance.disableMode') : $t('maintenance.enableMode') }}
+                <ButtonLabel :loading="modeLoading">
+                    {{ modeEnabled ? $t('maintenance.disableMode') : $t('maintenance.enableMode') }}
+                </ButtonLabel>
             </button>
 
             <p
@@ -48,16 +45,13 @@
             </p>
 
             <button
-                class="flex items-center gap-2 rounded-xl bg-blurple px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
+                class="rounded-xl bg-blurple px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
                 :disabled="loading"
                 @click="sendNotice"
             >
-                <span
-                    v-if="loading"
-                    class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                />
-                <Icon v-else name="lucide:megaphone" class="size-4" />
-                {{ $t('maintenance.sendNotice') }}
+                <ButtonLabel :loading="loading">
+                    {{ $t('maintenance.sendNotice') }}
+                </ButtonLabel>
             </button>
 
             <p

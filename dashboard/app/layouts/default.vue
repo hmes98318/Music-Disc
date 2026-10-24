@@ -101,7 +101,6 @@
                     :disabled="loggingOut"
                     @click="handleLogout"
                 >
-                    <Icon name="lucide:log-out" class="size-4" />
                     {{ $t('common.logout') }}
                 </button>
             </div>

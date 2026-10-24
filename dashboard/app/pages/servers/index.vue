@@ -35,7 +35,6 @@
                         "
                         @click="togglePlayingFilter"
                     >
-                        <Icon name="lucide:music" class="mr-1.5 inline size-3.5" />
                         {{ serversStore.playingFilter ? $t('servers.playingOnly') : $t('servers.allStates') }}
                     </button>
                     <button

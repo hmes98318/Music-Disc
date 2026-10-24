@@ -82,7 +82,7 @@
                         <!-- Control buttons -->
                         <div class="flex shrink-0 items-center gap-2">
                             <button
-                                class="flex items-center gap-2 rounded-xl bg-blurple px-4 py-2 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
+                                class="rounded-xl bg-blurple px-4 py-2 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
                                 :disabled="
                                     localNodeStore.controlLoading ||
                                     !localNodeStore.summary?.enabled ||
@@ -90,15 +90,12 @@
                                 "
                                 @click="handleRestart"
                             >
-                                <span
-                                    v-if="localNodeStore.controlLoading && currentAction === 'restart'"
-                                    class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                                />
-                                <Icon v-else name="lucide:refresh-cw" class="size-4" />
-                                {{ $t('localnode.restarting') }}
+                                <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'restart'">
+                                    {{ $t('localnode.restarting') }}
+                                </ButtonLabel>
                             </button>
                             <button
-                                class="flex items-center gap-2 rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85 disabled:opacity-50"
+                                class="rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85 disabled:opacity-50"
                                 :disabled="
                                     localNodeStore.controlLoading ||
                                     !localNodeStore.summary?.enabled ||
@@ -106,12 +103,9 @@
                                 "
                                 @click="handleStop"
                             >
-                                <span
-                                    v-if="localNodeStore.controlLoading && currentAction === 'stop'"
-                                    class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                                />
-                                <Icon v-else name="lucide:square" class="size-4" />
-                                {{ $t('localnode.stop') }}
+                                <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'stop'">
+                                    {{ $t('localnode.stop') }}
+                                </ButtonLabel>
                             </button>
                         </div>
                     </div>

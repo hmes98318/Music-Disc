@@ -21,7 +21,10 @@
     "notRequired": "Gerekli Değil",
     "send": "Gönder",
     "cancel": "İptal Et",
-    "apply": "Uygula"
+    "close": "Kapat",
+    "apply": "Uygula",
+    "previousPage": "Önceki sayfa",
+    "nextPage": "Sonraki sayfa"
   },
   "index": {
     "refreshIn": "{countdown} saniye içinde yenile",

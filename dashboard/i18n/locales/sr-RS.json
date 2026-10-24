@@ -21,7 +21,10 @@
     "notRequired": "Није потребно",
     "send": "Пошаљи",
     "cancel": "Откажи",
-    "apply": "Примени"
+    "close": "Затвори",
+    "apply": "Примени",
+    "previousPage": "Претходна страница",
+    "nextPage": "Следећа страница"
   },
   "index": {
     "refreshIn": "Освежавање за {countdown}с",

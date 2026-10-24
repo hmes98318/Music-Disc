@@ -21,7 +21,10 @@
     "notRequired": "필요 없음",
     "send": "전송",
     "cancel": "취소",
-    "apply": "적용"
+    "close": "닫기",
+    "apply": "적용",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지"
   },
   "index": {
     "refreshIn": "{countdown}초 후 갱신",

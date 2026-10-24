@@ -21,7 +21,10 @@
     "notRequired": "Not Required",
     "send": "Send",
     "cancel": "Cancel",
-    "apply": "Apply"
+    "close": "Close",
+    "apply": "Apply",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "index": {
     "refreshIn": "Refresh in {countdown}s",
