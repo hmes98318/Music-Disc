@@ -2,6 +2,7 @@ import { loadControllerI18Next, loadDatabase, loadLocalNode, loadSite, setEnviro
 import { Logger } from './lib/Logger.js';
 import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { LocalNodeController } from './lib/localnode/LocalNodeController.js';
+import { ShardSupervisor } from './lib/shard/ShardSupervisor.js';
 import { ControllerShutdown } from './lib/shutdown/ControllerShutdown.js';
 import { ShardingController } from './ShardingController.js';
 import { getSysInfo } from './utils/functions/getSysInfo.js';
@@ -13,6 +14,7 @@ import type { Bot, SystemInfo } from './@types/index.js';
 export class Controller {
     #bot: Bot;
     #shardManager: ShardingController;
+    #shardSupervisor: ShardSupervisor;
     #localNodeController: LocalNodeController;
     #shutdown: ControllerShutdown;
 
@@ -38,6 +40,8 @@ export class Controller {
         this.#bot.maintenanceManager = new MaintenanceManager(this.#bot);
 
         this.#shardManager = new ShardingController();
+        this.#shardSupervisor = new ShardSupervisor(this.#bot, this.#shardManager.manager);
+        this.#shardSupervisor.attach();
         // Register IPC listener so all shard log messages are routed through this Logger instance.
         this.#bot.logger.attachShardManager(this.#shardManager.manager);
 
@@ -47,7 +51,7 @@ export class Controller {
             this.#bot.config.localNode.autoRestart
         );
 
-        this.#shutdown = new ControllerShutdown(this.#bot, this.#shardManager.manager, this.#localNodeController);
+        this.#shutdown = new ControllerShutdown(this.#bot, this.#shardManager.manager, this.#shardSupervisor, this.#localNodeController);
         this.#shutdown.listen();
     }
 

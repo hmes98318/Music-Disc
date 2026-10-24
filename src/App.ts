@@ -19,6 +19,7 @@ import { DashboardManager } from './lib/DashboardManager.js';
 import { QueuePersistence } from './lib/QueuePersistence.js';
 import { PlaylistManager } from './lib/PlaylistManager.js';
 import { RadioStationManager } from './lib/RadioStationManager.js';
+import { ShardReporter } from './lib/shard/ShardReporter.js';
 import { ShardShutdown } from './lib/shutdown/ShardShutdown.js';
 import { cst } from './utils/constants.js';
 
@@ -45,15 +46,13 @@ class App {
             blacklist: cst.config.blacklist,
             config: cst.config,
             logger: new Logger(cst.logger.format, cst.logger.logDir),
-            sysInfo: {} as SystemInfo,
-            stats: {
-                guildsCount: [-1],
-                lastRefresh: null,
-            }
+            sysInfo: {} as SystemInfo
         } as any;
 
         this.#client.shutdown = new ShardShutdown(this.bot, this.#client);
         this.#client.shutdown.listen();
+
+        this.#client.shardReporter = new ShardReporter(this.#client);
 
         setEnvironment(this.bot.config);
         this.bot.logger.log( this.bot.shardId, 'Set environment variables.');

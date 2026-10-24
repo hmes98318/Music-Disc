@@ -1,13 +1,13 @@
-import { once } from 'events';
 import { setTimeout as delay } from 'timers/promises';
 
 import { withTimeout } from '../../utils/functions/withTimeout.js';
 
 import type { ChildProcess } from 'child_process';
-import type { Shard, ShardingManager } from 'discord.js';
+import type { ShardingManager } from 'discord.js';
 import type { ApiServer } from '../api/ApiServer.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
-import type { Bot, ShutdownIPCMessage } from '../../@types/index.js';
+import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
+import type { Bot } from '../../@types/index.js';
 
 
 /**
@@ -19,20 +19,25 @@ import type { Bot, ShutdownIPCMessage } from '../../@types/index.js';
 export class ControllerShutdown {
     /** A repeated signal within this time is one request that arrived twice, as `npm` forwards signals */
     private static readonly REPEAT_WINDOW = 1_000;
-    private static readonly SHARD_TIMEOUT = 12_000;
-    private static readonly RESEND_INTERVAL = 1_000;
     private static readonly TIMEOUT = 22_000;
 
     readonly #bot: Bot;
     readonly #shardManager: ShardingManager;
+    readonly #shardSupervisor: ShardSupervisor;
     readonly #localNodeController: LocalNodeController;
 
     #apiServer: ApiServer | null;
     #startedAt: number | null;
 
-    public constructor(bot: Bot, shardManager: ShardingManager, localNodeController: LocalNodeController) {
+    public constructor(
+        bot: Bot,
+        shardManager: ShardingManager,
+        shardSupervisor: ShardSupervisor,
+        localNodeController: LocalNodeController
+    ) {
         this.#bot = bot;
         this.#shardManager = shardManager;
+        this.#shardSupervisor = shardSupervisor;
         this.#localNodeController = localNodeController;
         this.#apiServer = null;
         this.#startedAt = null;
@@ -91,12 +96,10 @@ export class ControllerShutdown {
 
         setTimeout(() => void this.#forceExit('timed out'), ControllerShutdown.TIMEOUT);
 
-        this.#shardManager.respawn = false;
         this.#localNodeController.disableStart();
         this.#apiServer?.close();
 
-        const results = await Promise.all([...this.#shardManager.shards.values()].map((shard) => this.#stopShard(shard)));
-        let clean = results.every(Boolean);
+        let clean = await this.#shardSupervisor.stopAll();
 
         try {
             if (this.#localNodeController.isProcessActive()) {
@@ -120,49 +123,6 @@ export class ControllerShutdown {
         else if (Date.now() - this.#startedAt >= ControllerShutdown.REPEAT_WINDOW) {
             void this.#forceExit(`${signal} received again`);
         }
-    }
-
-    /**
-     * Ask a shard to shut down and wait for its process to end
-     *
-     * @returns `false` when it had to be killed or did not close cleanly
-     */
-    async #stopShard(shard: Shard): Promise<boolean> {
-        const child = shard.process;
-        if (!child) {
-            return true;
-        }
-
-        const request = (): void => {
-            if (child.connected) {
-                const message: ShutdownIPCMessage = { type: 'SHUTDOWN' };
-                child.send(message, () => {});
-            }
-        };
-
-        // A shard that is still starting has no listener yet and misses the first request
-        const resend = setInterval(request, ControllerShutdown.RESEND_INTERVAL);
-        let killed = false;
-        const timeout = setTimeout(() => {
-            killed = true;
-            this.#bot.logger.shard(`[Shutdown] Shard ${shard.id} did not close in time, killing it`);
-            child.kill('SIGKILL');
-        }, ControllerShutdown.SHARD_TIMEOUT);
-
-        const exited = once(child, 'exit') as Promise<[number | null, NodeJS.Signals | null]>;
-        request();
-        const [code, signal] = await exited;
-
-        clearInterval(resend);
-        clearTimeout(timeout);
-
-        // Read the log messages the shard sent right before it exited
-        if (child.connected) {
-            await withTimeout(once(child, 'disconnect'), 500).catch(() => {});
-        }
-
-        // A shard only dies of a stop signal before it listens for them, when it has nothing to save yet
-        return !killed && (code === 0 || signal === 'SIGINT' || signal === 'SIGTERM' || signal === 'SIGHUP');
     }
 
     async #forceExit(reason: string): Promise<void> {

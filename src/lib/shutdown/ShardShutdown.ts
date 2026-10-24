@@ -110,6 +110,8 @@ export class ShardShutdown {
     }
 
     #stopIntake(): void {
+        this.#client.shardReporter?.stop();
+
         this.#client.removeAllListeners(Events.ClientReady);
         this.#client.removeAllListeners(Events.InteractionCreate);
         this.#client.removeAllListeners(Events.MessageCreate);

@@ -45,6 +45,10 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
         bot.logger.discord( bot.shardId, `>>> Logged in as ${client.user?.username}`);
         bot.logger.log( bot.shardId, `${cst.color.green}*** Launched shard ${bot.shardId + 1} / ${client.shard?.count} ***${cst.color.white}`);
+
+        if (!client.shutdown?.isActive) {
+            client.shardReporter?.start();
+        }
     }
 
     /**
