@@ -27,6 +27,7 @@ import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
 export * from './ButtonIds.types.js';
 export * from './BaseCommand.types.js';
 export * from './Database.types.js';
+export * from './Logger.types.js';
 export * from './Shard.types.js';
 export * from './Shutdown.types.js';
 

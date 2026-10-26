@@ -15,7 +15,8 @@
         "install:dashboard": "npm --prefix ./dashboard ci",
         "dev": "npm run typecheck -- --incremental false && tsx ./src/index.ts",
         "lint": "eslint . --color",
-        "typecheck": "tsc --noEmit"
+        "test": "node --import tsx --test \"test/**/*.test.ts\"",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json"
     },
     "repository": {
         "type": "git",
