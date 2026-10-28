@@ -35,7 +35,7 @@ export class MusicSaveButtonHandler {
                 }).catch(() => { });
             })
             .catch((error) => {
-                bot.logger.error( bot.shardId, '[MusicSaveButtonHandler] Error sending DM: ' + error);
+                bot.logger.child('Command').error('Failed to send the direct message', error);
                 interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_SEND_PRIVATE_MESSAGE', { lng }))],
                     flags: MessageFlags.Ephemeral

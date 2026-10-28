@@ -1,7 +1,6 @@
 import { Events, GuildMember, Interaction, MessageFlags } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { embeds } from '../../embeds/index.js';
 import { CommandContext } from '../../commands/base/CommandContext.js';
 import { CommandValidator } from './base/CommandValidator.js';
@@ -78,7 +77,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 flags: MessageFlags.Ephemeral,
                 components: []
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
@@ -89,7 +88,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 flags: MessageFlags.Ephemeral,
                 components: []
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
@@ -102,7 +101,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_NOT_PLAYING', { lng }))],
                 allowedMentions: { repliedUser: false }
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
@@ -167,7 +166,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             }
         }
         catch (error) {
-            bot.logger.error( bot.shardId, '[interactionCreate] Dashboard error: ' + error);
+            bot.logger.child('Command').error('Dashboard button failed', error);
         }
     }
 
@@ -186,7 +185,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_SLASH_NOT_ENABLE', { lng }))],
                 allowedMentions: { repliedUser: false }
             }).catch((error) => {
-                bot.logger.error( bot.shardId, `[interactionCreate] Error reply: (${interaction.user.username} : /${interaction.commandName}) ${error}`);
+                bot.logger.child('Command').error('Failed to reply', error, { command: interaction.commandName, userId: interaction.user.id });
             });
             return;
         }
@@ -242,10 +241,13 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
 
         // Log command execution
         const guildMember = interaction.guild!.members.cache.get(interaction.user.id);
-        bot.logger.discord(
-            bot.shardId,
-            `[interactionCreate] (${cst.color.grey}${guildMember?.guild.name}${cst.color.white}) ${interaction.user.username} : /${interaction.commandName}`
-        );
+        bot.logger.child('Command').info('Slash command', {
+            command: interaction.commandName,
+            guild: guildMember?.guild.name,
+            guildId: interaction.guildId,
+            user: interaction.user.username,
+            userId: interaction.user.id
+        });
 
         // Ensure guild cache
         const cacheValidation = await CommandValidator.ensureGuildCache(
@@ -261,7 +263,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
         try {
             await interaction.deferReply();
         } catch (error) {
-            bot.logger.error( bot.shardId, '[interactionCreate] Error deferReply: ' + error);
+            bot.logger.child('Command').error('Failed to defer the reply', error);
             return;
         }
 
@@ -270,7 +272,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             const context = new CommandContext(bot, interaction);
             await cmd.execute(bot, client, context);
         } catch (error) {
-            bot.logger.error( bot.shardId, `[interactionCreate] Error executing command /${interaction.commandName}: ${error}`);
+            bot.logger.child('Command').error('Command failed', error, { command: interaction.commandName });
             if (interaction.deferred) {
                 await interaction.editReply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_COMMAND_EXECUTION', { lng }))],

@@ -91,7 +91,7 @@ export class LocalNodeRouter extends BaseRouter {
             return ok(res, this.#buildProcessState());
         }
         catch (error) {
-            this.bot.logger.api( `Failed to upsert local node process: ${error}`);
+            this.log.error('Failed to start the local node', error);
             return problem(res, {
                 status: 503,
                 title: 'Local node process unavailable',
@@ -147,7 +147,7 @@ export class LocalNodeRouter extends BaseRouter {
             return noContent(res);
         }
         catch (error) {
-            this.bot.logger.api( `Failed to stop local node process: ${error}`);
+            this.log.error('Failed to stop the local node', error);
             return problem(res, {
                 status: 503,
                 title: 'Failed to stop local node',

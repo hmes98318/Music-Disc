@@ -29,7 +29,7 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
             player.leaveTimeout = undefined;
         }
 
-        bot.logger.lavashark( bot.shardId, `[playerDestroy] Player destroyed in guild "${player.guildId}"`);
+        bot.logger.child('Lavalink').info('Player destroyed', { guildId: player.guildId });
 
         // Stop periodic queue persistence save
         if (bot.config.queuePersistence.enabled && client.queuePersistence) {

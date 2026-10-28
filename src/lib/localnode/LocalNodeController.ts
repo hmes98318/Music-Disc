@@ -1,13 +1,12 @@
+import { stripVTControlCharacters } from 'node:util';
 import child_process, { ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import readline from 'readline';
 import { fileURLToPath } from 'url';
 
-import { cst } from '../../utils/constants.js';
 import { formatBytes } from '../../utils/functions/unitConverter.js';
 
-import type { Logger } from '../Logger.js';
+import type { Logger } from '../logger/Logger.js';
 
 
 export class LocalNodeController {
@@ -46,7 +45,7 @@ export class LocalNodeController {
 
         this.downloadLink = downloadLink;
         this.autoRestart = autoRestart;
-        this.logger = logger;
+        this.logger = logger.child('LocalNode');
 
         this.lavalinkLogs = [];
         this.lavalinkPid = null;
@@ -56,7 +55,8 @@ export class LocalNodeController {
         this.#lavalinkProcessFileName = (path.extname(__filename) === '.ts') ? 'LavalinkProcess.ts' : 'LavalinkProcess.js';
         this.#isStarting = false;
         this.#isStartDisabled = false;
-        this.#logGeneration = 0;
+        // Starts at the time, so the dashboard also sees a new source after the bot restarted
+        this.#logGeneration = Date.now();
         this.#manualRestart = false;
         this.#startupPromise = null;
     }
@@ -66,8 +66,8 @@ export class LocalNodeController {
         return new Promise<boolean>((resolve, _reject) => {
             child_process.exec('java -version', (error, stdout, stderr) => {
                 if (output) {
-                    this.logger.localNode( stdout);
-                    this.logger.localNode( stderr);
+                    // Java prints its version to stderr
+                    this.logger.debug('java -version', { output: `${stdout}${stderr}`.trim() });
                 }
 
                 if (error) {
@@ -103,7 +103,7 @@ export class LocalNodeController {
 
                 child.once('exit', async (_code, _signal) => {
                     clearTimeout(timeout);
-                    this.logger.localNode( 'Local Lavalink node stopped.');
+                    this.logger.info('Stopped');
 
                     this.#lavalinkProcessController = null;
                     this.#isStarting = false;
@@ -127,7 +127,7 @@ export class LocalNodeController {
                 }
             }
             else {
-                this.logger.localNode( 'Local Lavalink node does not exist.');
+                this.logger.warn('There is no local node to stop');
                 return resolve(false);
             }
         });
@@ -261,10 +261,10 @@ export class LocalNodeController {
             this.#lavalinkProcessController.on('message', (message: string) => {
                 if (message.includes('LAVALINK_')) {
                     if (message === 'LAVALINK_STARTED') {
-                        this.logger.localNode( 'The local node is starting ...');
+                        this.logger.info('Starting');
                     }
                     else if (message === 'LAVALINK_READY') {
-                        this.logger.localNode( 'The local node started successfully.');
+                        this.logger.info('Started');
                         this.#manualRestart = false;
                         ready = true;
                         maybeResolve();
@@ -275,7 +275,7 @@ export class LocalNodeController {
                         const portMatch = message.match(portRegex);
                         this.port = Number(portMatch![1]);
 
-                        this.logger.localNode( `The local node listening on port ${this.port}`);
+                        this.logger.info('Listening', { port: this.port });
                     }
                     else if (/^LAVALINK_PID_(\d+)$/.test(message)) {
                         const pidRegex = /^LAVALINK_PID_(\d+)$/;
@@ -290,10 +290,23 @@ export class LocalNodeController {
                 }
 
                 this.#appendLog(message);
+
+                // The output of a node that is starting, to see why it does not come up
+                if (!ready) {
+                    for (const line of stripVTControlCharacters(message).split('\n')) {
+                        if (line.trim()) this.logger.debug('Output', { line: line.trimEnd() });
+                    }
+                }
             });
 
             this.#lavalinkProcessController.on('exit', async (code, signal) => {
-                this.logger.localNode( cst.color.yellow + `Local Lavalink node exited with code ${code ?? signal}` + cst.color.white);
+                // An exit that was asked for is expected
+                if (this.#manualRestart) {
+                    this.logger.debug('Exited', { code: code ?? signal });
+                }
+                else {
+                    this.logger.warn('Exited', { code: code ?? signal });
+                }
 
                 this.#lavalinkProcessController = null;
 
@@ -304,14 +317,18 @@ export class LocalNodeController {
                 this.port = null;
 
                 if (!ready) {
+                    const output = stripVTControlCharacters(this.lavalinkLogs.join('')).split('\n').filter(Boolean);
+                    for (const line of output.slice(-20)) {
+                        this.logger.warn('Output before the exit', { line: line.trimEnd() });
+                    }
                     settleReject(new Error(`Local Lavalink node exited before ready: ${code ?? signal}`));
                     return;
                 }
 
                 if (this.autoRestart && !this.#manualRestart && !this.#isStartDisabled) {
-                    this.logger.localNode( 'Try to restart automatically.');
+                    this.logger.info('Restarting automatically');
                     void this.initialize().catch((error) => {
-                        this.logger.localNode( `Automatic restart failed: ${error}`);
+                        this.logger.error('Automatic restart failed', error);
                     });
                 }
             });
@@ -339,7 +356,7 @@ export class LocalNodeController {
             const existingFileSize = fs.statSync(destination).size;
 
             if (existingFileSize === contentLength) {
-                this.logger.localNode( 'File already exists. Skipping download.');
+                this.logger.info('File already exists, not downloading');
                 return;
             }
             else {
@@ -351,15 +368,14 @@ export class LocalNodeController {
         const fileStream = fs.createWriteStream(destination, { flags: 'wx' });
         const reader = response.body!.getReader();
         let downloadedBytes = 0;
+        let reportedPercent = 0;
 
-        this.logger.localNode( `Download Lavalink from: ${this.downloadLink}`);
-        this.logger.localNode( 'Start downloading file ...');
+        this.logger.info('Downloading Lavalink', { url: this.downloadLink });
 
         while (true) {
             const { done, value } = await reader.read();
 
             if (done) {
-                process.stdout.write('\n');
                 break;
             }
 
@@ -368,12 +384,11 @@ export class LocalNodeController {
             }
             downloadedBytes += value.length;
 
-            // Calculate and log download progress
-            if (contentLength) {
-                const progress = (downloadedBytes / contentLength) * 100;
-                readline.clearLine(process.stdout, 0);
-                readline.cursorTo(process.stdout, 0);
-                process.stdout.write(`Download Progress: ${~~progress} % (${formatBytes(downloadedBytes)} / ${tragetSize})`);
+            // Report every tenth of the download
+            const percent = contentLength ? Math.floor((downloadedBytes / contentLength) * 10) * 10 : 0;
+            if (percent > reportedPercent) {
+                reportedPercent = percent;
+                this.logger.info('Downloading', { percent, downloaded: formatBytes(downloadedBytes), total: tragetSize });
             }
         }
 
@@ -383,7 +398,7 @@ export class LocalNodeController {
             fileStream.end();
         });
 
-        this.logger.localNode( 'File downloaded successfully.');
+        this.logger.info('Lavalink downloaded');
     }
 
     #appendLog(message: string): void {
@@ -402,12 +417,12 @@ export class LocalNodeController {
         return new Promise((resolve, _reject) => {
             child_process.exec(`netstat -ano | findstr :${port}`, (error, stdout, stderr) => {
                 if (error) {
-                    this.logger.localNode( `[error] winGetPid error executing command: ${error.message}`);
+                    this.logger.warn('winGetPid could not run the command', { reason: error.message });
                     return resolve([]);
                 }
 
                 if (stderr) {
-                    this.logger.localNode( `[error] winGetPid stderr: ${stderr}`);
+                    this.logger.warn('winGetPid wrote to stderr', { stderr });
                     return resolve([]);
                 }
 

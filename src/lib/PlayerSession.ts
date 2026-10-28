@@ -70,7 +70,7 @@ export class PlayerSession {
             await player.connect();
             player.metadata = metadata;
         } catch (error) {
-            bot.logger.error(bot.shardId, `Error joining channel: ${error}`);
+            bot.logger.child('Player').error('Failed to join the voice channel', error);
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
             await PlayerSession.destroy(bot, client, player);
             return null;

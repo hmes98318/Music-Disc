@@ -195,6 +195,12 @@ const config = {
     // SQLite database settings
     database: {
         path                : './data/database.db' // Path to SQLite database file
+    },
+
+    // Log settings
+    logger: {
+        level               : 'info',           // 'error' | 'warn' | 'info' | 'debug'
+        retentionDays       : 30                // Log files older than this are deleted
     }
 };
 

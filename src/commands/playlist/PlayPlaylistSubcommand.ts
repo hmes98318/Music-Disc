@@ -110,10 +110,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 context.command.language,
             )],
         }).catch((error) => {
-            context.bot.logger.error(
-                context.bot.shardId,
-                `[PlaylistCommand] Error updating the load result: ${error}`,
-            );
+            context.bot.logger.child('Playlist').error('Failed to update the load result', error);
         });
     }
 
@@ -175,10 +172,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                 },
             );
         } catch (error) {
-            bot.logger.error(
-                bot.shardId,
-                `[PlaylistCommand] Error loading playlist "${playlist.name}": ${error}`,
-            );
+            bot.logger.child('Playlist').error('Failed to load the playlist', error, { playlist: playlist.name });
         }
 
         return added;
@@ -204,17 +198,14 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
                     return;
                 } catch (error) {
                     if (attempt < PLAY_RETRY_ATTEMPTS - 1) {
-                        context.bot.logger.log(
-                            context.bot.shardId,
-                            `[PlaylistCommand] Error playing track (attempt ${attempt + 1}/${PLAY_RETRY_ATTEMPTS}): ${error}`,
-                        );
+                        context.bot.logger.child('Playlist').warn('Failed to play the track, trying again', {
+                            attempt: `${attempt + 1}/${PLAY_RETRY_ATTEMPTS}`,
+                            reason: String(error)
+                        });
                         await sleep(PLAY_RETRY_DELAY_MS);
                         continue;
                     }
-                    context.bot.logger.error(
-                        context.bot.shardId,
-                        `[PlaylistCommand] Error playing track: ${error}`,
-                    );
+                    context.bot.logger.child('Playlist').error('Failed to play the track', error);
                     await PlayerSession.destroy(context.bot, context.client, player);
                 }
             }

@@ -127,7 +127,7 @@ export class HelpCommand extends BaseCommand {
                 embeds: [embeds.help(bot, metadata.name, usage, context.language)],
                 components: [],
                 allowedMentions: { repliedUser: false }
-            }).catch(() => bot.logger.discord( bot.shardId, 'Failed to edit deleted message.'));
+            }).catch(() => bot.logger.child('Command').warn('Failed to edit a deleted message'));
 
             collector.stop();
         });
@@ -138,7 +138,7 @@ export class HelpCommand extends BaseCommand {
                     embeds: [embeds.textErrorMsg(bot, context.t('commands:ERROR_TIME_EXPIRED'))],
                     components: [],
                     allowedMentions: { repliedUser: false }
-                }).catch(() => bot.logger.discord( bot.shardId, 'Failed to edit deleted message.'));
+                }).catch(() => bot.logger.child('Command').warn('Failed to edit a deleted message'));
             }
         });
     }

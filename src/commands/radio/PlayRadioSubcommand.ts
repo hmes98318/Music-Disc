@@ -81,10 +81,10 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
             await progressMessage.edit({
                 embeds: [embeds.textSuccessMsg(bot, command.t('commands:MESSAGE_RADIO_PLAYING', { title: station.name }))],
             }).catch((error) => {
-                bot.logger.error(bot.shardId, `[RadioCommand] Error updating the playing message: ${error}`);
+                context.bot.logger.child('Radio').error('Failed to update the playing message', error);
             });
         } catch (error) {
-            bot.logger.error(bot.shardId, `Error loading radio station ${station.name}: ${error}`);
+            context.bot.logger.child('Radio').error('Failed to load the station', error, { station: station.name });
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_LOAD_FAILED', {
                 error: error instanceof Error ? error.message : String(error),
             }));

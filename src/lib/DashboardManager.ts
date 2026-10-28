@@ -6,6 +6,7 @@ import { DJModeEnum } from '../@types/index.js';
 import { ButtonsBuilder } from './builders/ButtonsBuilder.js';
 import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
+import type { Logger } from './logger/Logger.js';
 import type { Player, Track } from 'lavashark';
 import type { Bot } from '../@types/index.js';
 import type { Client, SendableChannels } from 'discord.js';
@@ -19,12 +20,14 @@ type DashboardTarget = ChatInputCommandInteraction | Message | SendableChannels;
  * Handles initialization, updates, and cleanup of dashboard messages
  */
 export class DashboardManager {
+    readonly #log: Logger;
     readonly #bot: Bot;
     readonly #client: Client;
     readonly #updatePromises = new Map<string, Promise<void>>();
 
     constructor(bot: Bot, client: Client) {
         this.#bot = bot;
+        this.#log = bot.logger.child('Dashboard');
         this.#client = client;
     }
 
@@ -129,7 +132,7 @@ export class DashboardManager {
             (cachedChannel?.isSendable() ? cachedChannel : null);
 
         if (!channel) {
-            this.#bot.logger.error(this.#bot.shardId, 'Dashboard update called but channel is missing or invalid');
+            this.#log.error('The channel of the dashboard is missing or invalid');
             return;
         }
 
@@ -183,7 +186,7 @@ export class DashboardManager {
         try {
             player.dashboardMsg = await channel.send(embedPayload);
         } catch (error) {
-            this.#bot.logger.error(this.#bot.shardId, 'Dashboard update error: ' + error);
+            this.#log.error('Failed to update the dashboard', error);
         }
     }
 
@@ -223,7 +226,7 @@ export class DashboardManager {
                 components: []
             });
         } catch (error) {
-            this.#bot.logger.error( this.#bot.shardId, 'Dashboard destroy error: ' + error);
+            this.#log.error('Failed to delete the dashboard', error);
         }
     }
 
@@ -239,10 +242,7 @@ export class DashboardManager {
         const previous = this.#updatePromises.get(guildId) ?? Promise.resolve();
         const current = previous.then(operation);
         const queueTail = current.catch((error) => {
-            this.#bot.logger.error(
-                this.#bot.shardId,
-                `[DashboardManager] Operation failed for guild ${guildId}: ${error}`,
-            );
+            this.#log.error('Dashboard operation failed', error, { guildId });
         });
         this.#updatePromises.set(guildId, queueTail);
 

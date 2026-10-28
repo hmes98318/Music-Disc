@@ -1,5 +1,7 @@
 import type { Bot, RadioStationTableRow } from '../@types/index.js';
 
+import type { Logger } from './logger/Logger.js';
+
 
 export const RADIO_STATION_LIMIT = 500;
 export const RADIO_NAME_MAX_LENGTH = 100;
@@ -69,10 +71,12 @@ const makeUniqueName = (name: string, taken: ReadonlySet<string>): string => {
  * a name that is taken gets a number appended instead of being refused.
  */
 export class RadioStationManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Radio');
     }
 
     /**
@@ -149,7 +153,7 @@ export class RadioStationManager {
 
             return outcomes ?? null;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[RadioStationManager] Error adding stations: ${error}`);
+            this.#log.error('Failed to add stations', error);
             return null;
         }
     }
@@ -193,7 +197,7 @@ export class RadioStationManager {
                 createdAt: row.created_at,
             }));
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[RadioStationManager] Error listing stations: ${error}`);
+            this.#log.error('Failed to list stations', error);
             return [];
         }
     }
@@ -213,7 +217,7 @@ export class RadioStationManager {
                 .run(guildId, name)
                 .changes > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[RadioStationManager] Error removing station ${name}: ${error}`);
+            this.#log.error('Failed to remove the station', error, { name });
             return false;
         }
     }

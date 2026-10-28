@@ -10,7 +10,11 @@ import {
     loadLavaSharkEvents,
     setEnvironment
 } from './loader/index.js';
-import { Logger } from './lib/Logger.js';
+import { collectSecrets } from './lib/logger/collectSecrets.js';
+import { ConsoleSink } from './lib/logger/ConsoleSink.js';
+import { IpcSink } from './lib/logger/IpcSink.js';
+import { Logger } from './lib/logger/Logger.js';
+import { logProcessErrors } from './lib/logger/processErrors.js';
 import { BlacklistManager } from './lib/BlacklistManager.js';
 import { GuildLanguageManager } from './lib/GuildLanguageManager.js';
 import { GuildVolumeManager } from './lib/GuildVolumeManager.js';
@@ -30,6 +34,7 @@ import type { Bot, SystemInfo } from './@types/index.js';
 class App {
     public bot: Bot;
     #client: Client;
+    readonly #log: Logger;
 
     constructor() {
         this.#client = new Client({
@@ -41,11 +46,16 @@ class App {
             ]
         });
 
+        // The records go to the controller; they are printed here only when it cannot be reached
+        const logger = new Logger(this.#client.shard?.ids[0] ?? 'main', [new IpcSink(new ConsoleSink())]);
+        // A shard keeps running after an uncaught exception
+        logProcessErrors(logger, false);
+        this.#log = logger.child('App');
+
         this.bot = {
-            shardId: this.#client.shard?.ids[0] ?? -1,
             blacklist: cst.config.blacklist,
             config: cst.config,
-            logger: new Logger(cst.logger.format, cst.logger.logDir),
+            logger,
             sysInfo: {} as SystemInfo
         } as any;
 
@@ -55,13 +65,15 @@ class App {
         this.#client.shardReporter = new ShardReporter(this.#client);
 
         setEnvironment(this.bot.config);
-        this.bot.logger.log( this.bot.shardId, 'Set environment variables.');
+        logger.setLevel(this.bot.config.logger.level);
+        logger.addSecrets(collectSecrets(this.bot.config));
+        this.#log.debug('Configuration loaded');
 
         if (this.bot.config.blacklist.length > 0) {
-            this.bot.logger.log( this.bot.shardId, 'Blacklist loaded: ' + this.bot.config.blacklist.length + ' users');
+            this.#log.info('Blacklist loaded', { users: this.bot.config.blacklist.length });
         }
         else {
-            this.bot.logger.log( this.bot.shardId, 'No blacklist entries found.');
+            this.#log.debug('No blacklist entries');
         }
 
         if (this.bot.config.spotify.clientId && this.bot.config.spotify.clientSecret) {
@@ -74,7 +86,7 @@ class App {
                 }
             });
 
-            this.bot.logger.log( this.bot.shardId, 'Spotify credentials configured.');
+            this.#log.info('Spotify credentials configured');
         }
         else {
             this.#client.lavashark = new LavaShark({
@@ -82,12 +94,12 @@ class App {
                 sendWS: (guildId, payload) => this.#sendVoicePayload(guildId, payload)
             });
 
-            this.bot.logger.log( this.bot.shardId, 'Spotify credentials not configured.');
+            this.#log.info('Spotify credentials not configured');
         }
 
         // Initialize dashboard manager
         this.#client.dashboard = new DashboardManager(this.bot, this.#client);
-        this.bot.logger.log( this.bot.shardId, 'Dashboard manager initialized.');
+        this.#log.debug('Dashboard manager initialized');
 
         // Initialize last played tracks map
         this.#client.lastPlayedTracks = new Map();
@@ -135,10 +147,10 @@ class App {
             .then(async () => {
                 if (this.#client.shutdown?.isActive) return;
 
-                this.bot.logger.log( this.bot.shardId, cst.color.green + '*** All loaded successfully ***' + cst.color.white);
+                this.#log.info('All loaded, logging in');
                 await this.#client.login(process.env.BOT_TOKEN);
 
-                this.bot.logger.log( this.bot.shardId, 'pid: ' + process.pid);
+                this.#log.debug('Logged in', { pid: process.pid });
             });
     }
 
@@ -161,12 +173,3 @@ const main = async () => {
 };
 
 main();
-
-
-process.on('unhandledRejection', (reason, promise) => {
-    console.error('Unhandled Promise Rejection at:', promise, 'reason:', reason);
-});
-
-process.on('uncaughtException', (error) => {
-    console.error('Uncaught Exception thrown:', error);
-});

@@ -40,7 +40,7 @@ export class DatabaseManager {
             this.configureConnection();
             this.initializeSchema();
 
-            this.bot.logger.log(this.bot.shardId, `[DatabaseManager] Database initialized at ${this.dbPath}`);
+            this.bot.logger.child('Database').info('Database opened', { path: this.dbPath });
         } catch (error) {
             this.close();
             throw new Error(`Failed to initialize database at ${this.dbPath}: ${error}`, { cause: error });
@@ -96,7 +96,7 @@ export class DatabaseManager {
         // The last connection to close moves the WAL into the database and removes it
         this.db.close();
         this.db = null;
-        this.bot.logger.log(this.bot.shardId, '[DatabaseManager] Database connection closed.');
+        this.bot.logger.child('Database').info('Database closed');
     }
 
     private configureConnection(): void {

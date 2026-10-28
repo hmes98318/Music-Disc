@@ -72,7 +72,7 @@ export class NodeSelectHandler {
                 components: [row]
             });
         } catch (error) {
-            bot.logger.error(bot.shardId, '[NodeSelectHandler] Error fetching node status: ' + error);
+            bot.logger.child('Command').error('Failed to fetch the node status', error);
         }
     }
 }

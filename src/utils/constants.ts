@@ -1,6 +1,8 @@
 import { ActivityType, ClientPresenceStatus } from 'discord.js';
 import { LoginType, DJModeEnum, AdminModeEnum } from '../@types/index.js';
 
+import type { LogLevel } from '../@types/index.js';
+
 
 /**
  * Constants variables
@@ -181,6 +183,12 @@ export const cst = {
 
         database: {
             path                : './data/database.db'
+        },
+
+        // Log settings
+        logger: {
+            level               : ('info' as LogLevel),     // 'error' | 'warn' | 'info' | 'debug'
+            retentionDays       : 30                        // Log files older than this are deleted
         }
     },
 
@@ -214,7 +222,6 @@ export const cst = {
     },
     // Logger
     logger: {
-        format      : 'YYYY-MM-DD HH:mm:ss',            // Time format 'YYYY-MM-DD HH(hh):mm:ss.l'
         logDir      : './logs'
     }
 };

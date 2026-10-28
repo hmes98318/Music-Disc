@@ -83,7 +83,7 @@ export class PlayLastCommand extends BaseCommand {
             await newPlayer.setVolume(curVolume);
             await newPlayer.play()
                 .catch(async (error) => {
-                    bot.logger.error( bot.shardId, 'Error playing track: ' + error);
+                    bot.logger.child('Command').error('Failed to play the track', error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
                     return PlayerSession.destroy(bot, client, newPlayer);
                 });

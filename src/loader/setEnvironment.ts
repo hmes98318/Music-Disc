@@ -4,9 +4,10 @@ import { pathToFileURL } from 'node:url';
 
 import { DJModeEnum, AdminModeEnum } from './../@types/index.js';
 import { describeConfigGap, fillMissingConfig } from '../utils/functions/fillMissingConfig.js';
+import { LOG_LEVELS } from '../lib/logger/Logger.js';
 
 import type { Config } from './../@types/index.js';
-import type { Logger } from '../lib/Logger.js';
+import type { Logger } from '../lib/logger/Logger.js';
 
 
 const configModuleUrl = pathToFileURL(path.resolve('config.js')).href;
@@ -22,7 +23,7 @@ const { config } = await import(configModuleUrl) as { config: Config };
  */
 const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
     for (const gap of fillMissingConfig(config, defaultConfig)) {
-        logger?.warn(describeConfigGap(gap));
+        logger?.child('Config').warn(describeConfigGap(gap));
     }
 
     defaultConfig.bot = {
@@ -231,6 +232,15 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
 
     defaultConfig.radio = {
         enabled: config.radio?.enabled ?? defaultConfig.radio.enabled
+    };
+
+    defaultConfig.logger = {
+        level: LOG_LEVELS.includes(config.logger.level)
+            ? config.logger.level
+            : defaultConfig.logger.level,
+        retentionDays: isNumber(config.logger.retentionDays) && config.logger.retentionDays >= 1
+            ? config.logger.retentionDays
+            : defaultConfig.logger.retentionDays
     };
 
 };

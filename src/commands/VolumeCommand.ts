@@ -152,7 +152,7 @@ export class VolumeCommand extends BaseCommand {
                     embeds: [embeds.textErrorMsg(bot, context.t('commands:ERROR_TIME_EXPIRED'))],
                     components: []
                 })
-                    .catch(() => bot.logger.discord( bot.shardId, 'Failed to edit deleted message.'));
+                    .catch(() => bot.logger.child('Command').warn('Failed to edit a deleted message'));
             }
         });
     }

@@ -95,7 +95,7 @@ export class ServerRouter extends BaseRouter {
             });
         }
         catch (error) {
-            this.bot.logger.api( `Failed to list guilds: ${error}`);
+            this.log.error('Failed to list servers', error);
             return problem(res, {
                 status: 503,
                 title: 'Server list unavailable',
@@ -250,7 +250,7 @@ export class ServerRouter extends BaseRouter {
                 return this.#shardOffline(res, guildID);
             }
 
-            this.bot.logger.api( `Failed to fetch guild detail: ${error}`);
+            this.log.error('Failed to fetch the server', error);
             return problem(res, {
                 status: 503,
                 title: 'Server detail unavailable',
@@ -306,7 +306,7 @@ export class ServerRouter extends BaseRouter {
                 return this.#shardOffline(res, guildID);
             }
 
-            this.bot.logger.api( `Error processing leave request: ${error}`);
+            this.log.error('Failed to leave the server', error);
             return problem(res, {
                 status: 500,
                 title: 'Failed to leave server',

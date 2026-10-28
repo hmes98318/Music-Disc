@@ -69,7 +69,7 @@ export class CommandValidator {
                 }))],
                 allowedMentions: { repliedUser: false }
             }).catch((error) => {
-                bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
+                bot.logger.child('Command').error('Failed to reply', error, { command: content.split(' ')[0], user: username });
             });
 
             return { valid: false, errorSent: true };
@@ -98,7 +98,7 @@ export class CommandValidator {
             : source.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 
         await reply.catch((error) => {
-            bot.logger.error( bot.shardId, `Error reply (maintenance): ${error}`);
+            bot.logger.child('Command').error('Failed to reply during maintenance', error);
         });
 
         return { valid: false, errorSent: true };
@@ -133,7 +133,7 @@ export class CommandValidator {
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
                     allowedMentions: { repliedUser: false }
                 }).catch((error) => {
-                    bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
+                    bot.logger.child('Command').error('Failed to reply', error, { command: content.split(' ')[0], user: username });
                 });
 
                 return { valid: false, errorSent: true };
@@ -176,7 +176,7 @@ export class CommandValidator {
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_DJ', { lng }))],
                     allowedMentions: { repliedUser: false }
                 }).catch((error) => {
-                    bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${error}`);
+                    bot.logger.child('Command').error('Failed to reply', error, { command: content.split(' ')[0], user: username });
                 });
 
                 return { valid: false, errorSent: true };
@@ -216,7 +216,7 @@ export class CommandValidator {
             embeds: [embeds.textErrorMsg(bot, bot.i18n.t(error.key, { ...error.options, lng }))],
             allowedMentions: { repliedUser: false }
         }).catch((replyError) => {
-            bot.logger.error( bot.shardId, `Error reply: (${username} : ${content}) ${replyError}`);
+            bot.logger.child('Command').error('Failed to reply', replyError, { command: content.split(' ')[0], user: username });
         });
 
         return { valid: false, errorSent: true };
@@ -273,7 +273,7 @@ export class CommandValidator {
         try {
             guild = await client.guilds.fetch(guildId);
         } catch (error) {
-            bot.logger.error( bot.shardId, `Error fetching guild (${guildId}): ${error}`);
+            bot.logger.child('Command').error('Failed to fetch the server', error, { guildId });
             await source.reply({
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_GET_GUILD_DATA_CACHE', { lng }))],
                 allowedMentions: { repliedUser: false }
@@ -285,7 +285,7 @@ export class CommandValidator {
         try {
             await guild.members.fetch(userId);
         } catch (error) {
-            bot.logger.error( bot.shardId, `Error fetching member (${userId}): ${error}`);
+            bot.logger.child('Command').error('Failed to fetch the member', error, { userId });
             await source.reply({
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_GET_GUILD_DATA_CACHE', { lng }))],
                 allowedMentions: { repliedUser: false }

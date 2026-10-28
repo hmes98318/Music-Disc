@@ -19,11 +19,17 @@ export const serializeError = (error: unknown): LogError => {
         return { name: 'NonError', message: describe(error) };
     }
 
-    const result: LogError = { name: error.name, message: error.message };
+    // Node reports a failed connection as an AggregateError without a message of its own
+    const message = error.message
+        || (error instanceof AggregateError ? error.errors.map((inner) => inner?.message ?? String(inner)).join('; ') : '');
+    const result: LogError = { name: error.name, message };
     const code = (error as { code?: unknown }).code;
 
     if (error.stack) {
-        result.stack = error.stack;
+        // The first line of the stack is the one without the message
+        result.stack = error.message
+            ? error.stack
+            : [`${error.name}: ${message}`, ...error.stack.split('\n').slice(1)].join('\n');
 
         for (let cause = error.cause, depth = 0; cause instanceof Error && depth < 3; cause = cause.cause, depth++) {
             result.stack += `\nCaused by: ${cause.stack ?? `${cause.name}: ${cause.message}`}`;

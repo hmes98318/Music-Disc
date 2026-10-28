@@ -55,13 +55,13 @@ export class MaintenanceRouter extends BaseRouter {
             });
         }
 
-        this.bot.logger.api( `Maintenance mode ${body.enabled ? 'enabled' : 'disabled'}`);
+        this.log.info('Maintenance mode changed', { enabled: body.enabled });
 
         const outcome = await this.shardSupervisor.evalAll((client) => client.maintenanceManager?.apply(client));
         const pendingShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
 
         if (pendingShardIds.length > 0) {
-            this.bot.logger.api( `Maintenance mode not applied on shards ${pendingShardIds.join(', ')} yet`);
+            this.log.warn('Maintenance mode not applied yet', { shards: pendingShardIds.join(', ') });
         }
 
         return ok(res, { enabled: maintenanceManager.isEnabled(), pendingShardIds });

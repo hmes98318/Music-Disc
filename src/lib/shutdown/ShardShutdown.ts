@@ -7,6 +7,7 @@ import { PlayerSession } from '../PlayerSession.js';
 import { PlaylistSession } from '../PlaylistSession.js';
 import { withTimeout } from '../../utils/functions/withTimeout.js';
 
+import type { Logger } from '../logger/Logger.js';
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot, ShutdownIPCMessage } from '../../@types/index.js';
@@ -27,6 +28,7 @@ export class ShardShutdown {
     /** Time for the gateway to send the voice leave payloads, which are queued and cannot be awaited */
     private static readonly VOICE_LEAVE_DELAY = 1_000;
 
+    readonly #log: Logger;
     readonly #bot: Bot;
     readonly #client: Client;
 
@@ -35,6 +37,7 @@ export class ShardShutdown {
 
     public constructor(bot: Bot, client: Client) {
         this.#bot = bot;
+        this.#log = bot.logger.child('Shutdown');
         this.#client = client;
         this.#active = false;
         this.#failed = false;
@@ -77,10 +80,10 @@ export class ShardShutdown {
         }
         this.#active = true;
 
-        this.#bot.logger.log(this.#bot.shardId, `[Shutdown] Shutting down shard (${reason}) ...`);
+        this.#log.info('Shutting down the shard', { reason });
 
         setTimeout(() => {
-            this.#bot.logger.error(this.#bot.shardId, '[Shutdown] Timed out, forcing the shard to exit');
+            this.#log.error('Timed out, forcing the shard to exit');
             void this.#exit(1);
         }, ShardShutdown.TIMEOUT);
 
@@ -91,7 +94,7 @@ export class ShardShutdown {
         await this.#step('close the Discord connection', () => withTimeout(this.#client.destroy(), ShardShutdown.DISCORD_TIMEOUT));
         await this.#step('close the storage', () => this.#closeStorage());
 
-        this.#bot.logger.log(this.#bot.shardId, '[Shutdown] Shard closed.');
+        this.#log.info('Shard closed');
         await this.#exit(this.#failed ? 1 : 0);
     }
 
@@ -105,7 +108,7 @@ export class ShardShutdown {
             await action();
         } catch (error) {
             this.#failed = true;
-            this.#bot.logger.error(this.#bot.shardId, `[Shutdown] Failed to ${name}: ${error}`);
+            this.#log.error('Shutdown step failed', error, { step: name });
         }
     }
 
@@ -158,7 +161,7 @@ export class ShardShutdown {
                 ShardShutdown.PLAYER_TIMEOUT,
             );
         } catch (error) {
-            this.#bot.logger.error(this.#bot.shardId, `[Shutdown] Failed to clean up guild "${player.guildId}": ${error}`);
+            this.#log.error('Failed to clean up the server', error, { guildId: player.guildId });
         } finally {
             // Discord did not answer in time: leave the channel anyway
             if (this.#client.lavashark.players.get(player.guildId) === player) {
@@ -175,7 +178,7 @@ export class ShardShutdown {
                     await withTimeout(node.rest.updateSession(false), ShardShutdown.NODE_TIMEOUT);
                 }
             } catch (error) {
-                this.#bot.logger.error(this.#bot.shardId, `[Shutdown] Failed to end the session of node "${node.identifier}": ${error}`);
+                this.#log.error('Failed to end the node session', error, { node: node.identifier });
             } finally {
                 node.disconnect(true);
             }

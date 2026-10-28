@@ -18,7 +18,7 @@ export class GuildDeleteEvent extends BaseDiscordEvent<Events.GuildDelete> {
     }
 
     public async execute(bot: Bot, client: Client, guild: Guild): Promise<void> {
-        bot.logger.discord( bot.shardId, `[guildDelete] Removed from guild "${guild.id}"`);
+        bot.logger.child('Guild').info('Removed from a server', { guildId: guild.id });
 
         // The playerDestroy event stops the periodic queue save and removes the dashboard.
         // The voice channel status stays: the bot has already lost access to the guild.
@@ -29,7 +29,7 @@ export class GuildDeleteEvent extends BaseDiscordEvent<Events.GuildDelete> {
             bot.guildLanguageManager?.evict(guild.id);
             bot.guildVolumeManager?.evict(guild.id);
         } catch (error) {
-            bot.logger.error( bot.shardId, `[guildDelete] Failed to delete the data of guild "${guild.id}": ${error}`);
+            bot.logger.child('Guild').error('Failed to delete the data of the server', error, { guildId: guild.id });
         }
     }
 }

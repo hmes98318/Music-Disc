@@ -87,7 +87,7 @@ export class BotInfoRouter extends BaseRouter {
         const total = perShard.reduce<number>((sum, count) => sum + (count ?? 0), 0);
 
         return ok(res, {
-            load: await sysusage.cpu(),
+            load: await sysusage.cpu(this.log),
             memory: sysusage.ram(),
             heap: sysusage.heap(),
             uptime: uptime(this.bot.sysInfo.startupTime),
@@ -115,7 +115,7 @@ export class BotInfoRouter extends BaseRouter {
             });
         }
         catch (error) {
-            this.bot.logger.api(`Failed to fetch intents from shard: ${error}`);
+            this.log.error('Failed to fetch the intents from the shard', error);
             return problem(res, {
                 status: 503,
                 title: 'Intents unavailable',

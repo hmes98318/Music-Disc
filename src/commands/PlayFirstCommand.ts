@@ -57,8 +57,7 @@ export class PlayFirstCommand extends BaseCommand {
         try {
             res = await client.lavashark.search(str);
         } catch (error) {
-            console.error(error);
-            bot.logger.error( bot.shardId, `Search Error: ${error}`);
+            bot.logger.child('Command').error('Search failed', error);
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_SEARCH', {
                 reason: error instanceof Error ? error.message : String(error)
             }));
@@ -67,7 +66,7 @@ export class PlayFirstCommand extends BaseCommand {
 
         // Handle search results
         if (res.loadType === LoadType.ERROR) {
-            bot.logger.error( bot.shardId, `Search Error: ${JSON.stringify(res)}`);
+            bot.logger.child('Command').error('Search failed', undefined, { response: JSON.stringify(res) });
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_SEARCH', {
                 reason: (res as any).data?.message
             }));
@@ -215,7 +214,7 @@ export class PlayFirstCommand extends BaseCommand {
             await player.setVolume(curVolume);
             await player.prioritizePlay(firstTrack, requester as any)
                 .catch(async (error) => {
-                    bot.logger.error(bot.shardId, 'Error playing track: ' + error);
+                    bot.logger.child('Command').error('Failed to play the track', error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
                     return PlayerSession.destroy(bot, client, player);
                 });
@@ -228,7 +227,7 @@ export class PlayFirstCommand extends BaseCommand {
             const track = res.tracks[0];
             await player.prioritizePlay(track, requester as any)
                 .catch(async (error) => {
-                    bot.logger.error(bot.shardId, 'Error playing track: ' + error);
+                    bot.logger.child('Command').error('Failed to play the track', error);
                     await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
                     return PlayerSession.destroy(bot, client, player);
                 });

@@ -77,7 +77,7 @@ export class NodeStatusCommand extends BaseCommand {
             }
         }
 
-        bot.logger.log( bot.shardId, 'nodesStatus: ' + JSON.stringify(nodesStatus));
+        bot.logger.child('Command').debug('Node status', { nodes: JSON.stringify(nodesStatus) });
 
         const components = [];
         if (nodes.length > 0) {
@@ -136,9 +136,9 @@ export class NodeStatusCommand extends BaseCommand {
                 ]);
                 const nodePing = pingList[nodes.indexOf(node)] ?? -1;
 
-                bot.logger.log( bot.shardId, 'nodeInfo: ' + JSON.stringify(nodeInfo));
-                bot.logger.log( bot.shardId, 'nodeStats: ' + JSON.stringify(nodeStats));
-                bot.logger.log( bot.shardId, 'nodePing: ' + nodePing + 'ms');
+                bot.logger.child('Command').debug('Node info', { info: JSON.stringify(nodeInfo) });
+                bot.logger.child('Command').debug('Node stats', { stats: JSON.stringify(nodeStats) });
+                bot.logger.child('Command').debug('Node ping', { ping: nodePing });
 
                 const components = [];
                 if (nodes.length > 0) {

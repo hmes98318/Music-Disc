@@ -86,7 +86,7 @@ export class ImportRadioSubcommand extends BaseRadioSubcommand {
         { bot, command }: RadioSubcommandContext,
         error: unknown,
     ): Promise<void> {
-        bot.logger.error(bot.shardId, `[RadioCommand] Error downloading M3U file: ${error}`);
+        bot.logger.child('Radio').error('Failed to download the M3U file', error);
 
         if (error instanceof SafeRemoteTextError && error.code === 'HTTP_STATUS' && error.status !== undefined) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_M3U_DOWNLOAD_FAILED', {

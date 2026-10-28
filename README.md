@@ -79,6 +79,9 @@ Edit [`config.js`](https://github.com/hmes98318/Music-Disc/blob/main/config.js) 
 npm run start
 ```
 
+### Logs
+The bot prints its log to the terminal and writes it to `logs/bot-YYYY-MM-DD.jsonl`, one JSON record per line. Earlier days are compressed. `logger` in `config.js` sets the level (`error`, `warn`, `info`, `debug`) and how many days of files are kept.
+
 
 
 
@@ -136,6 +139,13 @@ docker run -d \
 ```
 
 ## Development
+
+### Checks
+```
+npm run lint
+npm run typecheck
+npm test
+```
 
 ### Contributing
 If you'd like to contribute to the development of Music Disc, please follow these steps:

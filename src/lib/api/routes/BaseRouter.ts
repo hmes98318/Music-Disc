@@ -3,6 +3,8 @@ import { Router } from 'express';
 
 import type { Request } from 'express';
 import type { Bot } from '../../../@types/index.js';
+import type { Logger } from '../../logger/Logger.js';
+import type { LogStore } from '../../logger/LogStore.js';
 import type { LocalNodeController } from '../../localnode/LocalNodeController.js';
 import type { ShardSupervisor } from '../../shard/ShardSupervisor.js';
 import type { SessionManager } from '../../session-manager/SessionManager.js';
@@ -16,6 +18,7 @@ export interface RouterDependencies {
     shardSupervisor: ShardSupervisor;
     localNodeController: LocalNodeController;
     sessionManager: SessionManager;
+    logStore: LogStore;
 }
 
 
@@ -29,6 +32,7 @@ export abstract class BaseRouter {
     protected readonly shardSupervisor: ShardSupervisor;
     protected readonly localNodeController: LocalNodeController;
     protected readonly sessionManager: SessionManager;
+    protected readonly logStore: LogStore;
 
     constructor(deps: RouterDependencies) {
         this.router = Router();
@@ -36,6 +40,7 @@ export abstract class BaseRouter {
         this.shardSupervisor = deps.shardSupervisor;
         this.localNodeController = deps.localNodeController;
         this.sessionManager = deps.sessionManager;
+        this.logStore = deps.logStore;
 
         /**
          * NOTE: registerRoutes() is intentionally NOT called here.
@@ -44,6 +49,11 @@ export abstract class BaseRouter {
          * "Receiver must be an instance of class X" errors caused by accessing
          * private (#) fields before they are initialized.
          */
+    }
+
+    /** The logger of the API */
+    protected get log(): Logger {
+        return this.bot.logger.child('Api');
     }
 
     /**

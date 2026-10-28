@@ -3,6 +3,7 @@ import { ChannelType, ShardClientUtil } from 'discord.js';
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
 
+import type { Logger } from './logger/Logger.js';
 import type { Client } from 'discord.js';
 import type { Player, Track } from 'lavashark';
 import type { Bot, QueueTableRow } from '../@types/index.js';
@@ -61,6 +62,7 @@ export class QueuePersistence {
     private static readonly PERIODIC_SAVE_INTERVAL = 30_000; // 30 seconds
 
     private bot: Bot;
+    readonly #log: Logger;
     private periodicSaveTimers: Map<string, ReturnType<typeof setInterval>> = new Map();
     /** Guilds whose queue is being restored: their player does not hold the persisted state yet */
     private readonly restoringGuilds: Set<string> = new Set();
@@ -68,6 +70,7 @@ export class QueuePersistence {
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Queue');
     }
 
     /**
@@ -75,16 +78,16 @@ export class QueuePersistence {
      */
     public initialize(): void {
         if (!this.bot.config.queuePersistence.enabled) {
-            this.bot.logger.log(this.bot.shardId, '[QueuePersistence] Queue persistence is disabled.');
+            this.#log.info('Queue persistence is disabled');
             return;
         }
 
         if (!this.bot.databaseManager?.getDatabase()) {
-            this.bot.logger.error(this.bot.shardId, '[QueuePersistence] Database is not initialized.');
+            this.#log.error('Database is not initialized');
             return;
         }
 
-        this.bot.logger.log(this.bot.shardId, '[QueuePersistence] Queue persistence initialized.');
+        this.#log.debug('Queue persistence initialized');
     }
 
     /**
@@ -205,9 +208,9 @@ export class QueuePersistence {
                 queueData
             );
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Saved queue for guild ${player.guildId} (${serializedTracks.length} tracks)`);
+            this.#log.debug('Queue saved', { guildId: player.guildId, tracks: serializedTracks.length });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to save queue for guild ${player.guildId}: ${error}`);
+            this.#log.error('Failed to save the queue', error, { guildId: player.guildId });
         }
     }
 
@@ -258,16 +261,16 @@ export class QueuePersistence {
                         position: row.position
                     });
                 } catch (parseError) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Corrupted queue data for guild ${row.guild_id}, skipping: ${parseError}`);
+                    this.#log.error('Corrupted queue data, skipping it', parseError, { guildId: row.guild_id });
                     this.deleteQueue(row.guild_id);
                 }
             }
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Loaded ${queues.length} persisted queue(s)`);
+            this.#log.info('Loaded saved queues', { count: queues.length });
 
             return queues;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to load queues: ${error}`);
+            this.#log.error('Failed to load the saved queues', error);
             return [];
         }
     }
@@ -298,11 +301,11 @@ export class QueuePersistence {
             }, guildIds);
 
             if (guildIds.length > 0) {
-                this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Deleted ${guildIds.length} persisted queue(s)`);
+                this.#log.info('Deleted saved queues', { count: guildIds.length });
             }
             return guildIds.length;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to delete persisted queues: ${error}`);
+            this.#log.error('Failed to delete saved queues', error);
             return 0;
         }
     }
@@ -327,14 +330,14 @@ export class QueuePersistence {
         try {
             const guild = client.guilds.cache.get(queueData.guildId);
             if (!guild) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Guild ${queueData.guildId} not found, skipping queue restore`);
+                this.#log.warn('Server not found, queue not restored', { guildId: queueData.guildId });
                 this.deleteQueue(queueData.guildId);
                 return;
             }
 
             const voiceChannel = guild.channels.cache.get(queueData.voiceChannelId);
             if (!voiceChannel || !voiceChannel.isVoiceBased()) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Voice channel ${queueData.voiceChannelId} not found or not voice-based, skipping queue restore`);
+                this.#log.warn('Voice channel not usable, queue not restored', { channelId: queueData.voiceChannelId });
                 this.deleteQueue(queueData.guildId);
                 return;
             }
@@ -342,7 +345,7 @@ export class QueuePersistence {
             // Check if there are any members in the voice channel (excluding bots)
             const hasMembers = voiceChannel.members.filter(m => !m.user.bot).size > 0;
             if (!hasMembers) {
-                this.bot.logger.log(this.bot.shardId, `[QueuePersistence] No members in voice channel ${queueData.voiceChannelId}, skipping queue restore`);
+                this.#log.info('Nobody in the voice channel, queue not restored', { channelId: queueData.voiceChannelId });
                 return;
             }
 
@@ -372,7 +375,7 @@ export class QueuePersistence {
                 try {
                     await client.dashboard.initialize(textChannel, player);
                 } catch (error) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to initialize dashboard for guild ${queueData.guildId}: ${error}`);
+                    this.#log.error('Failed to initialize the dashboard', error, { guildId: queueData.guildId });
                 }
             }
 
@@ -425,16 +428,16 @@ export class QueuePersistence {
                 try {
                     if (player.playing || player.paused) {
                         await player.seek(queueData.position);
-                        this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Seeked to position ${queueData.position}ms for guild ${queueData.guildId}`);
+                        this.#log.debug('Seeked to the saved position', { guildId: queueData.guildId, position: queueData.position });
                     }
                 } catch (error) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to seek to position for guild ${queueData.guildId}: ${error}`);
+                    this.#log.error('Failed to seek to the saved position', error, { guildId: queueData.guildId });
                 }
             }
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Restored queue for guild ${queueData.guildId} (${queueData.tracks.length} tracks)`);
+            this.#log.info('Queue restored', { guildId: queueData.guildId, tracks: queueData.tracks.length });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to restore queue for guild ${queueData.guildId}: ${error}`);
+            this.#log.error('Failed to restore the queue', error, { guildId: queueData.guildId });
         } finally {
             this.restoringGuilds.delete(queueData.guildId);
         }
@@ -474,9 +477,9 @@ export class QueuePersistence {
                 db.prepare('DELETE FROM queues WHERE guild_id = ?').run(id);
             }, guildId);
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Deleted queue for guild ${guildId}`);
+            this.#log.debug('Deleted the saved queue', { guildId });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to delete queue for guild ${guildId}: ${error}`);
+            this.#log.error('Failed to delete the saved queue', error, { guildId });
         }
     }
 
@@ -498,7 +501,7 @@ export class QueuePersistence {
                     await this.saveQueue(player);
                 }
             } catch (error) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Periodic save failed for guild ${player.guildId}: ${error}`);
+                this.#log.error('Periodic queue save failed', error, { guildId: player.guildId });
             }
         }, QueuePersistence.PERIODIC_SAVE_INTERVAL);
 

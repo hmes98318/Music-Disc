@@ -122,7 +122,7 @@ export class DJManager {
                     });
                 }
             } catch (error) {
-                bot.logger.error( bot.shardId, 'Error fetching guild members for DJ role check: ' + error);
+                bot.logger.child('Dj').error('Failed to fetch the members for the DJ role check', error);
             }
         }
 
@@ -231,7 +231,7 @@ export class DJManager {
                 // Pick the first eligible member as new DJ
                 const nextDJ = members.first()!;
                 this.addDJ(player, nextDJ.user.id);
-                bot.logger.log( bot.shardId, `[Guild ${player.guildId}] Auto-assigned DJ to <@${nextDJ.user.id}> after cooldown`);
+                bot.logger.child('Dj').info('DJ assigned after the cooldown', { guildId: player.guildId, userId: nextDJ.user.id });
             }, bot.config.bot.djLeave.cooldown);
         }
     }

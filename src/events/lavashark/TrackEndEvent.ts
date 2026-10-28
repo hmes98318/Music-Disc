@@ -34,7 +34,7 @@ export class TrackEndEvent extends BaseLavaSharkEvent<'trackEnd'> {
                 FairQueueManager.reorderQueue(bot, player, voiceChannel);
             }
         } catch (error) {
-            bot.logger.error( bot.shardId, `[TrackEndEvent] Error: ${error}`);
+            bot.logger.child('Lavalink').error('Failed to handle the end of a track', error);
         }
     }
 }

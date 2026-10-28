@@ -41,7 +41,7 @@ export class AddPlaylistSubcommand extends BasePlaylistSubcommand {
 
         const lookup = await lookupUrl(client.lavashark, url);
         if (lookup.status === 'ERROR') {
-            bot.logger.error(bot.shardId, `[PlaylistCommand] Failed to resolve ${url}: ${lookup.reason}`);
+            context.bot.logger.child('Playlist').error('Failed to resolve the URL', undefined, { url, reason: lookup.reason });
             await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAY_SEARCH', { reason: lookup.reason }));
             return;
         }

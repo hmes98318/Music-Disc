@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 import i18next from 'i18next';
 import I18NexFsBackend from "i18next-fs-backend";
 
-import type { Logger } from '../Logger.js';
+import type { Logger } from '../logger/Logger.js';
 
 
 export class Language {
@@ -69,7 +69,7 @@ export class Language {
         for (const localeDir of localeDirs) {
             if (!localeDir.isDirectory()) {
                 if (localeDir.name !== 'README.md') {
-                    this.logger.i18n( `[warn] ${localeDir.name} is not a language directory`);
+                    this.logger.warn('Not a language directory', { name: localeDir.name });
                 }
 
                 continue;
@@ -77,7 +77,7 @@ export class Language {
 
             const language = localeDir.name;
             if (!/^[a-z]{2}-[A-Z]{2}$/.test(language)) {
-                this.logger.i18n( `[error] Invalid language directory format: ${language}`);
+                this.logger.error('Invalid language directory name', undefined, { language });
                 continue;
             }
 
@@ -88,7 +88,7 @@ export class Language {
 
             for (const file of files) {
                 if (!file.isFile() || !file.name.endsWith('.json')) {
-                    this.logger.i18n( `[warn] wrong language file ${file.name}`);
+                    this.logger.warn('Not a language file', { name: file.name });
                     continue;
                 }
 
@@ -99,7 +99,7 @@ export class Language {
                 try {
                     content = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
                 } catch (error) {
-                    console.error(`Error parsing JSON file: ${filePath}`, error);
+                    this.logger.error('Failed to parse a language file', error, { file: filePath });
                     continue;
                 }
 
@@ -145,7 +145,7 @@ export class Language {
 
         for (const key in template) {
             if (!(key in content)) {
-                this.logger.i18n( `[warn] Local ${language} is missing the ${namespace}:${key} key, using default template key.`);
+                this.logger.warn('Missing translation key, using the default', { language, key: `${namespace}:${key}` });
                 content[key] = template[key];
                 changed = true;
             }

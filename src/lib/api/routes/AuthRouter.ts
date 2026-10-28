@@ -98,7 +98,7 @@ export class AuthRouter extends BaseRouter {
         const userIP = req.ip ?? '';
 
         if (this.sessionManager.checkBlocked(userIP)) {
-            this.bot.logger.api( `Blocked IP: ${userIP}, attempts to log in.`);
+            this.log.warn('Blocked an IP that tries to log in', { ip: userIP });
             return problem(res, {
                 status: 429,
                 title: 'Too many login attempts',
@@ -269,7 +269,7 @@ export class AuthRouter extends BaseRouter {
         const userIP = req.ip ?? '';
 
         if (this.sessionManager.checkBlocked(userIP)) {
-            this.bot.logger.api( `Blocked IP: ${userIP}, attempts OAuth2 login.`);
+            this.log.warn('Blocked an IP that tries OAuth2 login', { ip: userIP });
             this.#redirectToLogin(res, 'blocked');
             return;
         }
@@ -324,7 +324,7 @@ export class AuthRouter extends BaseRouter {
 
             // Fail fast if Discord rejected the token exchange (e.g., expired/used code)
             if (tokenResponse.statusCode !== 200) {
-                this.bot.logger.api( `OAuth2 token exchange failed: HTTP ${tokenResponse.statusCode}`);
+                this.log.error('OAuth2 token exchange failed', undefined, { status: tokenResponse.statusCode });
                 this.#redirectToLogin(res, 'exchange_failed');
                 return;
             }
@@ -354,7 +354,7 @@ export class AuthRouter extends BaseRouter {
                     // Do NOT block the IP for a non-admin Discord account:
                     // blocking here would cause collateral damage on shared NAT networks
                     // where multiple users (including legitimate admins) share one IP.
-                    this.bot.logger.api( `OAuth2 login denied — non-admin user: ${user.id} from ${userIP}`);
+                    this.log.warn('OAuth2 login denied for a non-admin user', { userId: user.id, ip: userIP });
                     this.#redirectToLogin(res, 'admin_required');
                 }
             }
@@ -364,7 +364,7 @@ export class AuthRouter extends BaseRouter {
             }
         }
         catch (error) {
-            this.bot.logger.api( `OAuth2 callback error: ${error}`);
+            this.log.error('OAuth2 callback failed', error);
             this.#redirectToLogin(res, 'callback_failed');
         }
     }

@@ -7,6 +7,7 @@ import { TimeoutError, withTimeout } from '../../utils/functions/withTimeout.js'
 import { isShardStatsMessage, isShardSummaryRequest } from './ShardMessages.js';
 import { ShardRecord } from './ShardRecord.js';
 
+import type { Logger } from '../logger/Logger.js';
 import type { ChildProcess } from 'child_process';
 import type { Client, RESTGetAPIGatewayBotResult, Serialized, Shard, ShardingManager } from 'discord.js';
 import type {
@@ -67,7 +68,7 @@ export class ShardSupervisor {
     /** Session starts that stay unused when restarting, for the crash respawns and a start of the whole bot */
     private static readonly SESSION_MARGIN = 10;
 
-    readonly #bot: Bot;
+    readonly #log: Logger;
     readonly #manager: ShardingManager;
     readonly #records: Map<number, ShardRecord>;
     readonly #shutdown: AbortController;
@@ -80,7 +81,7 @@ export class ShardSupervisor {
     #gatewayRequest: Promise<GatewayInfo | null> | null;
 
     public constructor(bot: Bot, manager: ShardingManager) {
-        this.#bot = bot;
+        this.#log = bot.logger.child('Shard');
         this.#manager = manager;
         this.#records = new Map();
         this.#shutdown = new AbortController();
@@ -251,7 +252,7 @@ export class ShardSupervisor {
                     outcome.offlineShardIds.push(shardId);
                 } else {
                     outcome.failedShardIds.push(shardId);
-                    this.#bot.logger.warn(`[Shard] A script failed on shard ${shardId}: ${error}`);
+                    this.#log.warn('A script failed on a shard', { shard: shardId, reason: String(error) });
                 }
             }
         }));
@@ -396,7 +397,7 @@ export class ShardSupervisor {
             return info;
         } catch (error) {
             this.#gatewayFailedAt = Date.now();
-            this.#bot.logger.warn(`[Shard] Failed to get the gateway info: ${error}`);
+            this.#log.warn('Failed to get the gateway info', { reason: String(error) });
             return null;
         }
     }
@@ -459,7 +460,11 @@ export class ShardSupervisor {
             if (operation.current !== null) {
                 this.#records.get(operation.current)?.addEvent('operation-failed', operation.error);
             }
-            this.#bot.logger.shard(`[Shard] ${operation.type} failed at shard ${operation.current}: ${operation.error}`);
+            this.#log.error('Shard operation failed', undefined, {
+                operation: operation.type,
+                shard: operation.current,
+                reason: operation.error
+            });
         } finally {
             operation.current = null;
             this.#busy = false;
@@ -469,7 +474,7 @@ export class ShardSupervisor {
     async #restartOne(shardId: number): Promise<void> {
         const { shard, record } = this.#require(shardId);
 
-        this.#bot.logger.shard(`[Shard] Restarting shard ${shardId} ...`);
+        this.#log.info('Restarting a shard', { shard: shardId });
         record.addEvent('restart');
 
         this.#clearRespawn(record);
@@ -491,7 +496,7 @@ export class ShardSupervisor {
     async #stopOne(shardId: number): Promise<void> {
         const { shard, record } = this.#require(shardId);
 
-        this.#bot.logger.shard(`[Shard] Stopping shard ${shardId} ...`);
+        this.#log.info('Stopping a shard', { shard: shardId });
         record.addEvent('stop');
 
         this.#clearRespawn(record);
@@ -537,7 +542,7 @@ export class ShardSupervisor {
         let killed = false;
         const timeout = setTimeout(() => {
             killed = true;
-            this.#bot.logger.shard(`[Shard] Shard ${shard.id} did not close in time, killing it`);
+            this.#log.warn('Shard did not close in time, killing it', { shard: shard.id });
             child.kill('SIGKILL');
         }, ShardSupervisor.STOP_TIMEOUT);
 
@@ -581,7 +586,7 @@ export class ShardSupervisor {
             if (record.unresponsive) {
                 record.unresponsive = false;
                 record.addEvent('recovered');
-                this.#bot.logger.shard(`[Shard] Shard ${shard.id} responds again`);
+                this.#log.info('Shard responds again', { shard: shard.id });
             }
         }
         else if (isShardSummaryRequest(message)) {
@@ -616,7 +621,7 @@ export class ShardSupervisor {
 
                 record.unresponsive = true;
                 record.addEvent('unresponsive', `no report for ${seconds} seconds`);
-                this.#bot.logger.error(record.id, `[Shard] Shard ${record.id} does not respond (no report for ${seconds} seconds)`);
+                this.#log.error('Shard does not respond', undefined, { shard: record.id, secondsSinceReport: seconds });
             }
         }
     }
@@ -653,7 +658,7 @@ export class ShardSupervisor {
         }
 
         record.status = 'stopped';
-        this.#bot.logger.shard(`[Shard] Shard ${shard.id} exited unexpectedly (code ${child.exitCode}, signal ${child.signalCode})`);
+        this.#log.warn('Shard exited unexpectedly', { shard: shard.id, code: child.exitCode, signal: child.signalCode });
 
         if (!this.isShuttingDown) {
             this.#handleCrash(shard, record);
@@ -673,12 +678,12 @@ export class ShardSupervisor {
         if (backoff === undefined) {
             record.status = 'crashed';
             record.addEvent('crashed', `${record.crashTimes.length} crashes in ${ShardSupervisor.CRASH_WINDOW / 60_000} minutes`);
-            this.#bot.logger.error(shard.id, `[Shard] Shard ${shard.id} keeps crashing, it is not started again. Restart it from the dashboard.`);
+            this.#log.error('Shard keeps crashing, it is not started again. Restart it from the dashboard', undefined, { shard: shard.id });
             return;
         }
 
         record.status = 'starting';
-        this.#bot.logger.shard(`[Shard] Starting shard ${shard.id} again in ${backoff / 1000} seconds`);
+        this.#log.info('Starting a shard again', { shard: shard.id, seconds: backoff / 1000 });
 
         record.respawnTimer = setTimeout(() => {
             record.respawnTimer = null;
@@ -686,7 +691,7 @@ export class ShardSupervisor {
             this.#spawn(shard, record).catch((error) => {
                 // A process that died is handled by its exit
                 if (error?.code !== 'ShardingReadyDied') {
-                    this.#bot.logger.shard(`[Shard] Shard ${shard.id} did not become ready after the restart: ${error}`);
+                    this.#log.error('Shard did not become ready after the restart', error, { shard: shard.id });
                 }
             });
         }, backoff);

@@ -50,5 +50,12 @@ export default [
             "no-constant-condition": "off",
             "no-useless-escape": "off"
         }
+    },
+    {
+        // Everything the bot prints goes through the logger
+        files: ["src/**/*.ts"],
+        rules: {
+            "no-console": "error"
+        }
     }
 ];

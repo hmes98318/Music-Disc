@@ -1,4 +1,5 @@
 import type { Database } from 'better-sqlite3';
+import type { Logger } from './logger/Logger.js';
 import type { Bot } from '../@types/index.js';
 
 
@@ -46,10 +47,12 @@ export interface Playlist {
 }
 
 export class PlaylistManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Playlist');
     }
 
     private get db(): Database | null {
@@ -100,7 +103,7 @@ export class PlaylistManager {
 
             return playlist;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error getting playlist ${name}: ${error}`);
+            this.#log.error('Failed to get the playlist', error, { name });
             return null;
         }
     }
@@ -113,7 +116,7 @@ export class PlaylistManager {
             // Tracks are removed by ON DELETE CASCADE
             return db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name).changes > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error deleting playlist ${name}: ${error}`);
+            this.#log.error('Failed to delete the playlist', error, { name });
             return false;
         }
     }
@@ -138,7 +141,7 @@ export class PlaylistManager {
                 createdAt: Number(r.createdAt)
             }));
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error listing playlists: ${error}`);
+            this.#log.error('Failed to list the playlists', error);
             return [];
         }
     }
@@ -171,7 +174,7 @@ export class PlaylistManager {
 
             return result ?? 'FAILED';
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error saving playlist ${name}: ${error}`);
+            this.#log.error('Failed to save the playlist', error, { name });
             return 'FAILED';
         }
     }
@@ -210,7 +213,7 @@ export class PlaylistManager {
 
             return result ?? null;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error appending tracks to playlist ${name}: ${error}`);
+            this.#log.error('Failed to append tracks to the playlist', error, { name });
             return null;
         }
     }
@@ -238,7 +241,7 @@ export class PlaylistManager {
 
             return removed ?? false;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error removing track from playlist ${playlistId}: ${error}`);
+            this.#log.error('Failed to remove a track from the playlist', error, { playlistId });
             return false;
         }
     }

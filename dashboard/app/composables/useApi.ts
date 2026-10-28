@@ -134,7 +134,7 @@ export const useApi = () => {
         request<ShardOperationResult>('DELETE', `/shards/${shardId}/process`);
 
     const getBotLogs = (query: LogQuery = {}) =>
-        request<LogsPage>('GET', '/logs/bot', {
+        request<LogsPage<BotLogRecord>>('GET', '/logs/bot', {
             query: query as Record<string, string | number | boolean | null | undefined>,
         });
 
@@ -379,8 +379,24 @@ export interface LogEntry {
     message: string;
 }
 
-export interface LogsPage {
-    items: LogEntry[];
+export interface BotLogRecord {
+    cursor: number;
+    time: string;
+    level: 'error' | 'warn' | 'info' | 'debug';
+    source: 'main' | number;
+    scope: string;
+    message: string;
+    context?: Record<string, string | number | boolean | null>;
+    error?: {
+        name: string;
+        message: string;
+        stack?: string;
+        code?: string | number;
+    };
+}
+
+export interface LogsPage<T = LogEntry> {
+    items: T[];
     sourceId: string;
     pagination: {
         limit: number;

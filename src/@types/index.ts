@@ -9,7 +9,7 @@ import type { LavaShark, Track } from 'lavashark';
 import type { NodeOptions } from 'lavashark/typings/src/@types/index.js';
 
 import type { Language } from '../lib/i18n/Language.js';
-import type { Logger } from '../lib/Logger.js';
+import type { Logger } from '../lib/logger/Logger.js';
 import type { BlacklistManager } from '../lib/BlacklistManager.js';
 import type { GuildLanguageManager } from '../lib/GuildLanguageManager.js';
 import type { GuildVolumeManager } from '../lib/GuildVolumeManager.js';
@@ -21,6 +21,7 @@ import type { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import type { IPBlockerConfig, SessionManagerConfig } from './SessionManager.types.js';
 import type { PlaylistManager } from '../lib/PlaylistManager.js';
 import type { RadioStationManager } from '../lib/RadioStationManager.js';
+import type { LogLevel } from './Logger.types.js';
 import type { ShardReporter } from '../lib/shard/ShardReporter.js';
 import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
 
@@ -113,7 +114,6 @@ export type LoginType = keyof typeof LoginTypeEnum;
 
 
 export type Bot = {
-    shardId: number;
     config: Config;
     logger: Logger;
     sysInfo: SystemInfo;
@@ -143,6 +143,14 @@ export type Config = {
     queuePersistence: QueuePersistenceConfig;
     playlist: PlaylistConfig;
     radio: RadioConfig;
+    logger: LoggerConfig;
+};
+
+export type LoggerConfig = {
+    /** The least severe level that is logged */
+    level: LogLevel;
+    /** Log files older than this are deleted */
+    retentionDays: number;
 };
 
 export type PlaylistConfig = {

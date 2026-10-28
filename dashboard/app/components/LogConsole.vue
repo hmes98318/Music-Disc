@@ -28,24 +28,23 @@
             {{ emptyText }}
         </div>
 
-        <!-- Log output -->
-        <pre
-            v-else
-            class="px-4 py-4 font-mono text-[13px] leading-[1.7] text-sub"
-            :class="nowrap ? 'whitespace-pre' : 'whitespace-pre-wrap wrap-break-word'"
-        ><code v-html="renderedLogs" /></pre>
+        <!-- Log output: ANSI text lines unless the caller renders the entries itself -->
+        <slot v-else>
+            <pre
+                class="px-4 py-4 font-mono text-[13px] leading-[1.7] text-sub"
+                :class="nowrap ? 'whitespace-pre' : 'whitespace-pre-wrap wrap-break-word'"
+            ><code v-html="renderedLogs" /></pre>
+        </slot>
     </div>
 </template>
 
 <script setup lang="ts">
-import type { LogEntry } from '~/composables/useApi';
-
 const TOP_THRESHOLD = 96;
 const BOTTOM_THRESHOLD = 80;
 
 const props = withDefaults(
     defineProps<{
-        entries: LogEntry[];
+        entries: { cursor: number; message: string }[];
         initialLoading: boolean;
         loadingOlder?: boolean;
         emptyText?: string;

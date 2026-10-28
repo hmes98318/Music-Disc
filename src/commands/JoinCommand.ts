@@ -61,7 +61,7 @@ export class JoinCommand extends BaseCommand {
                 await setIdleVoiceStatus(bot, client, player.voiceChannelId);
             }
         } catch (error) {
-            bot.logger.error( bot.shardId, 'Error joining channel: ' + error);
+            bot.logger.child('Command').error('Failed to join the voice channel', error);
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
             await PlayerSession.destroy(bot, client, player);
             return;

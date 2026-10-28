@@ -67,10 +67,7 @@ export async function replyPaged(
                 components: [embeds.pageButtons(currentPage, totalPages, true)],
             });
         } catch (error) {
-            command.bot.logger.error(
-                command.bot.shardId,
-                `[replyPaged] Failed to disable pagination: ${error}`,
-            );
+            command.bot.logger.child('Command').error('Failed to disable the pagination', error);
         }
     });
 }

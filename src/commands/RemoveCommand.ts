@@ -242,7 +242,7 @@ export class RemoveCommand extends BaseCommand {
             });
 
             msg.delete().catch(() =>
-                bot.logger.discord( bot.shardId, 'Failed to delete message.')
+                bot.logger.child('Command').warn('Failed to delete a message')
             );
         });
 
@@ -252,7 +252,7 @@ export class RemoveCommand extends BaseCommand {
                     embeds: [embeds.textErrorMsg(bot, context.t('commands:ERROR_TIME_EXPIRED'))],
                     allowedMentions: { repliedUser: false }
                 }).catch(() =>
-                    bot.logger.discord( bot.shardId, 'Failed to edit deleted message.')
+                    bot.logger.child('Command').warn('Failed to edit a deleted message')
                 );
             }
         });

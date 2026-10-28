@@ -5,11 +5,13 @@ import i18next from 'i18next';
 
 import { CpuInfo } from 'os';
 
+import type { Logger } from '../../lib/logger/Logger.js';
+
 const execPromisify = util.promisify(exec);
 
 
 const sysusage = {
-    cpu: async () => {
+    cpu: async (logger: Logger) => {
         const platform = os.platform();
         const load = os.loadavg();
         const strLoad = `[${load[0].toFixed(2)}, ${load[1].toFixed(2)}, ${load[2].toFixed(2)}]`;
@@ -27,7 +29,7 @@ const sysusage = {
                 const avgLoad = Math.round(totalLoad / loadArr.length);
                 cpuPercent = avgLoad + '%';
             } catch (error) {
-                console.error('Error getting CPU load:', error);
+                logger.error('Failed to get the CPU load', error);
             }
         }
         else {

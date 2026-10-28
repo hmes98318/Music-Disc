@@ -21,6 +21,7 @@ import type { Bot } from '../../@types/index.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
 import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
 import type { SessionManager } from '../session-manager/SessionManager.js';
+import type { LogStore } from '../logger/LogStore.js';
 import type { RouterDependencies } from './routes/BaseRouter.js';
 
 
@@ -58,12 +59,13 @@ export class ApiServer {
         shardSupervisor: ShardSupervisor,
         localNodeController: LocalNodeController,
         sessionManager: SessionManager,
+        logStore: LogStore,
     ) {
         this.#app = express();
         this.#bot = bot;
         this.#port = bot.config.webDashboard.port || 33333;
         this.#authMiddleware = new AuthMiddleware(sessionManager);
-        this.#deps = { bot, shardSupervisor, localNodeController, sessionManager };
+        this.#deps = { bot, shardSupervisor, localNodeController, sessionManager, logStore };
 
         this.#setupMiddleware();
         this.#registerRoutes();
@@ -79,9 +81,15 @@ export class ApiServer {
      * Returns a Promise that resolves once the server is ready.
      */
     public listen(): Promise<void> {
-        return new Promise((resolve) => {
-            this.#server = this.#app.listen(this.#port, () => {
-                this.#bot.logger.api( `Server start listening port on ${this.#port}`);
+        return new Promise((resolve, reject) => {
+            // Express reports a port that cannot be opened to this callback
+            this.#server = this.#app.listen(this.#port, (error) => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
+
+                this.#bot.logger.child('Api').info('Listening', { port: this.#port });
                 resolve();
             });
         });

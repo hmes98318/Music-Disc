@@ -50,6 +50,6 @@ export async function setVoiceChannelStatus(
             });
         }
     } catch (error) {
-        bot.logger.log( bot.shardId, `[VoiceStatus] Failed to set status: ${error}`);
+        bot.logger.child('VoiceStatus').warn('Failed to set the status', { reason: String(error) });
     }
 }

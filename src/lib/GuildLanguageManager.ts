@@ -1,13 +1,17 @@
 import type { Bot, GuildLanguageTableRow } from '../@types/index.js';
 
+import type { Logger } from './logger/Logger.js';
+
 
 export class GuildLanguageManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
     private readonly guildLanguages: Map<string, string> = new Map();
     private readonly defaultLocale: string;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Language');
         this.defaultLocale = bot.config.bot.i18n.defaultLocale;
     }
 
@@ -15,7 +19,7 @@ export class GuildLanguageManager {
         try {
             const db = this.bot.databaseManager?.getDatabase();
             if (!db) {
-                this.bot.logger.error(this.bot.shardId, '[GuildLanguageManager] Database is not initialized.');
+                this.#log.error('Database is not initialized');
                 return;
             }
 
@@ -26,9 +30,9 @@ export class GuildLanguageManager {
                 this.guildLanguages.set(row.guild_id, row.language);
             }
 
-            this.bot.logger.log(this.bot.shardId, `[GuildLanguageManager] Initialized with ${this.guildLanguages.size} guild-specific language(s)`);
+            this.#log.info('Loaded server languages', { count: this.guildLanguages.size });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[GuildLanguageManager] Failed to initialize: ${error}`);
+            this.#log.error('Failed to initialize', error);
         }
     }
 
@@ -39,7 +43,7 @@ export class GuildLanguageManager {
     public set(guildId: string, language: string): void {
         try {
             if (!this.bot.databaseManager?.getDatabase()) {
-                this.bot.logger.error(this.bot.shardId, '[GuildLanguageManager] Database is not initialized.');
+                this.#log.error('Database is not initialized');
                 return;
             }
 
@@ -50,7 +54,7 @@ export class GuildLanguageManager {
             }, guildId, language);
             this.guildLanguages.set(guildId, language);
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[GuildLanguageManager] Failed to set language for guild ${guildId}: ${error}`);
+            this.#log.error('Failed to set the language', error, { guildId });
         }
     }
 

@@ -1,7 +1,6 @@
 import { Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { DJManager } from '../../lib/DjManager.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
 import { PlaylistSession } from '../../lib/PlaylistSession.js';
@@ -53,7 +52,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${oldState.member?.guild.name}) ${oldState.member?.user.username} left channel${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member left a voice channel', { guild: oldState.member?.guild.name, user: oldState.member?.user.username });
         }
 
         // If the member who left is a bot, ignore
@@ -98,7 +97,11 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${newState.member?.guild.name}) ${newState.member?.user.username} joined channel ${newState.channel?.name}${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member joined a voice channel', {
+                guild: newState.member?.guild.name,
+                user: newState.member?.user.username,
+                channel: newState.channel?.name
+            });
         }
 
         // If the member who joined is a bot, ignore
@@ -136,7 +139,12 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${newState.member?.guild.name}) ${newState.member?.user.username} moved channel ${oldState.channel?.name} to ${newState.channel?.name}${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member moved to another voice channel', {
+                guild: newState.member?.guild.name,
+                user: newState.member?.user.username,
+                from: oldState.channel?.name,
+                to: newState.channel?.name
+            });
         }
 
         // If the member who moved is a bot, ignore
@@ -226,7 +234,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
                 }
             }
             catch (error) {
-                bot.logger.error( bot.shardId, `[VoiceStateUpdate] Auto-leave timeout error for guild ${guildId}: ${error}`);
+                bot.logger.child('VoiceState').error('Failed to leave after the timeout', error, { guildId });
             }
         }, bot.config.bot.autoLeave.cooldown);
     }

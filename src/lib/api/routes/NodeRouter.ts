@@ -59,7 +59,7 @@ export class NodeRouter extends BaseRouter {
             return ok(res, { items: nodesStatusList });
         }
         catch (error) {
-            this.bot.logger.api( `Error while fetching node data: ${error}`);
+            this.log.error('Failed to fetch node data', error);
             return problem(res, {
                 status: 503,
                 title: 'Node status unavailable',

@@ -2,6 +2,7 @@ import { embeds } from '../embeds/index.js';
 import { PlayerSession } from './PlayerSession.js';
 import { setBotPresence } from '../utils/functions/setBotPresence.js';
 
+import type { Logger } from './logger/Logger.js';
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../@types/index.js';
@@ -19,10 +20,12 @@ const SETTING_KEY = 'maintenance';
  * and every shard, and survives a restart. It is read on every check, like the blacklist.
  */
 export class MaintenanceManager {
+    readonly #log: Logger;
     readonly #bot: Bot;
 
     constructor(bot: Bot) {
         this.#bot = bot;
+        this.#log = bot.logger.child('Maintenance');
     }
 
     /**
@@ -38,7 +41,7 @@ export class MaintenanceManager {
             const row = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
             return row?.value === '1';
         } catch (error) {
-            this.#bot.logger.error(this.#bot.shardId, `[MaintenanceManager] Failed to read the maintenance flag: ${error}`);
+            this.#log.error('Failed to read the maintenance flag', error);
             return false;
         }
     }
@@ -55,7 +58,7 @@ export class MaintenanceManager {
             }, enabled ? '1' : '0');
             return this.isEnabled() === enabled;
         } catch (error) {
-            this.#bot.logger.error(this.#bot.shardId, `[MaintenanceManager] Failed to store the maintenance flag: ${error}`);
+            this.#log.error('Failed to store the maintenance flag', error);
             return false;
         }
     }
@@ -88,7 +91,7 @@ export class MaintenanceManager {
         if (channel && 'send' in channel) {
             const lng = this.#bot.guildLanguageManager?.get(player.guildId);
             await channel.send({ embeds: [embeds.maintenanceStart(this.#bot, lng)] }).catch((error) => {
-                this.#bot.logger.error(this.#bot.shardId, `[MaintenanceManager] Failed to notify guild "${player.guildId}": ${error}`);
+                this.#log.error('Failed to notify the server', error, { guildId: player.guildId });
             });
         }
 

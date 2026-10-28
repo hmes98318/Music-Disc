@@ -1,5 +1,11 @@
 import { loadControllerI18Next, loadDatabase, loadLocalNode, loadSite, setEnvironment } from './loader/index.js';
-import { Logger } from './lib/Logger.js';
+import { collectSecrets } from './lib/logger/collectSecrets.js';
+import { ConsoleSink } from './lib/logger/ConsoleSink.js';
+import { FileSink } from './lib/logger/FileSink.js';
+import { Logger } from './lib/logger/Logger.js';
+import { LogStore } from './lib/logger/LogStore.js';
+import { logProcessErrors } from './lib/logger/processErrors.js';
+import { ShardLogReceiver } from './lib/logger/ShardLogReceiver.js';
 import { MaintenanceManager } from './lib/MaintenanceManager.js';
 import { LocalNodeController } from './lib/localnode/LocalNodeController.js';
 import { ShardSupervisor } from './lib/shard/ShardSupervisor.js';
@@ -17,20 +23,33 @@ export class Controller {
     #shardSupervisor: ShardSupervisor;
     #localNodeController: LocalNodeController;
     #shutdown: ControllerShutdown;
+    #logStore: LogStore;
+    readonly #log: Logger;
 
     constructor() {
+        const fileSink = new FileSink(cst.logger.logDir);
+        this.#logStore = new LogStore(5_000, fileSink.readCurrent());
+
+        // The controller is the only process that prints and writes, the records of the shards included
+        const sinks = [new ConsoleSink(), fileSink, this.#logStore];
+        const logger = new Logger('main', sinks);
+        logProcessErrors(logger, true);
+        this.#log = logger.child('Controller');
+
         this.#bot = {
-            shardId: -1,
             blacklist: cst.config.blacklist,
             config: cst.config,
-            logger: new Logger(cst.logger.format, cst.logger.logDir),
+            logger,
             sysInfo: {} as SystemInfo,
             i18n: null,
             lang: null
         } as unknown as Bot;
 
-        setEnvironment(this.#bot.config, this.#bot.logger);
-        this.#bot.logger.shard( 'Set environment variables.');
+        setEnvironment(this.#bot.config, logger);
+        logger.setLevel(this.#bot.config.logger.level);
+        fileSink.retentionDays = this.#bot.config.logger.retentionDays;
+        void fileSink.maintain();
+        this.#log.debug('Configuration loaded');
 
         // The web dashboard switches maintenance mode; the flag is shared with the shards through the database
         this.#bot.maintenanceManager = new MaintenanceManager(this.#bot);
@@ -38,8 +57,9 @@ export class Controller {
         this.#shardManager = new ShardingController();
         this.#shardSupervisor = new ShardSupervisor(this.#bot, this.#shardManager.manager);
         this.#shardSupervisor.attach();
-        // Register IPC listener so all shard log messages are routed through this Logger instance.
-        this.#bot.logger.attachShardManager(this.#shardManager.manager);
+        new ShardLogReceiver(sinks).attach(this.#shardManager.manager);
+        // After the ShardingController, which reads the token from `.env`
+        logger.addSecrets(collectSecrets(this.#bot.config));
 
         this.#localNodeController = new LocalNodeController(
             this.#bot.config.localNode.downloadLink!,
@@ -53,14 +73,15 @@ export class Controller {
 
 
     public async init() {
-        this.#bot.sysInfo = await getSysInfo();
+        this.#bot.sysInfo = await getSysInfo(this.#log);
 
         try {
             await this.#start();
         } catch (error) {
             // A shutdown during the startup makes the step that is running fail
             if (!this.#shutdown.isActive) {
-                throw error;
+                this.#log.error('Failed to start the bot', error);
+                await this.#shutdown.start('startup failed', 1);
             }
         }
     }
@@ -83,10 +104,9 @@ export class Controller {
         if (this.#shutdown.isActive) return;
 
         if (this.#bot.config.webDashboard.enabled) {
-            this.#shutdown.setApiServer(await loadSite(this.#bot, this.#shardSupervisor, this.#localNodeController));
+            this.#shutdown.setApiServer(await loadSite(this.#bot, this.#shardSupervisor, this.#localNodeController, this.#logStore));
         }
 
-        this.#bot.logger.shard( cst.color.green + '*** ShardingController initialization completed ***' + cst.color.white);
-        this.#bot.logger.shard( 'Launching sharding process...');
+        this.#log.info('Bot started');
     }
 }

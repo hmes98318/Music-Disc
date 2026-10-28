@@ -109,7 +109,7 @@ export class ShardRouter extends BaseRouter {
                 return this.#problem(res, error);
             }
 
-            this.bot.logger.api( `Failed to start the shard operation: ${error}`);
+            this.log.error('Failed to start the shard operation', error);
             return problem(res, {
                 status: 500,
                 title: 'Shard operation failed',

@@ -37,12 +37,12 @@ export abstract class BaseCommand {
             // Execute command logic
             await this.run(bot, client, context);
         } catch (error) {
-            bot.logger.error( bot.shardId, `[${this.getMetadata(bot).name}] Command error: ${error}`);
+            bot.logger.child('Command').error('Command failed', error, { command: this.getMetadata(bot).name });
 
             try {
                 await context.replyError(bot, context.t('events:ERROR_COMMAND_EXECUTION'));
             } catch (replyError) {
-                bot.logger.error( bot.shardId, `Failed to send error message: ${replyError}`);
+                bot.logger.child('Command').error('Failed to send the error message', replyError);
             }
         }
     }

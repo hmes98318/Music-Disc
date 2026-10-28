@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'timers/promises';
 
 import { withTimeout } from '../../utils/functions/withTimeout.js';
 
+import type { Logger } from '../logger/Logger.js';
 import type { ChildProcess } from 'child_process';
 import type { ShardingManager } from 'discord.js';
 import type { ApiServer } from '../api/ApiServer.js';
@@ -21,6 +22,7 @@ export class ControllerShutdown {
     private static readonly REPEAT_WINDOW = 1_000;
     private static readonly TIMEOUT = 22_000;
 
+    readonly #log: Logger;
     readonly #bot: Bot;
     readonly #shardManager: ShardingManager;
     readonly #shardSupervisor: ShardSupervisor;
@@ -36,6 +38,7 @@ export class ControllerShutdown {
         localNodeController: LocalNodeController
     ) {
         this.#bot = bot;
+        this.#log = bot.logger.child('Shutdown');
         this.#shardManager = shardManager;
         this.#shardSupervisor = shardSupervisor;
         this.#localNodeController = localNodeController;
@@ -85,14 +88,15 @@ export class ControllerShutdown {
      * The exit code is 1 when a part did not close cleanly.
      *
      * @param {string} reason - What started the shutdown, for the log
+     * @param {number} exitCode - The exit code when every part closed cleanly
      */
-    public async start(reason: string): Promise<void> {
+    public async start(reason: string, exitCode: number = 0): Promise<void> {
         if (this.isActive) {
             return;
         }
         this.#startedAt = Date.now();
 
-        this.#bot.logger.shard(`[Shutdown] Shutting down (${reason}) ...`);
+        this.#log.info('Shutting down', { reason });
 
         setTimeout(() => void this.#forceExit('timed out'), ControllerShutdown.TIMEOUT);
 
@@ -107,13 +111,13 @@ export class ControllerShutdown {
             }
         } catch (error) {
             clean = false;
-            this.#bot.logger.shard(`[Shutdown] Failed to stop the local Lavalink node: ${error}`);
+            this.#log.error('Failed to stop the local Lavalink node', error);
         }
 
         this.#bot.databaseManager?.close();
-        this.#bot.logger.shard('[Shutdown] Bot closed.');
+        this.#log.info('Bot closed');
 
-        await this.#exit(clean ? 0 : 1);
+        await this.#exit(clean ? exitCode : 1);
     }
 
     #handleSignal(signal: string): void {
@@ -126,7 +130,7 @@ export class ControllerShutdown {
     }
 
     async #forceExit(reason: string): Promise<void> {
-        this.#bot.logger.shard(`[Shutdown] Forcing exit: ${reason}`);
+        this.#log.warn('Forcing exit', { reason });
 
         for (const shard of this.#shardManager.shards.values()) {
             shard.process?.kill('SIGKILL');

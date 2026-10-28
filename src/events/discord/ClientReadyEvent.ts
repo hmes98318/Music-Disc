@@ -4,7 +4,6 @@ import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { getSysInfo } from '../../utils/functions/getSysInfo.js';
 import { setBotPresence } from '../../utils/functions/setBotPresence.js';
 import { setIdleVoiceStatus } from '../../utils/functions/setVoiceStatus.js';
-import { cst } from '../../utils/constants.js';
 
 import { buildSlashCommandsWithLocalizations } from '../../utils/buildSlashCommandLocalizations.js';
 
@@ -22,29 +21,26 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
     }
 
     public async execute(bot: Bot, client: Client): Promise<void> {
-        bot.sysInfo = await getSysInfo();
+        bot.sysInfo = await getSysInfo(bot.logger.child('App'));
 
-        const release = {
-            bot: `${bot.config.bot.name}: ${cst.color.cyan}${bot.sysInfo.bot_version}${cst.color.white}`,
-            nodejs: `Node.js:    ${cst.color.cyan}${bot.sysInfo.node_version}${cst.color.white}`,
-            djs: `Discord.js: ${cst.color.cyan}${bot.sysInfo.dc_version}${cst.color.white}`,
-            shark: `LavaShark:  ${cst.color.cyan}${bot.sysInfo.shark_version}${cst.color.white}`,
-        };
+        const log = bot.logger.child('App');
 
-        bot.logger.log( bot.shardId, `+-----------------------+`);
-        bot.logger.log( bot.shardId, `| ${release.bot.padEnd(30, ' ')} |`);
-        bot.logger.log( bot.shardId, `| ${release.nodejs.padEnd(30, ' ')} |`);
-        bot.logger.log( bot.shardId, `| ${release.djs.padEnd(30, ' ')} |`);
-        bot.logger.log( bot.shardId, `| ${release.shark.padEnd(30, ' ')} |`);
-        bot.logger.log( bot.shardId, `+-----------------------+`);
+        log.info('Versions', {
+            bot: bot.sysInfo.bot_version,
+            node: bot.sysInfo.node_version,
+            discordjs: bot.sysInfo.dc_version,
+            lavashark: bot.sysInfo.shark_version
+        });
 
         await this.#registerSlashCommands(bot, client);
         await this.#initializeLavalink(bot, client);
         this.#setupBotPresence(bot, client);
         await this.#validateConfiguration(bot, client);
 
-        bot.logger.discord( bot.shardId, `>>> Logged in as ${client.user?.username}`);
-        bot.logger.log( bot.shardId, `${cst.color.green}*** Launched shard ${bot.shardId + 1} / ${client.shard?.count} ***${cst.color.white}`);
+        log.info('Shard is ready', {
+            user: client.user?.username,
+            shard: `${(client.shard?.ids[0] ?? 0) + 1}/${client.shard?.count ?? 1}`
+        });
 
         if (!client.shutdown?.isActive) {
             client.shardReporter?.start();
@@ -57,7 +53,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #registerSlashCommands(bot: Bot, client: Client): Promise<void> {
         if (bot.config.bot.slashCommand) {
-            bot.logger.log( bot.shardId, 'Enable slash command with i18n localizations.');
+            bot.logger.child('App').info('Registering the slash commands');
 
             const commands = client.commands.getAll();
             const slashCommands = buildSlashCommandsWithLocalizations(commands, bot);
@@ -65,7 +61,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             await client.application?.commands.set(slashCommands);
         }
         else {
-            bot.logger.log( bot.shardId, 'Disable slash command.');
+            bot.logger.child('App').info('Slash commands are disabled');
         }
     }
 
@@ -79,7 +75,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
             // No playback starts during maintenance, and the queues left by the last run are dropped
             if (bot.maintenanceManager?.isEnabled()) {
-                bot.logger.log( bot.shardId, 'Maintenance mode is on: skipping queue restore and auto-join.');
+                bot.logger.child('App').info('Maintenance mode is on, queues are not restored and no channel is joined');
                 await bot.maintenanceManager.apply(client);
                 return;
             }
@@ -92,7 +88,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
             if (client.shutdown?.isActive) return;
 
-            if (bot.shardId + 1 >= (client.shard?.count ?? 1)) {
+            if ((client.shard?.ids[0] ?? 0) + 1 >= (client.shard?.count ?? 1)) {
                 // Auto-join only if no persisted queue was restored for this channel
                 if (bot.config.bot.startupAutoJoin) {
                     const qp = client.queuePersistence;
@@ -102,7 +98,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
                     if (!hasPersistedData) {
                         await this.#handleAutoJoin(bot, client);
                     } else {
-                        bot.logger.log( bot.shardId, 'Skipping auto-join: queue persistence restored for this channel.');
+                        bot.logger.child('App').info('Not joining the channel, its queue was restored');
                     }
                 }
             }
@@ -130,10 +126,10 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             }
 
             if (queues.length > 0) {
-                bot.logger.log( bot.shardId, `Restored ${queues.length} persisted queue(s) on startup.`);
+                bot.logger.child('App').info('Restored the saved queues', { count: queues.length });
             }
         } catch (error) {
-            bot.logger.error( bot.shardId, `Failed to restore persisted queues: ${error}`);
+            bot.logger.child('App').error('Failed to restore the saved queues', error);
         }
     }
 
@@ -145,8 +141,8 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
         const channel = await client.channels.fetch(bot.config.bot.specifyVoiceChannel ?? '0');
 
         if (!channel || channel.type !== ChannelType.GuildVoice) {
-            bot.logger.log( bot.shardId, `The specified voice channel not found, set to disabled. (${bot.config.bot.specifyVoiceChannel})`);
-            bot.logger.log( bot.shardId, `The specifyVoiceChannel value is incorrect, set startupAutoJoin to disabled.`);
+            bot.logger.child('App').warn('specifyVoiceChannel was not found, disabled', { channelId: bot.config.bot.specifyVoiceChannel });
+            bot.logger.child('App').warn('specifyVoiceChannel is incorrect, startupAutoJoin disabled');
 
             bot.config.bot.specifyVoiceChannel = null;
             bot.config.bot.startupAutoJoin = false;
@@ -173,14 +169,14 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
         try {
             // Connects to the voice channel
             await player.connect();
-            bot.logger.log( bot.shardId, `Auto join voice channel : ${(channel as any).name || 'Unknown channel'} (${bot.config.bot.specifyVoiceChannel})`);
+            bot.logger.child('App').info('Joining the voice channel', { channel: (channel as any).name, channelId: bot.config.bot.specifyVoiceChannel });
 
             // Set idle voice status after auto-join
             if (bot.config.bot.voiceStatusIdleText && bot.config.bot.voiceStatusEmojis.length > 0) {
                 await setIdleVoiceStatus(bot, client, channel.id);
             }
         } catch (error) {
-            bot.logger.error( bot.shardId, 'Error startup auto joining channel: ' + error);
+            bot.logger.child('App').error('Failed to join the voice channel at startup', error);
         }
     }
 
@@ -205,11 +201,11 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             const channel = await client.channels.fetch(bot.config.bot.specifyMessageChannel);
 
             if (!channel) {
-                bot.logger.log( bot.shardId, `The specified message channel not found, set to disabled. (${bot.config.bot.specifyMessageChannel})`);
+                bot.logger.child('App').warn('specifyMessageChannel was not found, disabled', { channelId: bot.config.bot.specifyMessageChannel });
                 bot.config.bot.specifyMessageChannel = null;
             }
             else {
-                bot.logger.log( bot.shardId, `Set specify message channel : ${(channel as any).name || 'Unknown channel'} (${bot.config.bot.specifyMessageChannel})`);
+                bot.logger.child('App').info('specifyMessageChannel is set', { channel: (channel as any).name, channelId: bot.config.bot.specifyMessageChannel });
             }
         }
 
@@ -218,24 +214,24 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             const channel = await client.channels.fetch(bot.config.bot.specifyVoiceChannel);
 
             if (!channel) {
-                bot.logger.log( bot.shardId, `The specified voice channel not found, set to disabled. (${bot.config.bot.specifyVoiceChannel})`);
-                bot.logger.log( bot.shardId, `The specifyVoiceChannel value is incorrect, set startupAutoJoin to disabled.`);
+                bot.logger.child('App').warn('specifyVoiceChannel was not found, disabled', { channelId: bot.config.bot.specifyVoiceChannel });
+                bot.logger.child('App').warn('specifyVoiceChannel is incorrect, startupAutoJoin disabled');
 
                 bot.config.bot.specifyVoiceChannel = null;
                 bot.config.bot.startupAutoJoin = false;
             }
             else {
-                bot.logger.log( bot.shardId, `Set specify voice channel : ${(channel as any).name || 'Unknown channel'} (${bot.config.bot.specifyVoiceChannel})`);
+                bot.logger.child('App').info('specifyVoiceChannel is set', { channel: (channel as any).name, channelId: bot.config.bot.specifyVoiceChannel });
 
                 if (bot.config.bot.startupAutoJoin) {
-                    bot.logger.log( bot.shardId, `Set startupAutoJoin Enabled.`);
+                    bot.logger.child('App').info('startupAutoJoin is enabled');
                 }
                 else {
-                    bot.logger.log( bot.shardId, `Set startupAutoJoin to disabled.`);
+                    bot.logger.child('App').info('startupAutoJoin is disabled');
                 }
             }
         }
 
-        bot.logger.log( bot.shardId, `Set admin as user ID : ${JSON.stringify(bot.config.bot.admin)}`);
+        bot.logger.child('App').info('Admins', { users: bot.config.bot.admin.join(', ') });
     }
 }

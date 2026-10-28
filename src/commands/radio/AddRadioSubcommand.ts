@@ -48,7 +48,7 @@ export class AddRadioSubcommand extends BaseRadioSubcommand {
         // A station must be a live stream; tracks and playlists belong in /playlist add
         const lookup = await lookupUrl(client.lavashark, url);
         if (lookup.status === 'ERROR') {
-            bot.logger.error(bot.shardId, `[RadioCommand] Failed to resolve ${url}: ${lookup.reason}`);
+            context.bot.logger.child('Radio').error('Failed to resolve the URL', undefined, { url, reason: lookup.reason });
             await command.replyEphemeralError(bot, command.t('commands:ERROR_PLAY_SEARCH', { reason: lookup.reason }));
             return;
         }

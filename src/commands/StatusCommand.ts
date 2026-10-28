@@ -28,7 +28,7 @@ export class StatusCommand extends BaseCommand {
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
         const botPing = `${Math.abs(Date.now() - context.createdTimestamp)}ms`;
-        const sysload = await sysusage.cpu();
+        const sysload = await sysusage.cpu(bot.logger.child('Command'));
         const pingList = await client.lavashark.nodesPing();
 
         // Get nodes status
@@ -68,7 +68,7 @@ export class StatusCommand extends BaseCommand {
             playing: summary.players
         };
 
-        bot.logger.log( bot.shardId, 'nodesStatus: ' + JSON.stringify(nodesStatus));
+        bot.logger.child('Command').debug('Node status', { nodes: JSON.stringify(nodesStatus) });
 
         await context.reply({
             embeds: [

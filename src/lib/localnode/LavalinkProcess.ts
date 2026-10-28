@@ -12,14 +12,12 @@ class LavalinkProcess {
 
     public pid!: number;
     public lavalinkJarPath: string;
-    public outputLog: boolean;
 
     #lavalinkProcess!: child_process.ChildProcessWithoutNullStreams;
     #isStopping: boolean;
 
     constructor(lavalinkJarPath: any) {
         this.lavalinkJarPath = String(lavalinkJarPath);
-        this.outputLog = true;
         this.#isStopping = false;
         this.#startLavalink(this.lavalinkJarPath);
     }
@@ -61,22 +59,17 @@ class LavalinkProcess {
     }
 
     #eventHandle() {
-        this.#lavalinkProcess.on('exit', (code, signal) => {
-            console.log(`[localNode] process exited with code ${code ?? signal}`);
+        this.#lavalinkProcess.on('exit', (code) => {
             process.exit(this.#isStopping ? 0 : (code ?? 1));
         });
 
 
         this.#lavalinkProcess.stdout.on('data', (data) => {
-            if (this.outputLog) console.log(`[localNode][out] ${data}`);
-
             // Deserialization
             data = Buffer.from(data).toString('utf-8');
             this.#send(data);
 
             if (data.includes('Lavalink is ready to accept connections.')) {
-                this.outputLog = false;
-
                 this.#send('LAVALINK_READY');
                 this.#send(`LAVALINK_PID_${this.pid}`);
             }
@@ -89,8 +82,6 @@ class LavalinkProcess {
         });
 
         this.#lavalinkProcess.stderr.on('data', (data) => {
-            //console.error(`[localNode][err] ${data}`);
-
             // Deserialization
             data = Buffer.from(data).toString('utf-8');
             this.#send(data);

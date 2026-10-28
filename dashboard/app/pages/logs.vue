@@ -23,7 +23,9 @@
                 :stretch="true"
                 :empty-text="$t('localnode.emptyLogs')"
                 @reach-top="loadOlderLogs"
-            />
+            >
+                <LogRecords :records="logStream.logs.value" />
+            </LogConsole>
         </div>
     </div>
 </template>

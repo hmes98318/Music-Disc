@@ -1,7 +1,6 @@
 import { ChannelType, Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { CommandContext } from '../../commands/base/CommandContext.js';
 import { CommandValidator } from './base/CommandValidator.js';
 
@@ -83,10 +82,14 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
         if (!voiceValidation.valid) return;
 
         // Log command execution
-        bot.logger.discord(
-            bot.shardId,
-            `[messageCreate] (${cst.color.grey}${message.guild.name}${cst.color.white}) ${message.author.username} : ${message.content}`
-        );
+        bot.logger.child('Command').info('Text command', {
+            command: commandName,
+            guild: message.guild.name,
+            guildId: message.guild.id,
+            user: message.author.username,
+            userId: message.author.id
+        });
+        bot.logger.child('Command').debug('Text command content', { content: message.content, userId: message.author.id });
 
         // Ensure guild cache
         const cacheValidation = await CommandValidator.ensureGuildCache(

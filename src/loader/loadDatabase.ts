@@ -13,7 +13,7 @@ export const loadDatabase = async (bot: Bot): Promise<void> => {
     try {
         bot.databaseManager.initialize();
     } catch (error) {
-        bot.logger.error(bot.shardId, `[DatabaseManager] ${error}`);
+        bot.logger.child('Database').error('Failed to open the database', error);
         await bot.logger.flush();
         process.exit(1);
     }

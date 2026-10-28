@@ -34,7 +34,7 @@ export class DashboardCommand extends BaseCommand {
         try {
             await player.dashboardMsg.delete();
         } catch (error) {
-            bot.logger.error( bot.shardId, 'Dashboard delete error:' + error);
+            bot.logger.child('Command').error('Failed to delete the dashboard', error);
         }
 
         // Initialize new dashboard

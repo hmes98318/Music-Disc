@@ -28,6 +28,13 @@ describe('serializeError', () => {
         assert.match(result.stack ?? '', /Caused by: TypeError: inner/);
     });
 
+    it('takes the message of an AggregateError from its errors', () => {
+        const result = serializeError(new AggregateError([new Error('refused on ::1'), new Error('refused on 127.0.0.1')]));
+
+        assert.equal(result.message, 'refused on ::1; refused on 127.0.0.1');
+        assert.match(result.stack ?? '', /^AggregateError: refused on ::1; refused on 127\.0\.0\.1\n/);
+    });
+
     it('describes a value that is not an error', () => {
         assert.deepEqual(serializeError({ status: 500 }), { name: 'NonError', message: '{"status":500}' });
         assert.deepEqual(serializeError('nope'), { name: 'NonError', message: 'nope' });

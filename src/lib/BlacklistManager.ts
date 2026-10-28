@@ -1,5 +1,7 @@
 import type { BlacklistedUserTableRow, Bot } from '../@types/index.js';
 
+import type { Logger } from './logger/Logger.js';
+
 
 /**
  * Persistent global user blacklist.
@@ -8,10 +10,12 @@ import type { BlacklistedUserTableRow, Bot } from '../@types/index.js';
  * in-memory copy would not see a change made by another shard.
  */
 export class BlacklistManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Blacklist');
     }
 
     /**
@@ -32,7 +36,7 @@ export class BlacklistManager {
 
             return (changes ?? 0) > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to add user ${userId}: ${error}`);
+            this.#log.error('Failed to add the user', error, { userId });
             return false;
         }
     }
@@ -50,7 +54,7 @@ export class BlacklistManager {
 
             return (changes ?? 0) > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to remove user ${userId}: ${error}`);
+            this.#log.error('Failed to remove the user', error, { userId });
             return false;
         }
     }
@@ -66,7 +70,7 @@ export class BlacklistManager {
 
             return rows?.map((row) => row.user_id) ?? [];
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to list users: ${error}`);
+            this.#log.error('Failed to list the users', error);
             return [];
         }
     }
@@ -82,7 +86,7 @@ export class BlacklistManager {
 
             return row !== undefined;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to check user ${userId}: ${error}`);
+            this.#log.error('Failed to check the user', error, { userId });
             return false;
         }
     }
