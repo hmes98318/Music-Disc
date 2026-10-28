@@ -133,8 +133,8 @@ export const useApi = () => {
     const stopShard = (shardId: number) =>
         request<ShardOperationResult>('DELETE', `/shards/${shardId}/process`);
 
-    const getBotLogs = (query: LogQuery = {}) =>
-        request<LogsPage<BotLogRecord>>('GET', '/logs/bot', {
+    const getBotLogs = (query: LogQuery & BotLogFilters = {}) =>
+        request<BotLogsPage>('GET', '/logs/bot', {
             query: query as Record<string, string | number | boolean | null | undefined>,
         });
 
@@ -394,6 +394,23 @@ export interface BotLogRecord {
         code?: string | number;
     };
 }
+
+export interface BotLogFilters {
+    /** The least severe level to show */
+    level?: BotLogRecord['level'];
+    source?: string;
+    scope?: string;
+    /** Text to look for */
+    q?: string;
+}
+
+/** The processes and modules that have records */
+export interface BotLogFacets {
+    scopes: string[];
+    sources: BotLogRecord['source'][];
+}
+
+export type BotLogsPage = LogsPage<BotLogRecord> & { facets: BotLogFacets };
 
 export interface LogsPage<T = LogEntry> {
     items: T[];

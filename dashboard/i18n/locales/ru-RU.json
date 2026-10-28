@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "Логи",
-    "autoScroll": "Автопрокрутка",
-    "clear": "Очистить",
-    "searchLogs": "Поиск по логам..."
+    "searchLogs": "Поиск по логам...",
+    "clear": "Сбросить фильтры",
+    "level": "Уровень",
+    "source": "Источник",
+    "scope": "Модуль",
+    "allLevels": "Все уровни",
+    "levelAndAbove": "{level} и выше",
+    "allSources": "Все источники",
+    "mainProcess": "Главный процесс",
+    "allScopes": "Все модули",
+    "noMatches": "Нет подходящих записей."
   },
   "maintenance": {
     "title": "Обслуживание",

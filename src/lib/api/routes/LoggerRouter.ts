@@ -1,5 +1,5 @@
 import { ok } from '../http.js';
-import { paginatedLogsQuerySchema } from '../validators/schemas.js';
+import { botLogsQuerySchema } from '../validators/schemas.js';
 import { validateQuery } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
 
@@ -8,7 +8,7 @@ import type { Request, Response } from 'express';
 
 /**
  * Handles bot logger routes:
- *   GET /api/logs/bot - Return a cursor-paginated slice of the log records
+ *   GET /api/logs/bot - Return a cursor-paginated slice of the log records that match the filters
  */
 export class LoggerRouter extends BaseRouter {
     constructor(...args: ConstructorParameters<typeof BaseRouter>) {
@@ -22,13 +22,14 @@ export class LoggerRouter extends BaseRouter {
 
     /**
      * GET /api/logs/bot
-     * Query: limit, before, after
-     * Response: cursor-paginated log records, newest first.
+     * Query: limit, before, after, level (the least severe), source, scope, q
+     * Response: cursor-paginated log records, newest first, and the values that can be filtered on.
      */
     #getLogs(req: Request, res: Response): Response {
-        const query = validateQuery(paginatedLogsQuerySchema, req, res);
+        const query = validateQuery(botLogsQuerySchema, req, res);
         if (!query) return res;
 
-        return ok(res, this.logStore.query(query));
+        const { q, ...filters } = query;
+        return ok(res, { ...this.logStore.query({ ...filters, search: q }), facets: this.logStore.facets });
     }
 }

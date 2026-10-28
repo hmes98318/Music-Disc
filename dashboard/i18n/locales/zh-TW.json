@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "日誌",
-    "autoScroll": "自動滾動",
-    "clear": "清除",
-    "searchLogs": "搜尋日誌..."
+    "searchLogs": "搜尋日誌...",
+    "clear": "清除篩選",
+    "level": "等級",
+    "source": "來源",
+    "scope": "模組",
+    "allLevels": "所有等級",
+    "levelAndAbove": "{level} 以上",
+    "allSources": "所有來源",
+    "mainProcess": "主程序",
+    "allScopes": "所有模組",
+    "noMatches": "沒有符合的紀錄。"
   },
   "maintenance": {
     "title": "維護",

@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "Günlükler",
-    "autoScroll": "Otomatik Kaydır",
-    "clear": "Temizle",
-    "searchLogs": "Günlüklerde ara..."
+    "searchLogs": "Günlüklerde ara...",
+    "clear": "Filtreleri temizle",
+    "level": "Seviye",
+    "source": "Kaynak",
+    "scope": "Modül",
+    "allLevels": "Tüm seviyeler",
+    "levelAndAbove": "{level} ve üzeri",
+    "allSources": "Tüm kaynaklar",
+    "mainProcess": "Ana süreç",
+    "allScopes": "Tüm modüller",
+    "noMatches": "Eşleşen kayıt yok."
   },
   "maintenance": {
     "title": "Bakım",

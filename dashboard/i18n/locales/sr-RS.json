@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "Дневници",
-    "autoScroll": "Аутоматско скроловање",
-    "clear": "Очисти",
-    "searchLogs": "Претражи дневнике..."
+    "searchLogs": "Претражи дневнике...",
+    "clear": "Обриши филтере",
+    "level": "Ниво",
+    "source": "Извор",
+    "scope": "Модул",
+    "allLevels": "Сви нивои",
+    "levelAndAbove": "{level} и више",
+    "allSources": "Сви извори",
+    "mainProcess": "Главни процес",
+    "allScopes": "Сви модули",
+    "noMatches": "Нема одговарајућих записа."
   },
   "maintenance": {
     "title": "Одржавање",

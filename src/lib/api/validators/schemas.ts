@@ -35,6 +35,13 @@ export const paginatedLogsQuerySchema = z.object({
 
 export type PaginatedLogsQuery = z.infer<typeof paginatedLogsQuerySchema>;
 
+export const botLogsQuerySchema = paginatedLogsQuerySchema.safeExtend({
+    level: z.enum(['error', 'warn', 'info', 'debug']).optional(),
+    source: z.union([z.literal('main'), z.coerce.number().int().min(0)]).optional(),
+    scope: z.string().min(1).max(40).optional(),
+    q: z.string().max(200).optional(),
+});
+
 export const guildIdParamsSchema = z.object({
     guildID: snowflakeSchema,
 });

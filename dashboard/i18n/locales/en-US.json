@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "Logs",
-    "autoScroll": "Auto scroll",
-    "clear": "Clear",
-    "searchLogs": "Search logs..."
+    "searchLogs": "Search logs...",
+    "clear": "Clear filters",
+    "level": "Level",
+    "source": "Source",
+    "scope": "Module",
+    "allLevels": "All levels",
+    "levelAndAbove": "{level} and above",
+    "allSources": "All sources",
+    "mainProcess": "Main process",
+    "allScopes": "All modules",
+    "noMatches": "No matching logs."
   },
   "maintenance": {
     "title": "Maintenance",

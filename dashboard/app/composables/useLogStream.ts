@@ -30,6 +30,9 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
     const totalItems = ref(0);
     const sourceId = ref('');
 
+    /** Grows with every reload of the list; the answer of an earlier request is then dropped */
+    let generation = 0;
+
     // Convert descending API order (newest-first) to ascending display order
     function toAscending(entries: T[]): T[] {
         return [...entries].reverse();
@@ -44,9 +47,15 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
      * `scrollToBottom()` measures scrollHeight.
      */
     async function fetchInitial(onReady?: () => void): Promise<void> {
+        const current = ++generation;
         loading.value = true;
+        // What is shown may belong to another query
+        logs.value = [];
+        hasOlder.value = false;
         try {
             const page = await fetcher({ limit: PAGE_SIZE });
+            if (current !== generation) return;
+
             logs.value = toAscending(page.items);
             hasOlder.value = page.pagination.hasOlder;
             totalItems.value = page.pagination.totalItems;
@@ -54,8 +63,9 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
         } catch {
             // Keep the empty state; next auto-refresh may succeed
         } finally {
-            loading.value = false;
+            if (current === generation) loading.value = false;
         }
+        if (current !== generation) return;
         // Logs are now visible in DOM — wait one tick then invoke the callback
         await nextTick();
         onReady?.();
@@ -75,9 +85,11 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
         if (oldestCursor == null) return;
 
         const snapshot = captureSnapshot();
+        const current = generation;
         loadingOlder.value = true;
         try {
             const page = await fetcher({ before: oldestCursor, limit: PAGE_SIZE });
+            if (current !== generation) return;
 
             if (sourceId.value && page.sourceId !== sourceId.value) {
                 await reset();
@@ -109,9 +121,11 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
 
         const latestCursor = logs.value.at(-1)?.cursor ?? 0;
         const shouldScroll = isNearBottom();
+        const current = generation;
         refreshing.value = true;
         try {
             const result = await collectLatestEntries(latestCursor);
+            if (current !== generation) return;
 
             // Source changed — full reset
             if (sourceId.value && result.sourceId !== sourceId.value) {

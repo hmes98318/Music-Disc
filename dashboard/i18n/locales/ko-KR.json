@@ -93,9 +93,17 @@
   },
   "logs": {
     "title": "로그",
-    "autoScroll": "자동 스크롤",
-    "clear": "지우기",
-    "searchLogs": "로그 검색..."
+    "searchLogs": "로그 검색...",
+    "clear": "필터 지우기",
+    "level": "레벨",
+    "source": "출처",
+    "scope": "모듈",
+    "allLevels": "모든 레벨",
+    "levelAndAbove": "{level} 이상",
+    "allSources": "모든 출처",
+    "mainProcess": "메인 프로세스",
+    "allScopes": "모든 모듈",
+    "noMatches": "일치하는 로그가 없습니다."
   },
   "maintenance": {
     "title": "유지보수",
