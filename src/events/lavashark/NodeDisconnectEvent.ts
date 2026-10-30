@@ -2,6 +2,7 @@ import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 
 import type { Client } from 'discord.js';
 import type { Node } from 'lavashark';
+import type { NodeOutageLog } from '../../lib/NodeOutageLog.js';
 import type { Bot } from '../../@types/index.js';
 
 
@@ -10,11 +11,18 @@ import type { Bot } from '../../@types/index.js';
  * Logs when a Lavalink node disconnects
  */
 export class NodeDisconnectEvent extends BaseLavaSharkEvent<'nodeDisconnect'> {
+    readonly #outages: NodeOutageLog;
+
+    public constructor(outages: NodeOutageLog) {
+        super();
+        this.#outages = outages;
+    }
+
     public getEventName(): 'nodeDisconnect' {
         return 'nodeDisconnect';
     }
 
-    public execute(bot: Bot, _client: Client, node: Node): void {
-        bot.logger.child('Lavalink').warn('Node disconnected', { node: node.identifier });
+    public execute(_bot: Bot, _client: Client, node: Node): void {
+        this.#outages.disconnected(node.identifier);
     }
 }

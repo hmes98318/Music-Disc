@@ -8,6 +8,7 @@ import { QueueEndEvent } from './QueueEndEvent.js';
 import { TrackAddEvent } from './TrackAddEvent.js';
 import { TrackEndEvent } from './TrackEndEvent.js';
 import { TrackStartEvent } from './TrackStartEvent.js';
+import { NodeOutageLog } from '../../lib/NodeOutageLog.js';
 
 import type { LavaSharkEventRegistry } from './base/LavaSharkEventRegistry.js';
 import type { Bot } from '../../@types/index.js';
@@ -19,11 +20,13 @@ import type { Bot } from '../../@types/index.js';
  * @param registry - LavaShark event registry instance
  * @param bot - Bot instance
  */
-export function registerAllLavaSharkEvents(registry: LavaSharkEventRegistry, _bot: Bot): void {
+export function registerAllLavaSharkEvents(registry: LavaSharkEventRegistry, bot: Bot): void {
+    const outages = new NodeOutageLog(bot.logger.child('Lavalink'));
+
     // Node events
-    registry.register(new ErrorEvent());
-    registry.register(new NodeConnectEvent());
-    registry.register(new NodeDisconnectEvent());
+    registry.register(new ErrorEvent(outages));
+    registry.register(new NodeConnectEvent(outages));
+    registry.register(new NodeDisconnectEvent(outages));
     registry.register(new NodeResumeEvent());
 
     // Player events
