@@ -43,7 +43,9 @@ export class LocalNodeRouter extends BaseRouter {
         const query = validateQuery(paginatedLogsQuerySchema, req, res);
         if (!query) return res as unknown as Response;
 
-        return ok(res, paginateLogLines(this.localNodeController.lavalinkLogs, query, this.localNodeController.getLogSourceId()));
+        const { lavalinkLogs, droppedLogLines } = this.localNodeController;
+
+        return ok(res, paginateLogLines(lavalinkLogs, query, this.localNodeController.getLogSourceId(), droppedLogLines));
     }
 
     /**

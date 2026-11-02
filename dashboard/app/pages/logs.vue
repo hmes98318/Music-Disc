@@ -122,6 +122,8 @@ async function refreshLogs() {
     await logStream.refreshLatest(
         () => logConsole.value?.isNearBottom() ?? true,
         () => logConsole.value?.scrollToBottom(),
+        () => logConsole.value?.captureSnapshot() ?? { scrollHeight: 0, scrollTop: 0 },
+        (s) => logConsole.value?.restoreSnapshot(s),
     );
 }
 

@@ -4,6 +4,8 @@ import type { LogQuery, LogsPage } from './useApi';
 export type LogScrollSnapshot = { scrollHeight: number; scrollTop: number };
 
 const PAGE_SIZE = 100;
+/** The server keeps this many entries, the page does not keep more */
+const MAX_ENTRIES = 5_000;
 
 /**
  * Log streaming composable.
@@ -113,10 +115,15 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
 
     /**
      * Polls for new entries since the current tail cursor.
-     * Appends genuinely new entries and optionally scrolls to the bottom if
-     * `isNearBottom()` returns true at the time of the call.
+     * Appends genuinely new entries, removing the oldest ones over MAX_ENTRIES,
+     * and scrolls to the bottom if `isNearBottom()` returns true at the time of the call.
      */
-    async function refreshLatest(isNearBottom: () => boolean, scrollToBottom: () => void): Promise<void> {
+    async function refreshLatest(
+        isNearBottom: () => boolean,
+        scrollToBottom: () => void,
+        captureSnapshot: () => LogScrollSnapshot,
+        restoreSnapshot: (s: LogScrollSnapshot) => void,
+    ): Promise<void> {
         if (loading.value || refreshing.value) return;
 
         const latestCursor = logs.value.at(-1)?.cursor ?? 0;
@@ -144,6 +151,15 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
             const existingCursors = new Set(logs.value.map((e) => e.cursor));
             const newEntries = toAscending(result.items).filter((e) => !existingCursors.has(e.cursor));
             if (newEntries.length === 0) return;
+
+            const excess = logs.value.length + newEntries.length - MAX_ENTRIES;
+            if (excess > 0) {
+                // Removed on its own, so that the lines being read stay where they are
+                const snapshot = captureSnapshot();
+                logs.value = logs.value.slice(excess);
+                restoreSnapshot(snapshot);
+                await nextTick();
+            }
 
             logs.value = [...logs.value, ...newEntries];
             if (shouldScroll) {

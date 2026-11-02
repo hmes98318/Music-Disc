@@ -22,6 +22,8 @@ export class LocalNodeController {
 
     /** Local node lavalink logs */
     public lavalinkLogs: string[];
+    /** Lines removed from the start of `lavalinkLogs` to keep it short */
+    public droppedLogLines = 0;
 
     /** Local node lavalink pid */
     public lavalinkPid: number | null;
@@ -207,6 +209,7 @@ export class LocalNodeController {
         this.#isStarting = true;
         this.#logGeneration += 1;
         this.lavalinkLogs = [];
+        this.droppedLogLines = 0;
 
         return new Promise<void>((resolve, reject) => {
             const __filename = fileURLToPath(import.meta.url);
@@ -405,7 +408,9 @@ export class LocalNodeController {
         this.lavalinkLogs.push(message);
 
         if (this.lavalinkLogs.length > LocalNodeController.MAX_LOG_LINES) {
-            this.lavalinkLogs.splice(0, this.lavalinkLogs.length - LocalNodeController.MAX_LOG_LINES);
+            const excess = this.lavalinkLogs.length - LocalNodeController.MAX_LOG_LINES;
+            this.lavalinkLogs.splice(0, excess);
+            this.droppedLogLines += excess;
         }
     }
 
