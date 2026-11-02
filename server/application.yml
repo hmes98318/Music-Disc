@@ -75,10 +75,9 @@ plugins:
       # your refreshToken.
       # refreshToken: "your_refreshToken"
 
-      # Set this if you don't want the OAuth flow to be triggered, if you intend to supply a refresh token later.
-      # Initialization is skipped automatically if a valid refresh token is supplied. Leave this commented if you're
-      # completing the OAuth flow for the first time/do not have a refresh token.
-      # skipInitialization: true
+      # Without a refresh token the OAuth flow is not started: it logs an error every few seconds until it is completed.
+      # Comment this out once to complete the flow and get your refresh token.
+      skipInitialization: true
     remoteCipher:
       url: "http://yt-cipher:8001"  # The base URL of your remote cipher server.
       password: "yt-cipher-token"   # The password to authenticate with your remote cipher server.

@@ -95,10 +95,10 @@ plugins:
 To obtain a refresh token for the first time:
 
 1. Keep `enabled: true`.
-2. Temporarily comment out `refreshToken`.
+2. Temporarily comment out `refreshToken` and `skipInitialization: true`.
 3. Start Lavalink.
 4. Check the logs and complete the OAuth authorization flow.
-5. Copy the refresh token from the logs into `application.yml`.
+5. Copy the refresh token from the logs into `application.yml` and restore `skipInitialization: true`.
 6. Restart Lavalink.
 
 ```bash
