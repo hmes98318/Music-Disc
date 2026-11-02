@@ -15,6 +15,13 @@ export abstract class BaseCommand {
     public abstract getMetadata(bot: Bot, lng?: string): CommandMetadata;
 
     /**
+     * Values to suggest while the user types an option declared with `autocomplete`
+     */
+    public getSuggestions(_bot: Bot, _guildId: string): string[] {
+        return [];
+    }
+
+    /**
      * Execute command logic (implemented by subclasses)
      * @param bot - Bot instance
      * @param client - Discord client

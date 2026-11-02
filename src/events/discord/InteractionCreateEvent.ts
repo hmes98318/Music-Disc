@@ -14,8 +14,9 @@ import { QueueButtonHandler } from '../../lib/handlers/QueueButtonHandler.js';
 import { LanguageSelectHandler } from '../../lib/handlers/LanguageSelectHandler.js';
 import { NodeSelectHandler } from '../../lib/handlers/NodeSelectHandler.js';
 import { DashboardButtonId, QueueButtonId, MusicButtonId } from '../../@types/index.js';
+import { toAutocompleteChoices } from '../../utils/functions/toAutocompleteChoices.js';
 
-import type { Client } from 'discord.js';
+import type { AutocompleteInteraction, Client } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
 
 
@@ -37,6 +38,9 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
 
         if (interaction.isButton()) {
             await this.#handleButtonInteraction(bot, client, interaction);
+        }
+        else if (interaction.isAutocomplete()) {
+            await this.#handleAutocomplete(bot, client, interaction);
         }
         else if (interaction.isStringSelectMenu()) {
             const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId!);
@@ -167,6 +171,23 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
         }
         catch (error) {
             bot.logger.child('Command').error('Dashboard button failed', error);
+        }
+    }
+
+    /**
+     * Suggest values for the option the user is typing
+     * @private
+     */
+    async #handleAutocomplete(bot: Bot, client: Client, interaction: AutocompleteInteraction): Promise<void> {
+        const cmd = client.commands.get(interaction.commandName);
+        if (!cmd) return;
+
+        try {
+            const values = cmd.getSuggestions(bot, interaction.guildId!);
+            await interaction.respond(toAutocompleteChoices(values, interaction.options.getFocused()));
+        } catch (error) {
+            // Discord drops the request after 3 seconds, the user just types the name
+            bot.logger.child('Command').warn('Failed to suggest values', { command: interaction.commandName, reason: String(error) });
         }
     }
 

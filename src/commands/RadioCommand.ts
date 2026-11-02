@@ -10,6 +10,7 @@ import { PlayRadioSubcommand } from './radio/PlayRadioSubcommand.js';
 import { RemoveRadioSubcommand } from './radio/RemoveRadioSubcommand.js';
 
 import type {
+    ApplicationCommandAutocompleteStringOptionData,
     ApplicationCommandStringOptionData,
     ApplicationCommandSubCommandData,
     Client,
@@ -48,7 +49,7 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
             showHelp: true,
             sendTyping: true,
             options: [
-                this.createSubcommand('play', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_PLAY', [this.createNameOption(lng)], lng),
+                this.createSubcommand('play', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_PLAY', [this.createSavedNameOption(lng)], lng),
                 this.createSubcommand('list', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_LIST', [], lng),
                 this.createSubcommand('add', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_ADD', [
                     this.createNameOption(lng),
@@ -57,9 +58,15 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
                 this.createSubcommand('import', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_IMPORT', [
                     this.createUrlOption('commands:CONFIG_RADIO_OPTION_M3U_URL', lng),
                 ], lng),
-                this.createSubcommand('remove', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_REMOVE', [this.createNameOption(lng)], lng),
+                this.createSubcommand('remove', 'commands:CONFIG_RADIO_OPTION_SUBCOMMAND_REMOVE', [this.createSavedNameOption(lng)], lng),
             ],
         };
+    }
+
+    public override getSuggestions(bot: Bot, guildId: string): string[] {
+        if (!bot.config.radio.enabled) return [];
+
+        return bot.radioStationManager?.list(guildId).map((station) => station.name) ?? [];
     }
 
     /**
@@ -87,7 +94,7 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
     private createSubcommand(
         name: string,
         descriptionKey: string,
-        options: ApplicationCommandStringOptionData[],
+        options: Array<ApplicationCommandStringOptionData | ApplicationCommandAutocompleteStringOptionData>,
         lng?: string,
     ): ApplicationCommandSubCommandData {
         return {
@@ -105,6 +112,13 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
             required: true,
             type: ApplicationCommandOptionType.String,
         };
+    }
+
+    /** The name of a station that is already saved, with suggestions */
+    private createSavedNameOption(lng?: string): ApplicationCommandAutocompleteStringOptionData {
+        const { name, description, required, type } = this.createNameOption(lng);
+
+        return { name, description, required, type, autocomplete: true };
     }
 
     private createUrlOption(descriptionKey: string, lng?: string): ApplicationCommandStringOptionData {

@@ -12,6 +12,7 @@ import { SavePlaylistSubcommand } from './playlist/SavePlaylistSubcommand.js';
 import { ShowPlaylistInfoSubcommand } from './playlist/ShowPlaylistInfoSubcommand.js';
 
 import type {
+    ApplicationCommandAutocompleteStringOptionData,
     ApplicationCommandStringOptionData,
     ApplicationCommandSubCommandData,
     Client,
@@ -59,7 +60,7 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
                     ),
                     name: 'add',
                     options: [
-                        this.createNameOption(true, lng),
+                        this.createSavedNameOption(true, lng),
                         {
                             description: i18next.t(
                                 'commands:CONFIG_PLAYLIST_OPTION_URL',
@@ -111,7 +112,7 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
                     ),
                     name: 'remove-track',
                     options: [
-                        this.createNameOption(true, lng),
+                        this.createSavedNameOption(true, lng),
                         {
                             description: i18next.t(
                                 'commands:CONFIG_PLAYLIST_OPTION_INDEX',
@@ -130,6 +131,12 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
             usage: i18next.t('commands:CONFIG_PLAYLIST_USAGE', { lng }),
             voiceChannel: false,
         };
+    }
+
+    public override getSuggestions(bot: Bot, guildId: string): string[] {
+        if (!bot.config.playlist.enabled) return [];
+
+        return bot.playlistManager?.getPlaylists(guildId).map((playlist) => playlist.name) ?? [];
     }
 
     /**
@@ -172,7 +179,10 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
         return {
             description: i18next.t(descriptionKey, { lng }),
             name,
-            options: [this.createNameOption(nameRequired, lng)],
+            // `save` takes a new name, the others name a saved playlist
+            options: [name === 'save'
+                ? this.createNameOption(nameRequired, lng)
+                : this.createSavedNameOption(nameRequired, lng)],
             type: ApplicationCommandOptionType.Subcommand,
         };
     }
@@ -187,5 +197,14 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
             required,
             type: ApplicationCommandOptionType.String,
         };
+    }
+
+    /**
+     * The name of a playlist that may already be saved, with suggestions
+     */
+    private createSavedNameOption(required: boolean = true, lng?: string): ApplicationCommandAutocompleteStringOptionData {
+        const { description, name, type } = this.createNameOption(required, lng);
+
+        return { autocomplete: true, description, name, required, type };
     }
 }
