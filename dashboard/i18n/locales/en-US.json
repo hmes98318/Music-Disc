@@ -26,7 +26,10 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "shards": "Shards",
-    "ram": "RAM"
+    "ram": "RAM",
+    "pageOf": "Page {page} / {total}",
+    "noPages": "No pages",
+    "menu": "Menu"
   },
   "index": {
     "refreshIn": "Refresh in {countdown}s",
@@ -80,7 +83,7 @@
     "running": "Running",
     "stopped": "Stopped",
     "starting": "Starting",
-    "restarting": "Restarting",
+    "restart": "Restart",
     "logs": "Logs",
     "clear": "Clear",
     "stop": "Stop",
@@ -103,7 +106,8 @@
     "allSources": "All sources",
     "mainProcess": "Main process",
     "allScopes": "All modules",
-    "noMatches": "No matching logs."
+    "noMatches": "No matching logs.",
+    "loadingOlder": "Loading older logs..."
   },
   "maintenance": {
     "title": "Maintenance",

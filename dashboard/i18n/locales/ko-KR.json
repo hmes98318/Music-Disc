@@ -26,7 +26,10 @@
     "previousPage": "이전 페이지",
     "nextPage": "다음 페이지",
     "shards": "샤드",
-    "ram": "RAM"
+    "ram": "RAM",
+    "pageOf": "{page} / {total} 페이지",
+    "noPages": "페이지 없음",
+    "menu": "메뉴"
   },
   "index": {
     "refreshIn": "{countdown}초 후 갱신",
@@ -80,7 +83,7 @@
     "running": "실행 중",
     "stopped": "중지됨",
     "starting": "시작 중",
-    "restarting": "재시작 중",
+    "restart": "재시작",
     "logs": "로그",
     "clear": "지우기",
     "stop": "중지",
@@ -103,7 +106,8 @@
     "allSources": "모든 출처",
     "mainProcess": "메인 프로세스",
     "allScopes": "모든 모듈",
-    "noMatches": "일치하는 로그가 없습니다."
+    "noMatches": "일치하는 로그가 없습니다.",
+    "loadingOlder": "이전 로그를 불러오는 중..."
   },
   "maintenance": {
     "title": "유지보수",

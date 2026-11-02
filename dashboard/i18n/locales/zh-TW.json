@@ -26,7 +26,10 @@
     "previousPage": "上一頁",
     "nextPage": "下一頁",
     "shards": "分片",
-    "ram": "RAM"
+    "ram": "RAM",
+    "pageOf": "第 {page} / {total} 頁",
+    "noPages": "沒有頁面",
+    "menu": "選單"
   },
   "index": {
     "refreshIn": "{countdown} 秒後更新",
@@ -80,7 +83,7 @@
     "running": "運行中",
     "stopped": "已停止",
     "starting": "啟動中",
-    "restarting": "重啟中",
+    "restart": "重啟",
     "logs": "日誌",
     "clear": "清除",
     "stop": "停止",
@@ -103,7 +106,8 @@
     "allSources": "所有來源",
     "mainProcess": "主程序",
     "allScopes": "所有模組",
-    "noMatches": "沒有符合的紀錄。"
+    "noMatches": "沒有符合的紀錄。",
+    "loadingOlder": "正在載入較早的日誌..."
   },
   "maintenance": {
     "title": "維護",

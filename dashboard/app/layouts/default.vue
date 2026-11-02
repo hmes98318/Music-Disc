@@ -1,8 +1,14 @@
 <template>
-    <!-- h-screen + overflow-hidden creates an app-shell: viewport is fixed, each page controls its own scrolling -->
-    <div class="flex h-screen overflow-hidden bg-bg">
-        <!-- Sidebar -->
-        <nav class="sticky top-0 flex h-screen w-[240px] min-w-[240px] flex-col overflow-y-auto bg-surface">
+    <!-- h-dvh + overflow-hidden creates an app-shell: viewport is fixed, each page controls its own scrolling -->
+    <div class="flex h-dvh overflow-hidden bg-bg">
+        <!-- Behind the menu of a narrow screen, a tap on it closes the menu -->
+        <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/60 md:hidden" @click="menuOpen = false" />
+
+        <!-- Sidebar: always there on a wide screen, slides in over the page on a narrow one -->
+        <nav
+            class="flex h-dvh w-[240px] min-w-[240px] flex-col overflow-y-auto bg-surface max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:transition-all max-md:duration-200"
+            :class="{ 'max-md:invisible max-md:-translate-x-full': !menuOpen }"
+        >
             <!-- Brand -->
             <div class="flex items-center gap-3 px-6 py-5 mb-2">
                 <img src="/imgs/logo/logo2.svg" alt="Music Disc" class="size-9 rounded-lg" />
@@ -116,10 +122,17 @@
             </div>
         </nav>
 
-        <!-- Main content -->
-        <main class="min-w-0 flex-1 overflow-y-auto p-8">
-            <slot />
-        </main>
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="flex shrink-0 items-center gap-3 bg-surface px-4 py-3 md:hidden">
+                <IconButton icon="lucide:menu" :label="$t('common.menu')" @click="menuOpen = true" />
+                <span class="font-display text-base font-extrabold tracking-tight text-snow">Music Disc</span>
+            </header>
+
+            <!-- Main content -->
+            <main class="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">
+                <slot />
+            </main>
+        </div>
 
         <!-- Global confirmation / alert dialog -->
         <ConfirmModal />
@@ -131,11 +144,25 @@ import { useI18n } from 'vue-i18n';
 
 const api = useApi();
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
 const botStore = useBotStore();
 const { locale, locales, setLocale } = useI18n();
 
 const loggingOut = ref(false);
+const menuOpen = ref(false);
+
+// Picking a page closes the menu of a narrow screen
+watch(() => route.fullPath, () => {
+    menuOpen.value = false;
+});
+
+function closeOnEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape') menuOpen.value = false;
+}
+
+onMounted(() => window.addEventListener('keydown', closeOnEscape));
+onUnmounted(() => window.removeEventListener('keydown', closeOnEscape));
 
 const currentLocale = computed({
     get: () => locale.value,

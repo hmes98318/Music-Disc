@@ -26,7 +26,10 @@
     "previousPage": "Önceki sayfa",
     "nextPage": "Sonraki sayfa",
     "shards": "Shard'lar",
-    "ram": "RAM"
+    "ram": "RAM",
+    "pageOf": "Sayfa {page} / {total}",
+    "noPages": "Sayfa yok",
+    "menu": "Menü"
   },
   "index": {
     "refreshIn": "{countdown} saniye içinde yenile",
@@ -80,7 +83,7 @@
     "running": "Çalışıyor",
     "stopped": "Durduruldu",
     "starting": "Başlatılıyor",
-    "restarting": "Yeniden Başlatılıyor",
+    "restart": "Yeniden Başlat",
     "logs": "Günlükler",
     "clear": "Temizle",
     "stop": "Durdur",
@@ -103,7 +106,8 @@
     "allSources": "Tüm kaynaklar",
     "mainProcess": "Ana süreç",
     "allScopes": "Tüm modüller",
-    "noMatches": "Eşleşen kayıt yok."
+    "noMatches": "Eşleşen kayıt yok.",
+    "loadingOlder": "Eski kayıtlar yükleniyor..."
   },
   "maintenance": {
     "title": "Bakım",

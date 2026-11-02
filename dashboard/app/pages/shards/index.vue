@@ -85,7 +85,7 @@
 
             <!-- Shards -->
             <div class="overflow-x-auto rounded-2xl bg-panel shadow">
-                <table class="w-full text-left text-sm tabular-nums">
+                <table class="w-full whitespace-nowrap text-left text-sm tabular-nums">
                     <thead>
                         <tr class="border-b border-line text-[11px] font-semibold tracking-wide text-muted">
                             <th class="px-3 py-3">{{ $t('shards.table.shard') }}</th>

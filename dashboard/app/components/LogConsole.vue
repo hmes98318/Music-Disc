@@ -15,7 +15,7 @@
             class="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-line bg-input-bg/90 px-4 py-2 text-xs text-sub"
         >
             <span class="inline-block size-3.5 animate-spin rounded-full border-2 border-line border-t-blurple" />
-            Loading older logs...
+            {{ $t('logs.loadingOlder') }}
         </div>
 
         <!-- Initial loading spinner (only shown when there are no entries yet) -->
@@ -47,7 +47,7 @@ const props = withDefaults(
         entries: { cursor: number; message: string }[];
         initialLoading: boolean;
         loadingOlder?: boolean;
-        emptyText?: string;
+        emptyText: string;
         /** When true the scroll host fills its parent height instead of using a fixed max-height. */
         stretch?: boolean;
         /** When true disable line wrapping and enable horizontal scrolling (for verbose logs like Lavalink). */
@@ -55,7 +55,6 @@ const props = withDefaults(
     }>(),
     {
         loadingOlder: false,
-        emptyText: 'No logs available.',
         stretch: false,
         nowrap: false,
     },

@@ -91,7 +91,7 @@
                                 @click="handleRestart"
                             >
                                 <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'restart'">
-                                    {{ $t('localnode.restarting') }}
+                                    {{ $t('localnode.restart') }}
                                 </ButtonLabel>
                             </button>
                             <button
@@ -206,6 +206,8 @@ async function refreshLogs() {
     await logStream.refreshLatest(
         () => logConsole.value?.isNearBottom() ?? true,
         () => logConsole.value?.scrollToBottom(),
+        () => logConsole.value?.captureSnapshot() ?? { scrollHeight: 0, scrollTop: 0 },
+        (s) => logConsole.value?.restoreSnapshot(s),
     );
 }
 

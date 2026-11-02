@@ -26,7 +26,10 @@
     "previousPage": "Претходна страница",
     "nextPage": "Следећа страница",
     "shards": "Шардови",
-    "ram": "РАМ"
+    "ram": "РАМ",
+    "pageOf": "Страна {page} / {total}",
+    "noPages": "Нема страна",
+    "menu": "Мени"
   },
   "index": {
     "refreshIn": "Освежавање за {countdown}с",
@@ -80,7 +83,7 @@
     "running": "Ради",
     "stopped": "Заустављено",
     "starting": "Покретање",
-    "restarting": "Поновно покретање",
+    "restart": "Поново покрени",
     "logs": "Дневници",
     "clear": "Очисти",
     "stop": "Заустави",
@@ -103,7 +106,8 @@
     "allSources": "Сви извори",
     "mainProcess": "Главни процес",
     "allScopes": "Сви модули",
-    "noMatches": "Нема одговарајућих записа."
+    "noMatches": "Нема одговарајућих записа.",
+    "loadingOlder": "Учитавање старијих записа..."
   },
   "maintenance": {
     "title": "Одржавање",

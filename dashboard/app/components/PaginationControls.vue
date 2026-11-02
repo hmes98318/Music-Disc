@@ -8,8 +8,8 @@
         />
 
         <span class="min-w-24 text-center text-sm text-sub">
-            <template v-if="totalPages > 0">Page {{ page }} / {{ totalPages }}</template>
-            <template v-else>No pages</template>
+            <template v-if="totalPages > 0">{{ $t('common.pageOf', { page, total: totalPages }) }}</template>
+            <template v-else>{{ $t('common.noPages') }}</template>
         </span>
 
         <IconButton
