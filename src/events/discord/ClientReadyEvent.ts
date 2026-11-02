@@ -5,9 +5,7 @@ import { getSysInfo } from '../../utils/functions/getSysInfo.js';
 import { setBotPresence } from '../../utils/functions/setBotPresence.js';
 import { setIdleVoiceStatus } from '../../utils/functions/setVoiceStatus.js';
 
-import { buildSlashCommandsWithLocalizations } from '../../utils/buildSlashCommandLocalizations.js';
-
-import type { Client } from 'discord.js';
+import type { Channel, Client } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
 
 
@@ -32,7 +30,6 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             lavashark: bot.sysInfo.shark_version
         });
 
-        await this.#registerSlashCommands(bot, client);
         await this.#initializeLavalink(bot, client);
         this.#setupBotPresence(bot, client);
         await this.#validateConfiguration(bot, client);
@@ -44,24 +41,6 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
         if (!client.shutdown?.isActive) {
             client.shardReporter?.start();
-        }
-    }
-
-    /**
-     * Register slash commands if enabled
-     * @private
-     */
-    async #registerSlashCommands(bot: Bot, client: Client): Promise<void> {
-        if (bot.config.bot.slashCommand) {
-            bot.logger.child('App').info('Registering the slash commands');
-
-            const commands = client.commands.getAll();
-            const slashCommands = buildSlashCommandsWithLocalizations(commands, bot);
-
-            await client.application?.commands.set(slashCommands);
-        }
-        else {
-            bot.logger.child('App').info('Slash commands are disabled');
         }
     }
 
@@ -88,19 +67,8 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
             if (client.shutdown?.isActive) return;
 
-            if ((client.shard?.ids[0] ?? 0) + 1 >= (client.shard?.count ?? 1)) {
-                // Auto-join only if no persisted queue was restored for this channel
-                if (bot.config.bot.startupAutoJoin) {
-                    const qp = client.queuePersistence;
-                    const channelId = bot.config.bot.specifyVoiceChannel;
-                    const hasPersistedData = qp && channelId && qp.hasPersistedQueueForChannel(channelId);
-
-                    if (!hasPersistedData) {
-                        await this.#handleAutoJoin(bot, client);
-                    } else {
-                        bot.logger.child('App').info('Not joining the channel, its queue was restored');
-                    }
-                }
+            if (bot.config.bot.startupAutoJoin) {
+                await this.#handleAutoJoin(bot, client);
             }
         });
 
@@ -134,19 +102,16 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
     }
 
     /**
-     * Handle automatic voice channel join on startup
+     * Join the specified voice channel on startup, unless its queue was restored
      * @private
      */
     async #handleAutoJoin(bot: Bot, client: Client): Promise<void> {
-        const channel = await client.channels.fetch(bot.config.bot.specifyVoiceChannel ?? '0');
+        // Only the shard that has the server finds the channel in its cache
+        const channel = client.channels.cache.get(bot.config.bot.specifyVoiceChannel ?? '');
+        if (channel?.type !== ChannelType.GuildVoice) return;
 
-        if (!channel || channel.type !== ChannelType.GuildVoice) {
-            bot.logger.child('App').warn('specifyVoiceChannel was not found, disabled', { channelId: bot.config.bot.specifyVoiceChannel });
-            bot.logger.child('App').warn('specifyVoiceChannel is incorrect, startupAutoJoin disabled');
-
-            bot.config.bot.specifyVoiceChannel = null;
-            bot.config.bot.startupAutoJoin = false;
-
+        if (client.queuePersistence?.hasPersistedQueueForChannel(channel.id)) {
+            bot.logger.child('App').info('Not joining the channel, its queue was restored');
             return;
         }
 
@@ -192,13 +157,22 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
     }
 
     /**
+     * Fetch a channel of any server, also of one that belongs to another shard
+     * @returns The channel, or `null` when the bot cannot see it
+     * @private
+     */
+    async #fetchChannel(client: Client, channelId: string): Promise<Channel | null> {
+        return client.channels.fetch(channelId, { allowUnknownGuild: true }).catch(() => null);
+    }
+
+    /**
      * Validate and log configuration settings
      * @private
      */
     async #validateConfiguration(bot: Bot, client: Client): Promise<void> {
         // Check specify message channel ID
         if (bot.config.bot.specifyMessageChannel) {
-            const channel = await client.channels.fetch(bot.config.bot.specifyMessageChannel);
+            const channel = await this.#fetchChannel(client, bot.config.bot.specifyMessageChannel);
 
             if (!channel) {
                 bot.logger.child('App').warn('specifyMessageChannel was not found, disabled', { channelId: bot.config.bot.specifyMessageChannel });
@@ -211,9 +185,9 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
         // Check specify voice channel ID
         if (bot.config.bot.specifyVoiceChannel) {
-            const channel = await client.channels.fetch(bot.config.bot.specifyVoiceChannel);
+            const channel = await this.#fetchChannel(client, bot.config.bot.specifyVoiceChannel);
 
-            if (!channel) {
+            if (channel?.type !== ChannelType.GuildVoice) {
                 bot.logger.child('App').warn('specifyVoiceChannel was not found, disabled', { channelId: bot.config.bot.specifyVoiceChannel });
                 bot.logger.child('App').warn('specifyVoiceChannel is incorrect, startupAutoJoin disabled');
 

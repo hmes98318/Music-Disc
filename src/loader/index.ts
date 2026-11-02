@@ -6,4 +6,5 @@ export * from './loadDiscordEvents.js';
 export * from './loadI18Next.js';
 export * from './loadLavaSharkEvents.js';
 export * from './loadLocalNode.js';
+export * from './registerSlashCommands.js';
 export * from './setEnvironment.js';

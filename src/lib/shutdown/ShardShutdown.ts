@@ -173,8 +173,9 @@ export class ShardShutdown {
     async #disconnectNodes(): Promise<void> {
         await Promise.all([...this.#client.lavashark.nodes].map(async (node) => {
             try {
-                // Sessions are resumable by default: Lavalink would keep the players for a reconnect
-                if (node.state === NodeState.CONNECTED) {
+                // Sessions are resumable by default: Lavalink would keep the players for a reconnect.
+                // The session id arrives shortly after the connection opens, there is no session to end before it.
+                if (node.state === NodeState.CONNECTED && node.rest['sessionId']) {
                     await withTimeout(node.rest.updateSession(false), ShardShutdown.NODE_TIMEOUT);
                 }
             } catch (error) {

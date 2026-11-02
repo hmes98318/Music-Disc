@@ -1,4 +1,11 @@
-import { loadControllerI18Next, loadDatabase, loadLocalNode, loadSite, setEnvironment } from './loader/index.js';
+import {
+    loadControllerI18Next,
+    loadDatabase,
+    loadLocalNode,
+    loadSite,
+    registerSlashCommands,
+    setEnvironment
+} from './loader/index.js';
 import { collectSecrets } from './lib/logger/collectSecrets.js';
 import { ConsoleSink } from './lib/logger/ConsoleSink.js';
 import { FileSink } from './lib/logger/FileSink.js';
@@ -102,6 +109,9 @@ export class Controller {
 
         await this.#shardManager.spwan();
         if (this.#shutdown.isActive) return;
+
+        // Not awaited: Discord rate limits this request
+        void registerSlashCommands(this.#bot, process.env.BOT_TOKEN ?? '');
 
         if (this.#bot.config.webDashboard.enabled) {
             this.#shutdown.setApiServer(await loadSite(this.#bot, this.#shardSupervisor, this.#localNodeController, this.#logStore));
