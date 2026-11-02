@@ -1,4 +1,4 @@
-FROM node:22.22.3-slim AS node_build
+FROM node:24.24.0-slim AS node_build
 
 WORKDIR /tmp
 
@@ -14,7 +14,7 @@ RUN npm ci && \
 
 ############################################################
 
-FROM node:22.22.3-slim
+FROM node:24.24.0-slim
 
 WORKDIR /bot
 
