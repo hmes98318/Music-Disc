@@ -9,7 +9,8 @@ COPY . .
 
 RUN npm ci && \
     npm --prefix ./dashboard ci && \
-    npm run build
+    npm run build && \
+    npm prune --omit=dev
 
 
 ############################################################
