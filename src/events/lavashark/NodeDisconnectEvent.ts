@@ -22,7 +22,10 @@ export class NodeDisconnectEvent extends BaseLavaSharkEvent<'nodeDisconnect'> {
         return 'nodeDisconnect';
     }
 
-    public execute(_bot: Bot, _client: Client, node: Node): void {
+    public execute(_bot: Bot, client: Client, node: Node): void {
+        // The bot removes a node before it closes it for good, as on shutdown: that is no outage
+        if (!client.lavashark.nodes.includes(node)) return;
+
         this.#outages.disconnected(node.identifier);
     }
 }
