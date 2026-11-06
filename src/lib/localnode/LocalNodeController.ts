@@ -20,7 +20,7 @@ export class LocalNodeController {
     /** Automatically restart when node crashes (default: true) */
     public readonly autoRestart: boolean;
 
-    /** Local node lavalink logs */
+    /** Output of the local node, one line each */
     public lavalinkLogs: string[];
     /** Lines removed from the start of `lavalinkLogs` to keep it short */
     public droppedLogLines = 0;
@@ -295,10 +295,8 @@ export class LocalNodeController {
                 this.#appendLog(message);
 
                 // The output of a node that is starting, to see why it does not come up
-                if (!ready) {
-                    for (const line of stripVTControlCharacters(message).split('\n')) {
-                        if (line.trim()) this.logger.debug('Output', { line: line.trimEnd() });
-                    }
+                if (!ready && message.trim()) {
+                    this.logger.debug('Output', { line: stripVTControlCharacters(message).trimEnd() });
                 }
             });
 
@@ -320,9 +318,9 @@ export class LocalNodeController {
                 this.port = null;
 
                 if (!ready) {
-                    const output = stripVTControlCharacters(this.lavalinkLogs.join('')).split('\n').filter(Boolean);
+                    const output = this.lavalinkLogs.filter((line) => line.trim());
                     for (const line of output.slice(-20)) {
-                        this.logger.warn('Output before the exit', { line: line.trimEnd() });
+                        this.logger.warn('Output before the exit', { line: stripVTControlCharacters(line).trimEnd() });
                     }
                     settleReject(new Error(`Local Lavalink node exited before ready: ${code ?? signal}`));
                     return;

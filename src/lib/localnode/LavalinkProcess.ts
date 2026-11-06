@@ -1,5 +1,6 @@
 import child_process from 'child_process';
 import path from 'path';
+import { createInterface } from 'readline';
 
 
 /**
@@ -59,38 +60,32 @@ class LavalinkProcess {
     }
 
     #eventHandle() {
-        this.#lavalinkProcess.on('exit', (code) => {
+        // `close` comes after the output has been read to its end, `exit` may come before
+        this.#lavalinkProcess.on('close', (code) => {
             process.exit(this.#isStopping ? 0 : (code ?? 1));
         });
 
 
-        this.#lavalinkProcess.stdout.on('data', (data) => {
-            // Deserialization
-            data = Buffer.from(data).toString('utf-8');
-            this.#send(data);
+        createInterface({ input: this.#lavalinkProcess.stdout }).on('line', (line) => {
+            this.#send(line);
 
-            if (data.includes('Lavalink is ready to accept connections.')) {
+            if (line.includes('Lavalink is ready to accept connections.')) {
                 this.#send('LAVALINK_READY');
                 this.#send(`LAVALINK_PID_${this.pid}`);
             }
-            else if (data.includes('Undertow started on port')) {
-                const match = data.match(/port (\d+)/);
+            else if (line.includes('Undertow started on port')) {
+                const match = line.match(/port (\d+)/);
                 const port = match && match[1];
 
                 this.#send(`LAVALINK_PORT_${port}`);
             }
         });
 
-        this.#lavalinkProcess.stderr.on('data', (data) => {
-            // Deserialization
-            data = Buffer.from(data).toString('utf-8');
-            this.#send(data);
-        });
+        createInterface({ input: this.#lavalinkProcess.stderr }).on('line', (line) => this.#send(line));
     }
 
-
     /**
-     * Send log output or a status code to the controller, if it is still there
+     * Send a line of output or a status code to the controller, if it is still there
      */
     #send(message: string) {
         /**
