@@ -65,9 +65,7 @@ export class PlayerSession {
             : context.getInteraction();
 
         try {
-            // A new player picks its node asynchronously: wait for one, so playback can start right away
-            player.node ??= await client.lavashark.bestNode();
-            await player.connect();
+            await PlayerSession.connect(client, player);
             player.metadata = metadata;
         } catch (error) {
             bot.logger.child('Player').error('Failed to join the voice channel', error);
@@ -87,6 +85,19 @@ export class PlayerSession {
         PlayerSession.assignDynamicDj(bot, context, player, voiceChannel);
 
         return player;
+    }
+
+    /**
+     * Join the player's voice channel. A new player picks its node asynchronously and
+     * `Player.connect()` does not wait for it, so a playback or volume call right after it would fail.
+     *
+     * @param client - Discord client
+     * @param player - Player to connect
+     * @throws When no node is connected or the channel cannot be joined
+     */
+    public static async connect(client: Client, player: Player): Promise<void> {
+        player.node ??= await client.lavashark.bestNode();
+        await player.connect();
     }
 
     /**

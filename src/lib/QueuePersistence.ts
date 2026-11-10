@@ -1,5 +1,6 @@
 import { ChannelType, ShardClientUtil } from 'discord.js';
 
+import { PlayerSession } from './PlayerSession.js';
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
 
@@ -400,7 +401,7 @@ export class QueuePersistence {
             player.setRepeatMode(queueData.repeatMode);
 
             // Connect and play
-            await player.connect();
+            await PlayerSession.connect(client, player);
             if (!player.playing && !player.paused && player.queue.tracks.length > 0) {
                 await player.play();
             }
