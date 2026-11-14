@@ -207,7 +207,7 @@
                                         Vol {{ server.playback.volume.current ?? '-' }}/{{ server.playback.volume.max }}
                                     </span>
                                     <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs text-sub">
-                                        {{ $t('servers.details.repeat') }}: {{ server.playback.repeatMode }}
+                                        {{ $t('servers.details.repeat') }}: {{ $t(`servers.details.repeatModes.${server.playback.repeatMode}`) }}
                                     </span>
                                 </div>
                             </div>
@@ -225,7 +225,7 @@
 
                     <template v-if="server.voiceChannel">
                         <p class="mb-4 text-sm font-medium text-snow">
-                            {{ server.voiceChannel.name }} · {{ server.voiceChannel.memberCount }} connected
+                            {{ server.voiceChannel.name }} · {{ $t('servers.details.connected', { count: server.voiceChannel.memberCount }) }}
                         </p>
 
                         <div class="flex flex-col gap-3">

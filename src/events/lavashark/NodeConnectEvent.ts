@@ -23,6 +23,8 @@ export class NodeConnectEvent extends BaseLavaSharkEvent<'nodeConnect'> {
     }
 
     public execute(_bot: Bot, _client: Client, node: Node): void {
+        // The new session ID only arrives with `ready`: forget the one of the previous connection
+        node.rest.setSessionId = '';
         this.#outages.connected(node.identifier);
     }
 }

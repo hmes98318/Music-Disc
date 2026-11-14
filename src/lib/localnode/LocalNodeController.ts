@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { formatBytes } from '../../utils/functions/unitConverter.js';
+import { serializeError } from '../logger/serializeError.js';
 
 import type { Logger } from '../logger/Logger.js';
 
@@ -160,6 +161,16 @@ export class LocalNodeController {
                 process.kill(-child.pid, 'SIGKILL');
             }
         } catch (_) {}
+    }
+
+    /**
+     * Release named by a download link such as `.../releases/download/4.2.2/Lavalink.jar`
+     *
+     * @param url - Download link of the jar
+     * @returns The release, or `null` when the link does not name one, as with `releases/latest`
+     */
+    public static releaseOf(url: string): string | null {
+        return /\/download\/v?(\d+\.\d+\.\d+[^/]*)\//.exec(url)?.[1] ?? null;
     }
 
     public async initialize() {
@@ -336,37 +347,66 @@ export class LocalNodeController {
         });
     }
 
+    /** Version the jar reports, or `null` when it is missing or cannot be run */
+    async #jarVersion(jarPath: string): Promise<string | null> {
+        if (!fs.existsSync(jarPath)) return null;
+
+        return new Promise((resolve) => {
+            child_process.execFile('java', ['-jar', jarPath, '--version'], { timeout: 30_000 }, (error, stdout) => {
+                resolve(error ? null : /^Version:\s*(\S+)/m.exec(stdout)?.[1] ?? null);
+            });
+        });
+    }
+
     /**
-     * @private
+     * Make sure `server/<filename>` is the Lavalink the download link points to.
+     * A jar reporting the release the link names is used without any request. Otherwise
+     * the sizes are compared, and a link naming no release falls back to the downloaded
+     * jar when it cannot be reached.
      */
     async #downloadFile(url: string, filename: string) {
         await fs.promises.mkdir('server', { recursive: true });
 
         const destination = path.resolve('./server', filename);
+        const wanted = LocalNodeController.releaseOf(url);
+        const installed = await this.#jarVersion(destination);
 
-        const response = await fetch(url);
-        if (!response.ok) {
-            throw new Error(`[localNode] Failed to fetch the file: ${response.statusText}`);
+        if (installed && installed === wanted) {
+            this.logger.info('Lavalink is already downloaded', { version: installed });
+            return;
         }
 
+        let response: Response;
+        try {
+            response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`[localNode] Failed to fetch the file: ${response.status} ${response.statusText}`);
+            }
+        }
+        catch (error) {
+            // Without a release in the link there is no telling that the jar is outdated
+            if (installed && !wanted) {
+                this.logger.warn('Download link unreachable, using the downloaded Lavalink', {
+                    version: installed,
+                    reason: serializeError(error).message
+                });
+                return;
+            }
+            throw error;
+        }
 
         const contentLength = Number(response.headers.get('content-length'));
         const tragetSize = formatBytes(contentLength);
 
-        if (fs.existsSync(destination)) {
-            const existingFileSize = fs.statSync(destination).size;
-
-            if (existingFileSize === contentLength) {
-                this.logger.info('File already exists, not downloading');
-                return;
-            }
-            else {
-                fs.unlinkSync(destination);
-            }
+        if (installed && fs.statSync(destination).size === contentLength) {
+            await response.body?.cancel();
+            this.logger.info('Lavalink is already downloaded', { version: installed });
+            return;
         }
 
-
-        const fileStream = fs.createWriteStream(destination, { flags: 'wx' });
+        // Only a complete download replaces the jar. The name stays ignored by git, as `server/*.jar`
+        const partial = path.resolve('./server', `download-${filename}`);
+        const fileStream = fs.createWriteStream(partial);
         const reader = response.body!.getReader();
         let downloadedBytes = 0;
         let reportedPercent = 0;
@@ -398,6 +438,7 @@ export class LocalNodeController {
             fileStream.once('error', reject);
             fileStream.end();
         });
+        await fs.promises.rename(partial, destination);
 
         this.logger.info('Lavalink downloaded');
     }

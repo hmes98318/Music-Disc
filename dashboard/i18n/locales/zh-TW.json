@@ -40,7 +40,7 @@
     "cpuLoad": "CPU 負載",
     "heap": "Heap",
     "gatewayPing": "Gateway 延遲",
-    "activePlayers": "播放中成員",
+    "activePlayers": "使用中播放器",
     "gatewayIntents": "Gateway Intents",
     "nonPrivilegedDesc": "機器人運行所需的非特權 Intents",
     "privilegedIntents": "Privileged Intents",
@@ -223,7 +223,13 @@
       "available": "可用",
       "unavailable": "不可用",
       "capabilitiesDesc": "語音頻道成員可在使用者連線時，從快取的語音狀態中取得。",
-      "notConfigured": "未設定"
+      "notConfigured": "未設定",
+      "connected": "{count} 人連線中",
+      "repeatModes": {
+        "off": "關閉",
+        "track": "單曲",
+        "queue": "全部"
+      }
     },
     "shardFilter": "分片",
     "allShards": "所有分片"

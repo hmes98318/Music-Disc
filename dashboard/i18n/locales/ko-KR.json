@@ -223,7 +223,13 @@
       "available": "사용 가능",
       "unavailable": "사용 불가",
       "capabilitiesDesc": "사용자가 음성 채널에 연결되어 있는 동안에는 캐시된 음성 상태로부터 참가자 목록을 확인할 수 있습니다.",
-      "notConfigured": "설정 안 됨"
+      "notConfigured": "설정 안 됨",
+      "connected": "{count}명 접속 중",
+      "repeatModes": {
+        "off": "끄기",
+        "track": "한 곡",
+        "queue": "전체"
+      }
     },
     "shardFilter": "샤드",
     "allShards": "모든 샤드"

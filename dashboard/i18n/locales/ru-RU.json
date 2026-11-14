@@ -40,7 +40,7 @@
     "cpuLoad": "Нагрузка на ЦП",
     "heap": "Куча",
     "gatewayPing": "Пинг шлюза",
-    "activePlayers": "Активные игроки",
+    "activePlayers": "Активные плееры",
     "gatewayIntents": "Намерения шлюза",
     "nonPrivilegedDesc": "Обычные намерения, необходимые для работы бота",
     "privilegedIntents": "Привилегированные намерения",
@@ -143,7 +143,7 @@
     "info": "Информация",
     "stats": "Статистика",
     "emptyNodes": "Нет доступных узлов.",
-    "players": "Игроки",
+    "players": "Плееры",
     "cpuCores": "Ядра ЦП",
     "cpuSystem": "ЦП Система",
     "cpuLavalink": "ЦП Lavalink",
@@ -223,7 +223,13 @@
       "available": "Доступно",
       "unavailable": "Недоступно",
       "capabilitiesDesc": "Участники голосового канала доступны из кэшированных голосовых состояний, пока пользователи подключены.",
-      "notConfigured": "Не настроено"
+      "notConfigured": "Не настроено",
+      "connected": "Подключено: {count}",
+      "repeatModes": {
+        "off": "Выкл",
+        "track": "Один трек",
+        "queue": "Все"
+      }
     },
     "shardFilter": "Шард",
     "allShards": "Все шарды"

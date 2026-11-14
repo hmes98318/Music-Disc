@@ -40,7 +40,7 @@
     "cpuLoad": "Оптерећење процесора",
     "heap": "Хеап меморија",
     "gatewayPing": "Пинг мрежног пролаза",
-    "activePlayers": "Активни играчи",
+    "activePlayers": "Активни плејери",
     "gatewayIntents": "Намере мрежног пролаза",
     "nonPrivilegedDesc": "Обичне намере потребне за рад бота",
     "privilegedIntents": "Привилеговане намере",
@@ -143,7 +143,7 @@
     "info": "Информације",
     "stats": "Статистика",
     "emptyNodes": "Нема доступних чворова.",
-    "players": "Играчи",
+    "players": "Плејери",
     "cpuCores": "Процесорска језгра",
     "cpuSystem": "Системски процесор",
     "cpuLavalink": "Lavalink процесор",
@@ -223,7 +223,13 @@
       "available": "Доступно",
       "unavailable": "Недоступно",
       "capabilitiesDesc": "Чланови гласовног канала су доступни из кешираних гласовних стања док су корисници повезани.",
-      "notConfigured": "Није конфигурисано"
+      "notConfigured": "Није конфигурисано",
+      "connected": "Повезано: {count}",
+      "repeatModes": {
+        "off": "Искључено",
+        "track": "Једна",
+        "queue": "Све"
+      }
     },
     "shardFilter": "Шард",
     "allShards": "Сви шардови"

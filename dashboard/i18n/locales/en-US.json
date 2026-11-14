@@ -223,7 +223,13 @@
       "available": "Available",
       "unavailable": "Unavailable",
       "capabilitiesDesc": "Voice channel members are available from cached voice states while users are connected.",
-      "notConfigured": "Not configured"
+      "notConfigured": "Not configured",
+      "connected": "{count} connected",
+      "repeatModes": {
+        "off": "Off",
+        "track": "Single",
+        "queue": "All"
+      }
     },
     "shardFilter": "Shard",
     "allShards": "All shards"

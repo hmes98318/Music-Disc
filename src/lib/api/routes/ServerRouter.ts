@@ -54,7 +54,10 @@ export class ServerRouter extends BaseRouter {
                     shardId: client.shard?.ids[0] ?? -1,
                 }));
 
-                const playingServers = new Set(client.lavashark.players.keys());
+                // A player that only waits in a voice channel is idle
+                const playingServers = new Set(Array.from(client.lavashark.players.values())
+                    .filter((player) => player.playing && !player.paused)
+                    .map((player) => player.guildId));
 
                 return allServers.map((server) => ({
                     ...server,

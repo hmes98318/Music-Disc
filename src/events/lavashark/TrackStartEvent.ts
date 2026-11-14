@@ -26,14 +26,12 @@ export class TrackStartEvent extends BaseLavaSharkEvent<'trackStart'> {
         if (!track) return;
         await client.dashboard.update(player, track);
 
-        // Set voice channel status with track info
-        if (track && player.voiceChannelId) {
-            const emojis = bot.config.bot.voiceStatusEmojis;
-            if (emojis.length > 0) {
-                const emoji = emojis[Math.floor(Math.random() * emojis.length)];
-                const statusText = this.#formatVoiceStatus(track.author, track.title);
-                await setVoiceChannelStatus(bot, client, player.voiceChannelId, `${emoji} ${statusText}`);
-            }
+        // Set voice channel status with track info; voice statuses are off when neither setting is filled in
+        const { voiceStatusEmojis: emojis, voiceStatusIdleText: idleText } = bot.config.bot;
+        if (player.voiceChannelId && (emojis.length > 0 || idleText)) {
+            const statusText = this.#formatVoiceStatus(track.author, track.title);
+            const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            await setVoiceChannelStatus(bot, client, player.voiceChannelId, emoji ? `${emoji} ${statusText}` : statusText);
         }
 
         // Save queue state and start periodic position saving
