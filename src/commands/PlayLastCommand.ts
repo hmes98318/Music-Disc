@@ -58,8 +58,11 @@ export class PlayLastCommand extends BaseCommand {
         // A radio station is not repeated: the last played song takes its place below.
         if (player && player.playing && player.current && !RadioSession.isActive(player)) {
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
+            // The track event announces the addition in the channel of this command.
+            // A restored player has no command yet.
+            player.metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
             player.addTracks(player.current, requester as any);
-            await this.#replyWithTrackEmbed(bot, client, context, player.current);
+            await this.#confirmAdded(bot, context);
             return;
         }
 
@@ -77,19 +80,38 @@ export class PlayLastCommand extends BaseCommand {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
         const curVolume = PlayerSession.getVolume(bot, newPlayer);
 
+        // A radio is playing: the track event announces the addition and stops the radio
+        const announced = newPlayer.playing;
+
         newPlayer.addTracks(lastTrack, requester as any);
 
-        if (!newPlayer.playing) {
-            await newPlayer.setVolume(curVolume);
-            await newPlayer.play()
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, newPlayer);
-                });
+        if (announced) {
+            await this.#confirmAdded(bot, context);
+            return;
         }
 
+        await newPlayer.setVolume(curVolume);
+        await newPlayer.play()
+            .catch(async (error) => {
+                bot.logger.child('Command').error('Failed to play the track', error);
+                await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
+                return PlayerSession.destroy(bot, client, newPlayer);
+            });
+
         await this.#replyWithTrackEmbed(bot, client, context, lastTrack);
+    }
+
+    /**
+     * Confirm a track that was added to a playing queue, without repeating its announcement
+     * @private
+     */
+    async #confirmAdded(bot: Bot, context: CommandContext): Promise<void> {
+        if (context.isMessage()) {
+            await context.react('👍');
+        }
+        else {
+            await context.replySuccess(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'));
+        }
     }
 
     /**
