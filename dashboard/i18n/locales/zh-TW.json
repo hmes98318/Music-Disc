@@ -229,7 +229,8 @@
         "off": "關閉",
         "track": "單曲",
         "queue": "全部"
-      }
+      },
+      "live": "直播"
     },
     "shardFilter": "分片",
     "allShards": "所有分片"

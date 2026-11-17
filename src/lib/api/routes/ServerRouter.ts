@@ -154,6 +154,8 @@ export class ServerRouter extends BaseRouter {
                                 author: player.current.author,
                                 url: player.current.uri,
                                 durationMs: player.current.duration.value,
+                                // A live stream has no length, `durationMs` is meaningless for it
+                                isStream: player.current.isStream,
                                 sourceName: player.current.source,
                                 identifier: player.current.identifier,
                             }

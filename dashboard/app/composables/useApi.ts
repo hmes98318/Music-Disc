@@ -351,6 +351,8 @@ export interface ServerTrack {
     author: string;
     url: string;
     durationMs: number;
+    /** A live stream has no length */
+    isStream: boolean;
     sourceName: string;
     identifier: string;
 }

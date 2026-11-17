@@ -229,7 +229,8 @@
         "off": "Off",
         "track": "Single",
         "queue": "All"
-      }
+      },
+      "live": "LIVE"
     },
     "shardFilter": "Shard",
     "allShards": "All shards"

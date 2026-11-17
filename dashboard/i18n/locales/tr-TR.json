@@ -229,7 +229,8 @@
         "off": "Kapalı",
         "track": "Tek",
         "queue": "Tümü"
-      }
+      },
+      "live": "Canlı"
     },
     "shardFilter": "Shard",
     "allShards": "Tüm shard'lar"

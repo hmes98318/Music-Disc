@@ -201,7 +201,7 @@
                                         {{ server.playback.currentTrack.sourceName }}
                                     </span>
                                     <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs text-sub">
-                                        {{ formatDuration(server.playback.currentTrack.durationMs) }}
+                                        {{ server.playback.currentTrack.isStream ? $t('servers.details.live') : formatDuration(server.playback.currentTrack.durationMs) }}
                                     </span>
                                     <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs text-sub">
                                         Vol {{ server.playback.volume.current ?? '-' }}/{{ server.playback.volume.max }}

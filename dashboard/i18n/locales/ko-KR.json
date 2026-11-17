@@ -229,7 +229,8 @@
         "off": "끄기",
         "track": "한 곡",
         "queue": "전체"
-      }
+      },
+      "live": "라이브"
     },
     "shardFilter": "샤드",
     "allShards": "모든 샤드"
