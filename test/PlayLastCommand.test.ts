@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 
 import { PlayLastCommand } from '../src/commands/PlayLastCommand.js';
+import { CommandValidator } from '../src/events/discord/base/CommandValidator.js';
 import { PlayerSession } from '../src/lib/PlayerSession.js';
 import { RadioSession } from '../src/lib/RadioSession.js';
 
@@ -65,5 +66,21 @@ describe('PlayLastCommand', () => {
         assert.deepEqual(added, [message]);
         assert.equal(context.react.mock.callCount(), 1);
         assert.equal(context.reply.mock.callCount(), 0);
+    });
+});
+
+describe('PlayLastCommand voice channel rule', () => {
+    it('is refused from another voice channel than the bot is in', async () => {
+        const bot = { config: { bot: { embedsColors: { error: '#ffffff' } } }, i18n: { t: (key: string) => key } };
+        const client = { guilds: { fetch: async () => ({ members: { me: { voice: { channel: {}, channelId: 'bot channel' } } } }) } };
+        const source = { user: { username: 'user' }, commandName: 'playlast', reply: mock.fn(async () => {}) };
+        const member = { voice: { channel: { id: 'another channel' } } };
+
+        const result = await CommandValidator.validateVoiceChannel(
+            bot as never, client as never, source as never, new PlayLastCommand(), member as never, 'guild',
+        );
+
+        assert.equal(result.valid, false);
+        assert.equal(source.reply.mock.callCount(), 1);
     });
 });

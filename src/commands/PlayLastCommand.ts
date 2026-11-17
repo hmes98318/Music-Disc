@@ -24,7 +24,7 @@ export class PlayLastCommand extends BaseCommand {
             description: i18next.t('commands:CONFIG_PLAYLAST_DESCRIPTION', { lng }),
             usage: i18next.t('commands:CONFIG_PLAYLAST_USAGE', { lng }),
             category: CommandCategory.MUSIC,
-            voiceChannel: false,
+            voiceChannel: true,
             showHelp: true,
             sendTyping: true,
             options: []
