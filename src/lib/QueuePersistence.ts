@@ -418,8 +418,8 @@ export class QueuePersistence {
             }
             await player.setVolume(queueData.volume);
 
-            // Seek to saved position after playback starts
-            if (queueData.position > 0) {
+            // Seek to saved position after playback starts. A live stream has no position to return to.
+            if (queueData.position > 0 && !player.current?.isStream) {
                 // Wait briefly for the player to initialize playback before seeking
                 await new Promise(resolve => setTimeout(resolve, 2000));
                 if (client.shutdown?.isActive) {
