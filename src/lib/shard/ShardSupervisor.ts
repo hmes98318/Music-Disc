@@ -4,14 +4,16 @@ import { setTimeout as delay } from 'timers/promises';
 import { REST, Routes } from 'discord.js';
 
 import { TimeoutError, withTimeout } from '../../utils/functions/withTimeout.js';
-import { isShardStatsMessage, isShardSummaryRequest } from './ShardMessages.js';
+import { isShardStatsMessage, isShardSummaryRequest, isShardTrackFailureMessage } from './ShardMessages.js';
 import { ShardRecord } from './ShardRecord.js';
+import { TrackFailureStore } from './TrackFailureStore.js';
 
 import type { Logger } from '../logger/Logger.js';
 import type { ChildProcess } from 'child_process';
 import type { Client, RESTGetAPIGatewayBotResult, Serialized, Shard, ShardingManager } from 'discord.js';
 import type {
     Bot,
+    TrackFailureSummary,
     GatewayInfo,
     ShardEvalResult,
     ShardEvent,
@@ -71,6 +73,7 @@ export class ShardSupervisor {
     readonly #log: Logger;
     readonly #manager: ShardingManager;
     readonly #records: Map<number, ShardRecord>;
+    readonly #trackFailures: TrackFailureStore;
     readonly #shutdown: AbortController;
 
     #operation: ShardOperation | null;
@@ -84,6 +87,7 @@ export class ShardSupervisor {
         this.#log = bot.logger.child('Shard');
         this.#manager = manager;
         this.#records = new Map();
+        this.#trackFailures = new TrackFailureStore();
         this.#shutdown = new AbortController();
         this.#operation = null;
         this.#busy = false;
@@ -128,6 +132,13 @@ export class ShardSupervisor {
         }
 
         return null;
+    }
+
+    /**
+     * The tracks that failed to play, as the shards reported them
+     */
+    public get trackFailures(): TrackFailureSummary {
+        return this.#trackFailures.summary;
     }
 
     /**
@@ -588,6 +599,9 @@ export class ShardSupervisor {
                 record.addEvent('recovered');
                 this.#log.info('Shard responds again', { shard: shard.id });
             }
+        }
+        else if (isShardTrackFailureMessage(message)) {
+            this.#trackFailures.add(shard.id, message.failure);
         }
         else if (isShardSummaryRequest(message)) {
             const response: ShardSummaryResponseIPCMessage = {

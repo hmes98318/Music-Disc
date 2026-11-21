@@ -8,7 +8,9 @@ import type {
     ShardStats,
     ShardStatsIPCMessage,
     ShardSummary,
-    ShardSummaryRequestIPCMessage
+    ShardSummaryRequestIPCMessage,
+    ShardTrackFailureIPCMessage,
+    TrackFailure
 } from '../../@types/index.js';
 
 
@@ -63,6 +65,14 @@ export class ShardReporter {
         }
 
         this.#eventLoop.disable();
+    }
+
+    /**
+     * Tell the controller about a track that failed. Does nothing outside a sharded process.
+     */
+    public reportTrackFailure(failure: TrackFailure): void {
+        const message: ShardTrackFailureIPCMessage = { type: 'SHARD_TRACK_FAILURE', failure };
+        process.send?.(message, () => {});
     }
 
     /**

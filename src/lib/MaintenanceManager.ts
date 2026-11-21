@@ -87,8 +87,8 @@ export class MaintenanceManager {
      * The queue is not kept, like after `/stop`: it would come back hours later at the next restart.
      */
     async #endPlayback(client: Client, player: Player): Promise<void> {
-        const channel = player.metadata?.channel ?? (player.textChannelId ? client.channels.cache.get(player.textChannelId) : undefined);
-        if (channel && 'send' in channel) {
+        const channel = PlayerSession.getNoticeChannel(client, player);
+        if (channel) {
             const lng = this.#bot.guildLanguageManager?.get(player.guildId);
             await channel.send({ embeds: [embeds.maintenanceStart(this.#bot, lng)] }).catch((error) => {
                 this.#log.error('Failed to notify the server', error, { guildId: player.guildId });

@@ -19,5 +19,7 @@
   "MESSAGE_SEND_PRIVATE_MESSAGE": "✅ 我已將歌曲名稱發送至您的私人訊息中。",
   "MESSAGE_SET_LOOP_MODE": "✅ 已選擇循環模式：`{{mode}}`",
   "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ 您無法在此頻道中執行指令。請使用 <#{{channelId}}> 文字頻道。",
-  "MAINTENANCE_MODE_ACTIVE": "機器人正在維護中，請稍後再試。"
+  "MAINTENANCE_MODE_ACTIVE": "機器人正在維護中，請稍後再試。",
+  "MESSAGE_TRACK_FAILED": "⚠️ 無法播放 **{{title}}**，已略過",
+  "MESSAGE_TRACK_FAILURES_ABORTED": "❌ 連續 {{count}} 首無法播放，已停止播放"
 }

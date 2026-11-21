@@ -1,4 +1,5 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
+import { TrackFailureGuard } from '../../lib/TrackFailureGuard.js';
 import { setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
 
 import type { Client } from 'discord.js';
@@ -21,6 +22,8 @@ export class TrackStartEvent extends BaseLavaSharkEvent<'trackStart'> {
             clearTimeout(player.autoLeaveTimeout);
             player.autoLeaveTimeout = undefined;
         }
+
+        TrackFailureGuard.started(player);
 
         const track = player.current;
         if (!track) return;

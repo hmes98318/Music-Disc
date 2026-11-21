@@ -47,7 +47,19 @@
     "privilegedDesc": "High-access intents requiring explicit Discord portal approval",
     "warningBanner": "One or more privileged intents are enabled but not required by the bot. Remove unnecessary privileged intents from your Discord application to reduce security exposure.",
     "manageShards": "Manage shards",
-    "shardServers": "{count} servers"
+    "shardServers": "{count} servers",
+    "playback": {
+      "title": "Playback Status",
+      "failed": "Failed tracks",
+      "stopped": "Playbacks stopped",
+      "stoppedBadge": "Stopped",
+      "empty": "No playback errors",
+      "kinds": {
+        "exception": "Playback error",
+        "stuck": "No audio",
+        "resolve": "Not found"
+      }
+    }
   },
   "login": {
     "signInTitle": "Sign in to Dashboard",

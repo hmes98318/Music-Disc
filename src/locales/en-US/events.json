@@ -19,5 +19,7 @@
   "MESSAGE_SEND_PRIVATE_MESSAGE": "✅ I've sent you the track name in a private message",
   "MESSAGE_SET_LOOP_MODE": "✅ Loop mode set to `{{mode}}`",
   "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ You can not execute commands in this channel. Please use the <#{{channelId}}> text channel.",
-  "MAINTENANCE_MODE_ACTIVE": "The bot is under maintenance. Please try again later."
+  "MAINTENANCE_MODE_ACTIVE": "The bot is under maintenance. Please try again later.",
+  "MESSAGE_TRACK_FAILED": "⚠️ Could not play **{{title}}**, skipped",
+  "MESSAGE_TRACK_FAILURES_ABORTED": "❌ {{count}} tracks in a row could not be played, the playback was stopped"
 }

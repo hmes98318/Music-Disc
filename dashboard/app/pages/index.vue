@@ -141,6 +141,64 @@
             <p v-else class="text-sm text-danger">{{ botStore.runtimeError || $t('common.failedToLoad') }}</p>
         </div>
 
+        <!-- Playback errors -->
+        <div class="mt-6 rounded-2xl bg-panel p-8 shadow">
+            <h2 class="mb-4 text-[13px] font-semibold tracking-wide text-muted">{{ $t('index.playback.title') }}</h2>
+            <template v-if="botStore.trackFailures">
+                <div class="mb-4 grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('index.playback.failed') }}</p>
+                        <p class="text-2xl font-bold text-snow">{{ botStore.trackFailures.total }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('index.playback.stopped') }}</p>
+                        <p class="text-2xl font-bold text-snow">{{ botStore.trackFailures.aborted }}</p>
+                    </div>
+                </div>
+                <p v-if="!botStore.trackFailures.items.length" class="text-sm text-muted">{{ $t('index.playback.empty') }}</p>
+                <ul v-else class="max-h-80 space-y-2 overflow-y-auto">
+                    <li
+                        v-for="(failure, index) in botStore.trackFailures.items"
+                        :key="`${failure.at}-${index}`"
+                        class="rounded-xl bg-surface px-3 py-2 text-xs"
+                    >
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <a
+                                v-if="/^https?:/.test(failure.uri)"
+                                :href="failure.uri"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="w-full min-w-0 truncate font-semibold text-snow hover:underline sm:w-auto sm:flex-1"
+                            >
+                                {{ failure.title }}
+                            </a>
+                            <span v-else class="w-full min-w-0 truncate font-semibold text-snow sm:w-auto sm:flex-1">
+                                {{ failure.title }}
+                            </span>
+                            <span v-if="failure.aborted" class="rounded-full bg-danger/15 px-2 py-0.5 text-[11px] font-semibold text-danger">
+                                {{ $t('index.playback.stoppedBadge') }}
+                            </span>
+                            <span class="whitespace-nowrap tabular-nums text-muted">{{ formatISODateTime(failure.at) }}</span>
+                        </div>
+                        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                            <NuxtLink :to="`/servers/${failure.guildId}`" class="text-blurple-light hover:underline">
+                                {{ failure.guildName }}
+                            </NuxtLink>
+                            <span>{{ $t('servers.shardId', { id: failure.shardId }) }}</span>
+                            <span>{{ failure.source }}</span>
+                            <span class="w-full min-w-0 truncate sm:w-auto sm:flex-1" :title="failure.message">
+                                {{ $t(`index.playback.kinds.${failure.kind}`) }}: {{ failure.message }}
+                            </span>
+                        </div>
+                    </li>
+                </ul>
+            </template>
+            <p v-else-if="botStore.trackFailuresError" class="text-sm text-danger">{{ $t('common.failedToLoad') }}</p>
+            <div v-else class="flex min-h-20 items-center justify-center">
+                <span class="inline-block size-7 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
+            </div>
+        </div>
+
         <!-- Gateway Intents -->
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <!-- Standard (non-privileged) Intents -->
@@ -239,7 +297,7 @@ const shardsStore = useShardsStore();
 const { countdown } = useAutoRefresh(
     3_000,
     async () => {
-        await Promise.all([botStore.fetchRuntime(), shardsStore.fetch()]);
+        await Promise.all([botStore.fetchRuntime(), botStore.fetchTrackFailures(), shardsStore.fetch()]);
     },
     { immediate: false },
 );
@@ -281,6 +339,7 @@ onMounted(async () => {
         botStore.fetchSummary(),
         botStore.fetchRuntime(),
         botStore.fetchIntents(),
+        botStore.fetchTrackFailures(),
         shardsStore.fetch(),
     ]);
 });

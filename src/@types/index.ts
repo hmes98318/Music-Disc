@@ -24,6 +24,7 @@ import type { RadioStationManager } from '../lib/RadioStationManager.js';
 import type { LogLevel } from './Logger.types.js';
 import type { ShardReporter } from '../lib/shard/ShardReporter.js';
 import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
+import type { TrackFailureState } from './TrackFailure.types.js';
 
 export * from './ButtonIds.types.js';
 export * from './BaseCommand.types.js';
@@ -31,6 +32,7 @@ export * from './Database.types.js';
 export * from './Logger.types.js';
 export * from './Shard.types.js';
 export * from './Shutdown.types.js';
+export * from './TrackFailure.types.js';
 
 
 declare module 'discord.js' {
@@ -56,6 +58,7 @@ declare module 'lavashark' {
         leaveTimeout?: NodeJS.Timeout;      // Timeout for DJ leave channel
         autoLeaveTimeout?: NodeJS.Timeout;  // Timeout for auto leave channel
         playlistLoad?: AbortController;     // Running background load of a stored playlist; owned by PlaylistSession
+        trackFailures?: TrackFailureState;  // Owned by TrackFailureGuard
     }
 
     export interface Track {

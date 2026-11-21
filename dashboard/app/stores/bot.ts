@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import type { BotIntents, BotRuntime, BotSummary } from '~/composables/useApi';
+import type { BotIntents, BotRuntime, BotSummary, BotTrackFailures } from '~/composables/useApi';
 
 /**
  * Bot information store.
@@ -11,12 +11,14 @@ export const useBotStore = defineStore('bot', () => {
     const summary = ref<BotSummary | null>(null);
     const runtime = ref<BotRuntime | null>(null);
     const intents = ref<BotIntents | null>(null);
+    const trackFailures = ref<BotTrackFailures | null>(null);
     const summaryLoading = ref(false);
     const runtimeLoading = ref(false);
     const intentsLoading = ref(false);
     const summaryError = ref('');
     const runtimeError = ref('');
     const intentsError = ref('');
+    const trackFailuresError = ref('');
 
     async function fetchSummary(): Promise<void> {
         summaryLoading.value = true;
@@ -57,18 +59,31 @@ export const useBotStore = defineStore('bot', () => {
         }
     }
 
+    async function fetchTrackFailures(): Promise<void> {
+        try {
+            const api = useApi();
+            trackFailures.value = await api.getBotTrackFailures();
+            trackFailuresError.value = '';
+        } catch {
+            trackFailuresError.value = 'Failed to load the playback errors.';
+        }
+    }
+
     return {
         summary,
         runtime,
         intents,
+        trackFailures,
         summaryLoading,
         runtimeLoading,
         intentsLoading,
         summaryError,
         runtimeError,
         intentsError,
+        trackFailuresError,
         fetchSummary,
         fetchRuntime,
         fetchIntents,
+        fetchTrackFailures,
     };
 });

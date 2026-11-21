@@ -28,6 +28,7 @@ const BOT_PRIVILEGED_INTENTS = new Set<string>(
  *   GET /api/bot         - System information and statistics
  *   GET /api/bot/runtime - Real-time system status (CPU, RAM, ping, etc.)
  *   GET /api/bot/intents - Gateway intent configuration and requirement check
+ *   GET /api/bot/track-failures - Tracks that failed to play, newest first
  */
 export class BotInfoRouter extends BaseRouter {
     constructor(...args: ConstructorParameters<typeof BaseRouter>) {
@@ -39,6 +40,18 @@ export class BotInfoRouter extends BaseRouter {
         this.router.get('/', this.#summary.bind(this));
         this.router.get('/runtime', this.#runtime.bind(this));
         this.router.get('/intents', this.#intents.bind(this));
+        this.router.get('/track-failures', this.#trackFailures.bind(this));
+    }
+
+    /**
+     * GET /api/bot/track-failures
+     * Returns the failures counted since the bot started and the latest of them.
+     */
+    #trackFailures(_req: Request, res: Response): Response {
+        return ok(res, {
+            since: new Date(this.bot.sysInfo.startupTime).toISOString(),
+            ...this.shardSupervisor.trackFailures,
+        });
     }
 
     /**

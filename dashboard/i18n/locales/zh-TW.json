@@ -47,7 +47,19 @@
     "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限 Intents",
     "warningBanner": "已啟用一個或多個 Privileged Intents，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的 Privileged Intents，以降低安全風險。",
     "manageShards": "管理分片",
-    "shardServers": "{count} 個伺服器"
+    "shardServers": "{count} 個伺服器",
+    "playback": {
+      "title": "播放狀態",
+      "failed": "播放失敗次數",
+      "stopped": "中止播放次數",
+      "stoppedBadge": "已中止",
+      "empty": "目前沒有播放錯誤",
+      "kinds": {
+        "exception": "播放錯誤",
+        "stuck": "播放卡住",
+        "resolve": "找不到曲目"
+      }
+    }
   },
   "login": {
     "signInTitle": "登入控制面板",

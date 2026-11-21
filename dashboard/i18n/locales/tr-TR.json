@@ -47,7 +47,19 @@
     "privilegedDesc": "Discord portalından açık onay gerektiren yüksek erişimli intentler",
     "warningBanner": "Bir veya daha fazla ayrıcalıklı intent etkin ancak bot tarafından kullanılmıyor. Güvenliği artırmak için kullanmadığınız intentleri Discord panelinden kaldırın.",
     "manageShards": "Shard'ları yönet",
-    "shardServers": "{count} sunucu"
+    "shardServers": "{count} sunucu",
+    "playback": {
+      "title": "Oynatma durumu",
+      "failed": "Çalınamayan parçalar",
+      "stopped": "Durdurulan oynatmalar",
+      "stoppedBadge": "Durduruldu",
+      "empty": "Oynatma hatası yok",
+      "kinds": {
+        "exception": "Oynatma hatası",
+        "stuck": "Ses yok",
+        "resolve": "Parça bulunamadı"
+      }
+    }
   },
   "login": {
     "signInTitle": "Panele Giriş Yap",

@@ -19,5 +19,7 @@
   "MESSAGE_SEND_PRIVATE_MESSAGE": "✅ DM으로 음악 제목을 보냈습니다",
   "MESSAGE_SET_LOOP_MODE": "✅ 반복 모드를 `{{mode}}`(으)로 설정했습니다",
   "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ 이 채널에서는 명령을 실행할 수 없습니다. <#{{channelId}}> 채널을 사용하세요.",
-  "MAINTENANCE_MODE_ACTIVE": "봇이 점검 중입니다. 나중에 다시 시도해 주세요."
+  "MAINTENANCE_MODE_ACTIVE": "봇이 점검 중입니다. 나중에 다시 시도해 주세요.",
+  "MESSAGE_TRACK_FAILED": "⚠️ **{{title}}** 을(를) 재생할 수 없어 건너뛰었습니다",
+  "MESSAGE_TRACK_FAILURES_ABORTED": "❌ {{count}}곡을 연속으로 재생할 수 없어 재생을 중지했습니다"
 }

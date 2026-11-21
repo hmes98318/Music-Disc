@@ -1,7 +1,8 @@
 import type {
     ShardStatsIPCMessage,
     ShardSummaryRequestIPCMessage,
-    ShardSummaryResponseIPCMessage
+    ShardSummaryResponseIPCMessage,
+    ShardTrackFailureIPCMessage
 } from '../../@types/index.js';
 
 
@@ -23,4 +24,16 @@ export function isShardSummaryRequest(message: unknown): message is ShardSummary
 export function isShardSummaryResponse(message: unknown): message is ShardSummaryResponseIPCMessage {
     return hasType(message, 'SHARD_SUMMARY_RESPONSE')
         && typeof (message as ShardSummaryResponseIPCMessage).requestId === 'string';
+}
+
+export function isShardTrackFailureMessage(message: unknown): message is ShardTrackFailureIPCMessage {
+    if (!hasType(message, 'SHARD_TRACK_FAILURE')) return false;
+
+    const failure = (message as { failure?: unknown }).failure;
+    if (typeof failure !== 'object' || failure === null) return false;
+
+    const fields = failure as Record<string, unknown>;
+    return ['at', 'guildId', 'guildName', 'title', 'uri', 'source', 'kind', 'message']
+        .every((key) => typeof fields[key] === 'string')
+        && typeof fields.aborted === 'boolean';
 }

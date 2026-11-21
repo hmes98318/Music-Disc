@@ -2,9 +2,9 @@ import { DJModeEnum } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { DJManager } from './DjManager.js';
 import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
-import { clearVoiceStatus } from '../utils/functions/setVoiceStatus.js';
+import { clearVoiceStatus, setIdleVoiceStatus } from '../utils/functions/setVoiceStatus.js';
 
-import type { Client, VoiceBasedChannel } from 'discord.js';
+import type { Client, SendableChannels, VoiceBasedChannel } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { CommandContext } from '../commands/base/CommandContext.js';
 import type { Bot } from '../@types/index.js';
@@ -157,5 +157,51 @@ export class PlayerSession {
         if (!isAdmin && !hasDJRoleUser) {
             DJManager.addDJ(player, context.user.id);
         }
+    }
+
+    /**
+     * Clean up after a queue that has nothing left to play: voice status, saved queue,
+     * dashboard and the auto leave countdown. Safe to call again for the same queue.
+     *
+     * @param bot - Bot instance
+     * @param client - Discord client
+     * @param player - Player whose queue ended
+     */
+    public static async finishQueue(bot: Bot, client: Client, player: Player): Promise<void> {
+        if (player.voiceChannelId) {
+            if (!bot.config.bot.autoLeave.enabled && bot.config.bot.voiceStatusIdleText) {
+                await setIdleVoiceStatus(bot, client, player.voiceChannelId);
+            } else {
+                await clearVoiceStatus(bot, client, player.voiceChannelId);
+            }
+        }
+
+        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            client.queuePersistence.stopPeriodicSave(player.guildId);
+            client.queuePersistence.deleteQueue(player.guildId);
+        }
+
+        await client.dashboard.destroy(player);
+
+        if (bot.config.bot.autoLeave.enabled) {
+            if (player.autoLeaveTimeout) {
+                clearTimeout(player.autoLeaveTimeout);
+            }
+
+            player.autoLeaveTimeout = setTimeout(() => {
+                void PlayerSession.destroy(bot, client, player);
+            }, bot.config.bot.autoLeave.cooldown);
+        }
+    }
+
+    /**
+     * Channel to tell a player's users about something no command asked for: the channel of the
+     * latest command, or the player's text channel for a restored or auto joined player.
+     */
+    public static getNoticeChannel(client: Client, player: Player): SendableChannels | null {
+        const channel = player.metadata?.channel
+            ?? (player.textChannelId ? client.channels.cache.get(player.textChannelId) : undefined);
+
+        return channel && 'send' in channel ? channel as SendableChannels : null;
     }
 }

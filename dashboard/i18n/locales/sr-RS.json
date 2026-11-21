@@ -47,7 +47,19 @@
     "privilegedDesc": "Намере високог приступа које захтевају одобрење на Discord порталу",
     "warningBanner": "Једна или више привилегованих намера су омогућене али нису потребне боту. Уклоните непотребне намере како бисте побољшали безбедност.",
     "manageShards": "Управљање шардовима",
-    "shardServers": "Сервери: {count}"
+    "shardServers": "Сервери: {count}",
+    "playback": {
+      "title": "Status reprodukcije",
+      "failed": "Neuspešne pesme",
+      "stopped": "Zaustavljene reprodukcije",
+      "stoppedBadge": "Zaustavljeno",
+      "empty": "Nema grešaka u reprodukciji",
+      "kinds": {
+        "exception": "Greška u reprodukciji",
+        "stuck": "Nema zvuka",
+        "resolve": "Pesma nije pronađena"
+      }
+    }
   },
   "login": {
     "signInTitle": "Пријава на таблу",

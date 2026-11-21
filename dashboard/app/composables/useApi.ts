@@ -110,6 +110,8 @@ export const useApi = () => {
 
     const getBotIntents = () => request<BotIntents>('GET', '/bot/intents');
 
+    const getBotTrackFailures = () => request<BotTrackFailures>('GET', '/bot/track-failures');
+
     const getNodes = () => request<NodeListResponse>('GET', '/nodes');
 
     const getServers = (query: ServerListQuery = {}) =>
@@ -171,6 +173,7 @@ export const useApi = () => {
         ensureLocalNodeProcess,
         getAuthConfig,
         getBotIntents,
+        getBotTrackFailures,
         getBotLogs,
         getBotRuntime,
         getBotSummary,
@@ -235,6 +238,30 @@ export interface BotRuntime {
     ping: { gateway: number[] };
     /** Per shard id; `null` for a shard that is not running */
     players: { total: number; perShard: Array<number | null> };
+}
+
+export interface TrackFailure {
+    /** ISO 8601 */
+    at: string;
+    shardId: number;
+    guildId: string;
+    guildName: string;
+    title: string;
+    uri: string;
+    source: string;
+    kind: 'exception' | 'stuck' | 'resolve';
+    severity: string | null;
+    message: string;
+    /** Whether this failure ended the playback */
+    aborted: boolean;
+}
+
+export interface BotTrackFailures {
+    since: string;
+    total: number;
+    aborted: number;
+    /** Newest first */
+    items: TrackFailure[];
 }
 
 export interface IntentStatus {

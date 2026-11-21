@@ -1,6 +1,7 @@
 import { ChannelType, ShardClientUtil } from 'discord.js';
 
 import { PlayerSession } from './PlayerSession.js';
+import { TrackFailureGuard } from './TrackFailureGuard.js';
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
 
@@ -427,7 +428,8 @@ export class QueuePersistence {
                 }
 
                 try {
-                    if (player.playing || player.paused) {
+                    // After a track ended or failed, the one playing is not the one the position belongs to
+                    if (!TrackFailureGuard.hasAdvanced(player) && (player.playing || player.paused)) {
                         await player.seek(queueData.position);
                         this.#log.debug('Seeked to the saved position', { guildId: queueData.guildId, position: queueData.position });
                     }

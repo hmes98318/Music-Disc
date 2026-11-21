@@ -47,7 +47,19 @@
     "privilegedDesc": "디스코드 개발자 포털의 명시적 승인이 필요한 중요 인텐트",
     "warningBanner": "하나 이상의 특권 인텐트가 활성화되어 있으나 봇에서 요구하지 않습니다. 보안 위험을 줄이기 위해 디스코드 애플리케이션 설정에서 불필요한 특권 인텐트를 제거하세요.",
     "manageShards": "샤드 관리",
-    "shardServers": "서버 {count}개"
+    "shardServers": "서버 {count}개",
+    "playback": {
+      "title": "재생 상태",
+      "failed": "재생 실패 횟수",
+      "stopped": "재생 중지 횟수",
+      "stoppedBadge": "중지됨",
+      "empty": "재생 오류가 없습니다",
+      "kinds": {
+        "exception": "재생 오류",
+        "stuck": "재생 멈춤",
+        "resolve": "곡을 찾을 수 없음"
+      }
+    }
   },
   "login": {
     "signInTitle": "대시보드 로그인",

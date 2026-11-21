@@ -3,6 +3,7 @@ import { ChannelType } from 'discord.js';
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { FairQueueManager } from '../../lib/FairQueueManager.js';
 import { RadioSession } from '../../lib/RadioSession.js';
+import { TrackFailureGuard } from '../../lib/TrackFailureGuard.js';
 
 import type { Client } from 'discord.js';
 import type { Player, Track } from 'lavashark';
@@ -19,8 +20,10 @@ export class TrackEndEvent extends BaseLavaSharkEvent<'trackEnd'> {
     }
 
     public async execute(bot: Bot, client: Client, player: Player, track: Track, _reason: any): Promise<void> {
+        const failed = TrackFailureGuard.ended(player, track, client.lastPlayedTracks.get(player.guildId));
+
         // Store last played track for /playlast command
-        if (!RadioSession.isRadioTrack(track)) {
+        if (!failed && !RadioSession.isRadioTrack(track)) {
             client.lastPlayedTracks.set(player.guildId, track);
         }
 
@@ -35,6 +38,11 @@ export class TrackEndEvent extends BaseLavaSharkEvent<'trackEnd'> {
             }
         } catch (error) {
             bot.logger.child('Lavalink').error('Failed to handle the end of a track', error);
+        }
+
+        // Last, the rotation above still needs the track that ended
+        if (failed) {
+            TrackFailureGuard.drop(player);
         }
     }
 }

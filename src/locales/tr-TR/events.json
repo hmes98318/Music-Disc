@@ -19,5 +19,7 @@
   "MESSAGE_SEND_PRIVATE_MESSAGE": "✅ Parçanın adını size özel mesaj olarak gönderdim",
   "MESSAGE_SET_LOOP_MODE": "✅ Döngü modu `{{mode}}` olarak ayarlandı",
   "MESSAGE_SPECIFIC_CHANNEL_WARN": "❌ Bu kanalda komut kullanamazsınız! Lütfen <#{{channelId}}> metin kanalını kullanın.",
-  "MAINTENANCE_MODE_ACTIVE": "Bot bakımda. Lütfen daha sonra tekrar deneyin."
+  "MAINTENANCE_MODE_ACTIVE": "Bot bakımda. Lütfen daha sonra tekrar deneyin.",
+  "MESSAGE_TRACK_FAILED": "⚠️ **{{title}}** çalınamadı, atlandı",
+  "MESSAGE_TRACK_FAILURES_ABORTED": "❌ Art arda {{count}} parça çalınamadı, oynatma durduruldu"
 }
