@@ -125,13 +125,19 @@ export class RemoveCommand extends BaseCommand {
         index1: number,
         index2: number
     ): Promise<void> {
-        const SUCCESS = player.queue.remove(index1 - 1, index2 - index1 + 1);
+        const isInRange = Number.isInteger(index1) && Number.isInteger(index2)
+            && index1 >= 1 && index2 >= index1 && index2 <= player.queue.tracks.length;
 
-        if (SUCCESS && bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (isInRange) {
+            // `queue.remove(start, end)` of LavaShark refuses some valid ranges
+            player.queue.tracks.splice(index1 - 1, index2 - index1 + 1);
+        }
+
+        if (isInRange && bot.config.queuePersistence.enabled && client.queuePersistence) {
             await client.queuePersistence.saveQueue(player);
         }
 
-        if (!SUCCESS) {
+        if (!isInRange) {
             if (context.isMessage()) {
                 await context.react('❌');
             }
