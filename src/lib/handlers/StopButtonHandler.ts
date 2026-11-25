@@ -1,5 +1,5 @@
-import { RepeatMode } from 'lavashark';
 import { DashboardButtonHandler } from './DashboardButtonHandler.js';
+import { PlayerSession } from '../PlayerSession.js';
 
 import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -20,20 +20,7 @@ export class StopButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        // Clean up queue persistence before stopping
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-            client.queuePersistence.stopPeriodicSave(player.guildId);
-            client.queuePersistence.deleteQueue(player.guildId);
-        }
-
-        // Turn off repeat mode before clearing queue to prevent track re-playback on skip
-        if (player.repeatMode !== RepeatMode.OFF) {
-            player.setRepeatMode(RepeatMode.OFF);
-        }
-
-        player.queue.clear();
-        await player.skip();
-        await client.dashboard.destroy(player);
+        await PlayerSession.stop(bot, client, player);
 
         await interaction.deferUpdate();
     }

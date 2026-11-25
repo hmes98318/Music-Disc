@@ -1,6 +1,9 @@
+import { RepeatMode } from 'lavashark';
+
 import { DJModeEnum } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { DJManager } from './DjManager.js';
+import { PlaylistSession } from './PlaylistSession.js';
 import { isUserInBlacklist } from '../utils/functions/isUserInBlacklist.js';
 import { clearVoiceStatus, setIdleVoiceStatus } from '../utils/functions/setVoiceStatus.js';
 
@@ -101,6 +104,24 @@ export class PlayerSession {
     }
 
     /**
+     * End the playback and stay in the voice channel: the current track, the queue, repeating
+     * and a playlist that is still loading, then the saved queue and the dashboard.
+     *
+     * @param bot - Bot instance
+     * @param client - Discord client
+     * @param player - Player to stop
+     */
+    public static async stop(bot: Bot, client: Client, player: Player): Promise<void> {
+        PlayerSession.forgetQueue(bot, client, player);
+        PlaylistSession.cancel(player);
+        // A repeated track or queue would start again when it is skipped
+        player.setRepeatMode(RepeatMode.OFF);
+        player.queue.clear();
+        await player.skip();
+        await client.dashboard.destroy(player);
+    }
+
+    /**
      * Clear the voice channel status, then destroy the player and leave the channel.
      * Discord only lets the bot change the status while it is in the channel and
      * `Player.destroy()` disconnects first, so every bot-initiated leave goes through here.
@@ -137,6 +158,25 @@ export class PlayerSession {
             ?? bot.config.bot.volume.default;
     }
 
+    /** Stop saving the queue of the guild and delete what was saved */
+    private static forgetQueue(bot: Bot, client: Client, player: Player): void {
+        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            client.queuePersistence.stopPeriodicSave(player.guildId);
+            client.queuePersistence.deleteQueue(player.guildId);
+        }
+    }
+
+    /** Show the idle status when the bot stays in the channel, else clear the status */
+    private static async resetVoiceStatus(bot: Bot, client: Client, player: Player): Promise<void> {
+        if (!player.voiceChannelId) return;
+
+        if (!bot.config.bot.autoLeave.enabled && bot.config.bot.voiceStatusIdleText) {
+            await setIdleVoiceStatus(bot, client, player.voiceChannelId);
+        } else {
+            await clearVoiceStatus(bot, client, player.voiceChannelId);
+        }
+    }
+
     /**
      * Make the requesting user the DJ in dynamic mode, unless the session
      * already has one, the user is an admin, or a DJ-role user is in the channel
@@ -168,30 +208,21 @@ export class PlayerSession {
      * @param player - Player whose queue ended
      */
     public static async finishQueue(bot: Bot, client: Client, player: Player): Promise<void> {
-        if (player.voiceChannelId) {
-            if (!bot.config.bot.autoLeave.enabled && bot.config.bot.voiceStatusIdleText) {
-                await setIdleVoiceStatus(bot, client, player.voiceChannelId);
-            } else {
-                await clearVoiceStatus(bot, client, player.voiceChannelId);
-            }
-        }
-
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-            client.queuePersistence.stopPeriodicSave(player.guildId);
-            client.queuePersistence.deleteQueue(player.guildId);
-        }
-
-        await client.dashboard.destroy(player);
-
+        // Everything here is under way before the first wait, so that a track requested
+        // meanwhile takes its place instead of being undone by it
         if (bot.config.bot.autoLeave.enabled) {
-            if (player.autoLeaveTimeout) {
-                clearTimeout(player.autoLeaveTimeout);
-            }
-
+            clearTimeout(player.autoLeaveTimeout);
             player.autoLeaveTimeout = setTimeout(() => {
                 void PlayerSession.destroy(bot, client, player);
             }, bot.config.bot.autoLeave.cooldown);
         }
+
+        PlayerSession.forgetQueue(bot, client, player);
+
+        await Promise.all([
+            PlayerSession.resetVoiceStatus(bot, client, player),
+            client.dashboard.destroy(player),
+        ]);
     }
 
     /**

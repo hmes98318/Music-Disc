@@ -3,7 +3,6 @@ import { Events } from 'discord.js';
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { DJManager } from '../../lib/DjManager.js';
 import { PlayerSession } from '../../lib/PlayerSession.js';
-import { PlaylistSession } from '../../lib/PlaylistSession.js';
 import { DJModeEnum } from '../../@types/index.js';
 
 import type { Client, VoiceBasedChannel, VoiceState } from 'discord.js';
@@ -214,23 +213,20 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
 
         player.autoLeaveTimeout = setTimeout(async () => {
             try {
-                // Clean up queue persistence before leaving
-                if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-                    client.queuePersistence.stopPeriodicSave(guildId);
-                    client.queuePersistence.deleteQueue(guildId);
-                }
-
                 if (bot.config.bot.autoLeave.enabled) {
+                    // Clean up queue persistence before leaving
+                    if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+                        client.queuePersistence.stopPeriodicSave(guildId);
+                        client.queuePersistence.deleteQueue(guildId);
+                    }
+
                     const activePlayer = client.lavashark.getPlayer(guildId);
                     if (activePlayer) {
                         await PlayerSession.destroy(bot, client, activePlayer);
                     }
                 }
                 else {
-                    PlaylistSession.cancel(player);
-                    player.queue.clear();
-                    await player.skip();
-                    await client.dashboard.destroy(player);
+                    await PlayerSession.stop(bot, client, player);
                 }
             }
             catch (error) {
