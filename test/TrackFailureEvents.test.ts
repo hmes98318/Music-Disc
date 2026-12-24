@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { afterEach, describe, it, mock } from 'node:test';
-import { LavaShark, RepeatMode, Track } from 'lavashark';
+import { LavaShark, RepeatMode, RESTError, Track } from 'lavashark';
 
 import { QueueEndEvent } from '../src/events/lavashark/QueueEndEvent.js';
-import { RawEvent } from '../src/events/lavashark/RawEvent.js';
 import { TrackEndEvent } from '../src/events/lavashark/TrackEndEvent.js';
 import { TrackExceptionEvent } from '../src/events/lavashark/TrackExceptionEvent.js';
 import { TrackStartEvent } from '../src/events/lavashark/TrackStartEvent.js';
 import { TrackStuckEvent } from '../src/events/lavashark/TrackStuckEvent.js';
-import { PlayerSession } from '../src/lib/PlayerSession.js';
-import { QueuePersistence } from '../src/lib/QueuePersistence.js';
 import { isShardTrackFailureMessage } from '../src/lib/shard/ShardMessages.js';
 
 import type { Player } from 'lavashark';
@@ -35,14 +32,13 @@ const makeTrack = (name: string, uri: string | null = `http://test/${name}`) => 
 
 /**
  * A guild player on a fake Lavalink. The name of a track decides what happens to it:
- * `bad` raises an exception, `late` raises it after the end, `stuck` sends no audio,
- * `long` keeps playing and any other one finishes.
+ * `refused` is not accepted, `bad` raises an exception, `late` raises it after the end,
+ * `stuck` sends no audio, `long` keeps playing and any other one finishes.
  */
 const setup = async () => {
     const started: string[] = [];
     const notices: string[] = [];
     const reports: { title: string }[] = [];
-    const seeks: number[] = [];
     let onAir: string | null = null;
 
     const shark = new LavaShark({ nodes: [{ id: 'n', hostname: '127.0.0.1', port: 1, password: 'x' }], sendWS: () => {} });
@@ -63,17 +59,18 @@ const setup = async () => {
     node.lavashark = shark;
     node.options = { id: 'n' };
     node.rest = {
-        updatePlayer: async (_guild: string, options: { track?: { encoded: string | null }; position?: number }) => {
+        updatePlayer: async (_guild: string, options: { track?: { encoded: string | null } }) => {
             const track = options.track;
-            if (!track) {
-                if (options.position !== undefined) seeks.push(options.position);
-                return;
-            }
+            if (!track) return;
+
             const name = track.encoded;
             if (name === null) {
                 const stopped = onAir;
                 if (stopped) later(() => end(stopped, 'stopped'));
                 return;
+            }
+            if (name.startsWith('refused')) {
+                throw new RESTError(400, '/players', 'Track cannot be played');
             }
             // A repeating queue never ends by itself
             if (started.length >= 8) return;
@@ -86,6 +83,7 @@ const setup = async () => {
 
                 if (name.startsWith('bad')) {
                     fail(name);
+                    end(name, 'loadFailed');
                 } else if (name.startsWith('late')) {
                     later(() => {
                         end(name, 'finished');
@@ -131,7 +129,7 @@ const setup = async () => {
 
     const events = [
         new TrackStartEvent(), new TrackEndEvent(), new TrackExceptionEvent(),
-        new TrackStuckEvent(), new QueueEndEvent(), new RawEvent()
+        new TrackStuckEvent(), new QueueEndEvent()
     ];
     for (const event of events) {
         const execute = event.execute as (...args: unknown[]) => unknown;
@@ -144,20 +142,21 @@ const setup = async () => {
     };
     const lastPlayed = () => client.lastPlayedTracks.get('guild')?.title;
 
-    return { bot, client, shark, player, add, lastPlayed, started, notices, reports, seeks };
+    return { player, add, lastPlayed, started, notices, reports };
 };
 
 describe('track failures and repeat modes', () => {
     afterEach(() => mock.restoreAll());
 
-    it('does not replay a failed track with single repeat', async () => {
+    it('does not replay a failed track with single repeat, which stays on for the next one', async () => {
         const { player, add, started } = await setup();
         add('bad', 'good-a', 'good-b');
         player.setRepeatMode(RepeatMode.TRACK);
         await player.play();
         await settle();
 
-        assert.deepEqual(started, ['bad', 'good-a', 'good-b']);
+        assert.deepEqual(started.slice(0, 4), ['bad', 'good-a', 'good-a', 'good-a']);
+        assert.equal(player.repeatMode, RepeatMode.TRACK);
     });
 
     it('drops a failed track from a repeating queue', async () => {
@@ -177,7 +176,8 @@ describe('track failures and repeat modes', () => {
         await player.play();
         await settle();
 
-        assert.deepEqual(started, ['stuck', 'good-a']);
+        assert.deepEqual(started.slice(0, 3), ['stuck', 'good-a', 'good-a']);
+        assert.equal(player.repeatMode, RepeatMode.TRACK);
     });
 
     it('keeps the track that stopped the queue out of the last played one', async () => {
@@ -265,27 +265,28 @@ describe('an exception that arrives after the end of its track', () => {
     });
 });
 
-describe('restoring a queue whose first track fails', () => {
+describe('a track Lavalink refuses to play', () => {
     afterEach(() => mock.restoreAll());
 
-    it('does not seek the next track to the saved position', async () => {
-        const { bot, client, shark, started, seeks } = await setup();
-        mock.method(PlayerSession, 'connect', async () => {});
-        mock.method(shark, 'search', async (query: string) => query.includes('gone')
-            ? { loadType: 'empty', tracks: [] }
-            : { loadType: 'search', tracks: [makeTrack('long-b')] });
-        const saved = (title: string) => ({
-            track: '', requesterId: 'u', requesterTag: 'u',
-            info: { uri: `https://open.spotify.com/track/${title}`, title, author: 'a', identifier: title, length: 600_000 }
-        });
+    it('is reported and the next one plays', async () => {
+        const { player, add, started, reports, lastPlayed } = await setup();
+        add('refused', 'good-a');
+        await player.play();
+        await settle();
 
-        await new QueuePersistence(bot as never).restoreQueue(client as never, {
-            guildId: 'guild', voiceChannelId: 'voice', textChannelId: 'text',
-            tracks: [saved('gone'), saved('next')], repeatMode: 0, volume: 50, position: 27_000, paused: false
-        } as never);
+        assert.deepEqual(reports.map((report) => report.title), ['refused']);
+        assert.deepEqual(started, ['good-a']);
+        assert.equal(lastPlayed(), 'good-a');
+    });
 
-        assert.deepEqual(started, ['long-b']);
-        assert.deepEqual(seeks, []);
+    it('counts towards the limit, although none of them started', async () => {
+        const { player, add, started, notices } = await setup();
+        add('refused-1', 'refused-2', 'refused-3', 'good-a');
+        await player.play();
+        await settle();
+
+        assert.equal(notices.at(-1), ABORTED);
+        assert.deepEqual({ started, queued: player.queue.size }, { started: [], queued: 0 });
     });
 });
 

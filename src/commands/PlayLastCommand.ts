@@ -5,7 +5,6 @@ import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
 import { RadioSession } from '../lib/RadioSession.js';
-import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Track } from 'lavashark';
@@ -121,7 +120,7 @@ export class PlayLastCommand extends BaseCommand {
     async #replyWithTrackEmbed(bot: Bot, client: Client, context: CommandContext, track: Track): Promise<void> {
         const subtitle = context.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
-            label: formatTrackDuration(track)
+            label: track.duration.label
         });
 
         await context.reply({

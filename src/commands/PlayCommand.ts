@@ -66,7 +66,7 @@ export class PlayCommand extends BaseCommand {
         if (res.loadType === LoadType.ERROR) {
             bot.logger.child('Command').error('Search failed', undefined, { response: JSON.stringify(res) });
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_SEARCH', {
-                reason: (res as any).data?.message
+                reason: res.exception?.message ?? 'Unknown error'
             }));
             return;
         }

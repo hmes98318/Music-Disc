@@ -287,7 +287,8 @@ function applyStoredMetadata(track: Track, stored: StoredTrack): Track {
     if (stored.author) mutableTrack.author = stored.author;
     if (stored.url) mutableTrack.uri = stored.url;
     if (stored.identifier) mutableTrack.identifier = stored.identifier;
-    if (typeof stored.durationMs === 'number' && stored.durationMs > 0) {
+    // A live stream has no length, whatever was saved for it
+    if (!track.isStream && typeof stored.durationMs === 'number' && stored.durationMs > 0) {
         mutableTrack.duration = {
             label: formatDurationLabel(stored.durationMs),
             value: stored.durationMs,

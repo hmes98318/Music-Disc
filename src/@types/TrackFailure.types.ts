@@ -7,8 +7,8 @@ import type { Track } from 'lavashark';
 export interface TrackFailureState {
     /** Failed tracks in a row */
     count: number;
-    /** Whether the track playing now has failed */
-    current: boolean;
+    /** The track of the current play whose failure is counted */
+    failed: Track | null;
     /** The track that ended last, until the next one starts: its exception can still arrive */
     ended: EndedTrack | null;
 }

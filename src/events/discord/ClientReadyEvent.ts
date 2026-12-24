@@ -1,7 +1,6 @@
 import { ChannelType, Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { PlayerSession } from '../../lib/PlayerSession.js';
 import { getSysInfo } from '../../utils/functions/getSysInfo.js';
 import { setBotPresence } from '../../utils/functions/setBotPresence.js';
 import { setIdleVoiceStatus } from '../../utils/functions/setVoiceStatus.js';
@@ -134,7 +133,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
 
         try {
             // Connects to the voice channel
-            await PlayerSession.connect(client, player);
+            await player.connect();
             bot.logger.child('App').info('Joining the voice channel', { channel: (channel as any).name, channelId: bot.config.bot.specifyVoiceChannel });
 
             // Set idle voice status after auto-join

@@ -68,7 +68,7 @@ export class PlayerSession {
             : context.getInteraction();
 
         try {
-            await PlayerSession.connect(client, player);
+            await player.connect();
             player.metadata = metadata;
         } catch (error) {
             bot.logger.child('Player').error('Failed to join the voice channel', error);
@@ -91,19 +91,6 @@ export class PlayerSession {
     }
 
     /**
-     * Join the player's voice channel. A new player picks its node asynchronously and
-     * `Player.connect()` does not wait for it, so a playback or volume call right after it would fail.
-     *
-     * @param client - Discord client
-     * @param player - Player to connect
-     * @throws When no node is connected or the channel cannot be joined
-     */
-    public static async connect(client: Client, player: Player): Promise<void> {
-        player.node ??= await client.lavashark.bestNode();
-        await player.connect();
-    }
-
-    /**
      * End the playback and stay in the voice channel: the current track, the queue, repeating
      * and a playlist that is still loading, then the saved queue and the dashboard.
      *
@@ -114,11 +101,18 @@ export class PlayerSession {
     public static async stop(bot: Bot, client: Client, player: Player): Promise<void> {
         PlayerSession.forgetQueue(bot, client, player);
         PlaylistSession.cancel(player);
-        // A repeated track or queue would start again when it is skipped
+        // What is played next starts without repeating
         player.setRepeatMode(RepeatMode.OFF);
-        player.queue.clear();
-        await player.skip();
+        await player.stop();
         await client.dashboard.destroy(player);
+    }
+
+    /** Stop saving the queue of the guild and delete what was saved */
+    public static forgetQueue(bot: Bot, client: Client, player: Player): void {
+        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            client.queuePersistence.stopPeriodicSave(player.guildId);
+            client.queuePersistence.deleteQueue(player.guildId);
+        }
     }
 
     /**
@@ -156,14 +150,6 @@ export class PlayerSession {
         return player.setting.volume
             ?? bot.guildVolumeManager?.get(player.guildId)
             ?? bot.config.bot.volume.default;
-    }
-
-    /** Stop saving the queue of the guild and delete what was saved */
-    private static forgetQueue(bot: Bot, client: Client, player: Player): void {
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-            client.queuePersistence.stopPeriodicSave(player.guildId);
-            client.queuePersistence.deleteQueue(player.guildId);
-        }
     }
 
     /** Show the idle status when the bot stays in the channel, else clear the status */

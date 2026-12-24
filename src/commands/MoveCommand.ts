@@ -69,7 +69,7 @@ export class MoveCommand extends BaseCommand {
             }
         }
 
-        const isSuccess = player.queue.move(index1 - 1, index2 - 1);
+        const isSuccess = player.queue.swap(index1 - 1, index2 - 1);
 
         if (isSuccess && bot.config.queuePersistence.enabled && client.queuePersistence) {
             await client.queuePersistence.saveQueue(player);

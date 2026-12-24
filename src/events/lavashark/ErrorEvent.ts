@@ -26,13 +26,11 @@ export class ErrorEvent extends BaseLavaSharkEvent<'error'> {
 
     public execute(bot: Bot, _client: Client, node: Node, error: any): void {
         // A node without a connection fails on every attempt to reach it
-        if (node && node.state !== NodeState.CONNECTED) {
+        if (node.state !== NodeState.CONNECTED) {
             this.#outages.failed(node.identifier, error);
             return;
         }
 
-        // `node` can be null at runtime: lavashark may emit 'error' after the
-        // node was detached from a destroyed player
-        bot.logger.child('Lavalink').error('Lavalink error', error, { node: node?.identifier ?? 'unknown' });
+        bot.logger.child('Lavalink').error('Lavalink error', error, { node: node.identifier });
     }
 }

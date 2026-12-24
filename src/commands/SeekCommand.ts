@@ -72,6 +72,11 @@ export class SeekCommand extends BaseCommand {
             return;
         }
 
+        if (player.current!.isStream) {
+            await context.replyEphemeralError(bot, context.t('commands:ERROR_SEEK_LIVE'));
+            return;
+        }
+
         const targetTimeMs = targetTime * 1000;
 
         if (context.isMessage()) {

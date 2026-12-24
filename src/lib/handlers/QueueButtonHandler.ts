@@ -2,7 +2,6 @@ import { MessageFlags } from 'discord.js';
 import { ButtonsBuilder } from '../builders/ButtonsBuilder.js';
 import { embeds } from '../../embeds/index.js';
 import { PermissionManager } from '../PermissionManager.js';
-import { formatTrackDuration } from '../../utils/functions/formatTrackDuration.js';
 
 import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -201,7 +200,7 @@ export class QueueButtonHandler {
                     }
                     const requesterId = track.requester?.id;
                     const requesterMention = requesterId ? `<@${requesterId}>` : (track.requester?.username || bot.i18n.t('commands:UNKNOWN_USER', { lng }));
-                    return `${startIdx + index + 1}. ${title} **${formatTrackDuration(track)}** | ${requesterMention}`;
+                    return `${startIdx + index + 1}. ${title} **${track.duration.label}** | ${requesterMention}`;
                 });
                 desc += entries.join('\n');
             }

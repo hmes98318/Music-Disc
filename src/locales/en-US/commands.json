@@ -91,6 +91,7 @@
   "ERROR_NO_MUSIC_IN_QUEUE": "❌ There are no tracks in the queue right now",
   "ERROR_NO_PLAYING": "❌ There is no music currently playing",
   "ERROR_SKIP_NOT_REQUESTER": "❌ Only the person who requested this song can skip it. Admins and DJs (if present) can also skip.",
+  "ERROR_SEEK_LIVE": "❌ A live stream cannot be seeked.",
   "ERROR_SEEK_NOT_REQUESTER": "❌ Only the person who requested this song can seek. Admins and DJs (if present) can also seek.",
   "ERROR_PAUSE_NOT_REQUESTER": "❌ Only the person who requested this song can pause it. Admins and DJs (if present) can also pause.",
   "ERROR_PLAY_JOIN_CHANNEL": "❌ I can't join the voice channel",

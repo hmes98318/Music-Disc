@@ -4,7 +4,6 @@ import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { ButtonsBuilder } from '../lib/builders/ButtonsBuilder.js';
-import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
@@ -108,7 +107,7 @@ export class QueueCommand extends BaseCommand {
                     }
                     const requesterId = track.requester?.id;
                     const requesterMention = requesterId ? `<@${requesterId}>` : (track.requester?.username || context.t('commands:UNKNOWN_USER'));
-                    return `${startIdx + index + 1}. ${title} **${formatTrackDuration(track)}** | ${requesterMention}`;
+                    return `${startIdx + index + 1}. ${title} **${track.duration.label}** | ${requesterMention}`;
                 });
                 desc += entries.join('\n');
             }

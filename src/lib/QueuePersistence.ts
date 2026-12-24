@@ -1,13 +1,12 @@
 import { ChannelType, ShardClientUtil } from 'discord.js';
+import { Track } from 'lavashark';
 
-import { PlayerSession } from './PlayerSession.js';
-import { TrackFailureGuard } from './TrackFailureGuard.js';
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
 
 import type { Logger } from './logger/Logger.js';
 import type { Client } from 'discord.js';
-import type { Player, Track } from 'lavashark';
+import type { Player } from 'lavashark';
 import type { Bot, QueueTableRow } from '../@types/index.js';
 import type { StoredTrack } from '../utils/functions/trackResolver.js';
 
@@ -402,13 +401,16 @@ export class QueuePersistence {
             player.setRepeatMode(queueData.repeatMode);
 
             // Connect and play
-            await PlayerSession.connect(client, player);
+            await player.connect();
             if (!player.playing && !player.paused && player.queue.tracks.length > 0) {
-                await player.play();
-            }
-
-            if (queueData.paused && player.playing) {
-                await player.pause();
+                // The saved position belongs to the first saved track, and a live stream has none.
+                // LavaShark keeps it for the next track when one cannot be resolved, so it is
+                // given for a resolved track only.
+                const first = resolved[0]?.index === 0 ? resolved[0].track : null;
+                await player.play({
+                    startTime: first instanceof Track && !first.isStream ? queueData.position : 0,
+                    paused: queueData.paused
+                });
             }
 
             // Set volume after playback starts
@@ -418,25 +420,6 @@ export class QueuePersistence {
                 player.setting.volume = queueData.volume;
             }
             await player.setVolume(queueData.volume);
-
-            // Seek to saved position after playback starts. A live stream has no position to return to.
-            if (queueData.position > 0 && !player.current?.isStream) {
-                // Wait briefly for the player to initialize playback before seeking
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                if (client.shutdown?.isActive) {
-                    return;
-                }
-
-                try {
-                    // After a track ended or failed, the one playing is not the one the position belongs to
-                    if (!TrackFailureGuard.hasAdvanced(player) && (player.playing || player.paused)) {
-                        await player.seek(queueData.position);
-                        this.#log.debug('Seeked to the saved position', { guildId: queueData.guildId, position: queueData.position });
-                    }
-                } catch (error) {
-                    this.#log.error('Failed to seek to the saved position', error, { guildId: queueData.guildId });
-                }
-            }
 
             this.#log.info('Queue restored', { guildId: queueData.guildId, tracks: queueData.tracks.length });
         } catch (error) {

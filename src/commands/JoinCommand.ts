@@ -51,7 +51,7 @@ export class JoinCommand extends BaseCommand {
 
         try {
             // Connect to voice channel
-            await PlayerSession.connect(client, player);
+            await player.connect();
 
             player.metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
             await player.setVolume(curVolume);

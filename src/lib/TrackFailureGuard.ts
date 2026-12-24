@@ -6,7 +6,7 @@ import { PlaylistSession } from './PlaylistSession.js';
 
 import type { Client } from 'discord.js';
 import type { Player, Track } from 'lavashark';
-import type { Bot, EndedTrack, TrackFailureDetail, TrackFailureKind, TrackFailureState } from '../@types/index.js';
+import type { Bot, EndedTrack, TrackFailureDetail, TrackFailureState } from '../@types/index.js';
 
 
 /** `skipped`: the playback goes on with the next track; `aborted`: too many failed in a row */
@@ -40,20 +40,13 @@ export class TrackFailureGuard {
     }
 
     /**
-     * Whether any track of the player has ended or failed, so the one playing is not the first
-     */
-    public static hasAdvanced(player: Player): boolean {
-        return player.trackFailures !== undefined;
-    }
-
-    /**
      * A track started: it has not failed yet
      */
     public static started(player: Player): void {
         const state = player.trackFailures;
         if (!state) return;
 
-        state.current = false;
+        state.failed = null;
         state.ended = null;
     }
 
@@ -67,17 +60,18 @@ export class TrackFailureGuard {
      */
     public static ended(player: Player, track: Track, lastPlayed: Track | undefined): boolean {
         const state = TrackFailureGuard.stateOf(player);
-        state.ended = { track, failed: state.current, count: state.count, lastPlayed };
+        const failed = state.failed === track;
+        state.ended = { track, failed, count: state.count, lastPlayed };
 
-        if (!state.current) {
+        if (!failed) {
             state.count = 0;
         }
-        return state.current;
+        return failed;
     }
 
     /**
-     * Keep a failed track out of a repeating queue. Call synchronously when it ended,
-     * before LavaShark adds `current` to the queue again.
+     * Keep a stuck track out of a repeating queue, as LavaShark does for one with an exception.
+     * Call synchronously when it ended, before LavaShark adds `current` to the queue again.
      */
     public static drop(player: Player): void {
         if (player.repeatMode === RepeatMode.QUEUE) {
@@ -86,43 +80,48 @@ export class TrackFailureGuard {
     }
 
     /**
-     * Count a failure and, when it is one too many, empty the queue.
-     * Synchronous: LavaShark picks the next track right after emitting the failure.
+     * Count the failure of a track of the player and, when it is one too many, empty the queue.
+     * Synchronous: LavaShark picks the next track right after reporting the failure.
      *
      * @returns `null` when this play of the track was counted already
      */
-    public static record(player: Player, kind: TrackFailureKind): TrackFailureOutcome | null {
+    public static record(player: Player, track: Track): TrackFailureOutcome | null {
         const state = TrackFailureGuard.stateOf(player);
+        if (state.failed === track) return null;
 
-        // A track that could not be resolved never started, every report of it is its own failure
-        if (kind !== 'resolve') {
-            if (state.current) return null;
-            state.current = true;
-            TrackFailureGuard.stopRepeatingTrack(player);
-        }
+        state.failed = track;
 
         return TrackFailureGuard.count(player, state);
     }
 
     /**
-     * Count an exception Lavalink raised for a track. Lavalink sometimes reports the end of
-     * a track first; LavaShark then has taken that for a normal end and may be on the next one.
+     * Count a track that could not be resolved when it was to be played. The player
+     * never had it, so every report is its own failure.
+     */
+    public static recordUnresolved(player: Player): TrackFailureOutcome {
+        return TrackFailureGuard.count(player, TrackFailureGuard.stateOf(player));
+    }
+
+    /**
+     * Count an exception of a track: one Lavalink raised, or its refusal to play it.
+     * Lavalink sometimes reports the end of a track first; LavaShark then has taken
+     * that for a normal end and may be on the next one.
      *
      * @param player - Player of the exception
-     * @param encoded - The track Lavalink names in the exception
+     * @param track - The track LavaShark names in the exception
      * @returns `null` when it was counted already; `ended` is set when the track had ended,
      * which then has to be taken back from the last played tracks
      */
     public static recordException(
         player: Player,
-        encoded: string,
+        track: Track,
     ): { outcome: TrackFailureOutcome; ended: EndedTrack | null } | null {
         const state = TrackFailureGuard.stateOf(player);
-        const ended = state.ended?.track.encoded === encoded ? state.ended : null;
-        const playing = player.current?.encoded === encoded;
+        const ended = state.ended?.track === track ? state.ended : null;
+        const playing = player.current === track;
 
         if (!ended && playing) {
-            const outcome = TrackFailureGuard.record(player, 'exception');
+            const outcome = TrackFailureGuard.record(player, track);
             return outcome ? { outcome, ended: null } : null;
         }
         if (ended?.failed) return null;
@@ -131,17 +130,13 @@ export class TrackFailureGuard {
             ended.failed = true;
             // Its end was taken for a success and started the count over
             state.count = ended.count;
-
-            // It went back into a repeating queue before anyone knew it had failed
-            const index = player.queue.tracks.indexOf(ended.track);
-            if (player.repeatMode === RepeatMode.QUEUE && index >= 0) {
-                player.queue.remove(index);
-            }
         }
         if (playing) {
-            // Repeating one track has started it again
-            state.current = true;
-            TrackFailureGuard.stopRepeatingTrack(player);
+            state.failed = track;
+            // LavaShark had chosen to repeat it before the exception arrived
+            if (player.repeatMode === RepeatMode.TRACK) {
+                player.setRepeatMode(RepeatMode.OFF);
+            }
         }
 
         // The queue is over already, there is nothing left to count towards
@@ -153,14 +148,7 @@ export class TrackFailureGuard {
     }
 
     private static stateOf(player: Player): TrackFailureState {
-        return player.trackFailures ??= { count: 0, current: false, ended: null };
-    }
-
-    /** Repeating one track would play the failed one again, so it is turned off like `/skip` does */
-    private static stopRepeatingTrack(player: Player): void {
-        if (player.repeatMode === RepeatMode.TRACK) {
-            player.setRepeatMode(RepeatMode.OFF);
-        }
+        return player.trackFailures ??= { count: 0, failed: null, ended: null };
     }
 
     private static count(player: Player, state: TrackFailureState): TrackFailureOutcome {
@@ -170,21 +158,21 @@ export class TrackFailureGuard {
         state.count = 0;
         PlaylistSession.cancel(player);
         player.queue.clear();
-        // A repeated track or queue would play on
+        // The playback ends, and with it the repeating, as with `/stop`
         player.setRepeatMode(RepeatMode.OFF);
         return 'aborted';
     }
 
     /**
-     * Log a recorded failure, report it to the controller and tell the users,
-     * then clean up when nothing is left to play.
+     * Log a recorded failure, report it to the controller and tell the users.
+     * The queueEnd event cleans up when nothing is left to play.
      *
      * @param bot - Bot instance
      * @param client - Discord client
      * @param player - Player the track failed on
      * @param track - The failed track
      * @param detail - What went wrong
-     * @param outcome - Result of `record()`
+     * @param outcome - Result of recording it
      */
     public static async report(
         bot: Bot,
@@ -196,9 +184,6 @@ export class TrackFailureGuard {
     ): Promise<void> {
         const log = bot.logger.child('Player');
         const aborted = outcome === 'aborted';
-        // LavaShark reports no end of the queue for a track that could not be resolved by `play()`
-        const finished = aborted
-            || (detail.kind === 'resolve' && !player.playing && player.queue.tracks.length === 0 && !player.playlistLoad);
         const message = detail.message.slice(0, TrackFailureGuard.MESSAGE_LENGTH);
 
         log.warn('Track failed', {
@@ -222,12 +207,6 @@ export class TrackFailureGuard {
             source: track.source,
             aborted
         });
-
-        // Before the notice: a track requested while it is being sent must not be cleaned up
-        if (finished) {
-            TrackFailureGuard.reset(player);
-            await PlayerSession.finishQueue(bot, client, player);
-        }
 
         const channel = PlayerSession.getNoticeChannel(client, player);
         if (channel) {

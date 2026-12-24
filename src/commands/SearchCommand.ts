@@ -12,7 +12,6 @@ import { CommandCategory, LoadType, SelectButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
-import { formatTrackDuration } from '../utils/functions/formatTrackDuration.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -69,7 +68,7 @@ export class SearchCommand extends BaseCommand {
         if (res.loadType === LoadType.ERROR) {
             bot.logger.child('Command').error('Search failed', undefined, { response: JSON.stringify(res) });
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_SEARCH', {
-                reason: (res as any).data?.message
+                reason: res.exception?.message ?? 'Unknown error'
             }));
             return;
         }
@@ -219,7 +218,7 @@ export class SearchCommand extends BaseCommand {
             .setOptions(res.tracks.map((x: any) => {
                 return {
                     label: x.title.length >= 25 ? x.title.substring(0, 22) + '...' : x.title,
-                    description: context.t('commands:MESSAGE_PLAY_SELECT_DURATION', { label: formatTrackDuration(x) }),
+                    description: context.t('commands:MESSAGE_PLAY_SELECT_DURATION', { label: x.duration.label }),
                     value: x.uri
                 };
             }));

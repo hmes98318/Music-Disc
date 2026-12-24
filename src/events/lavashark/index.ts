@@ -4,8 +4,8 @@ import { NodeDisconnectEvent } from './NodeDisconnectEvent.js';
 import { NodeResumeEvent } from './NodeResumeEvent.js';
 import { PlayerConnectEvent } from './PlayerConnectEvent.js';
 import { PlayerDestroyEvent } from './PlayerDestroyEvent.js';
+import { PlayerVoiceLeaveEvent } from './PlayerVoiceLeaveEvent.js';
 import { QueueEndEvent } from './QueueEndEvent.js';
-import { RawEvent } from './RawEvent.js';
 import { TrackAddEvent } from './TrackAddEvent.js';
 import { TrackEndEvent } from './TrackEndEvent.js';
 import { TrackExceptionEvent } from './TrackExceptionEvent.js';
@@ -35,6 +35,7 @@ export function registerAllLavaSharkEvents(registry: LavaSharkEventRegistry, bot
     // Player events
     registry.register(new PlayerConnectEvent());
     registry.register(new PlayerDestroyEvent());
+    registry.register(new PlayerVoiceLeaveEvent());
 
     // Track events
     registry.register(new QueueEndEvent());
@@ -43,5 +44,4 @@ export function registerAllLavaSharkEvents(registry: LavaSharkEventRegistry, bot
     registry.register(new TrackStartEvent());
     registry.register(new TrackExceptionEvent());
     registry.register(new TrackStuckEvent());
-    registry.register(new RawEvent());
 }

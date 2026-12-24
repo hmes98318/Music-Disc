@@ -35,7 +35,7 @@ export async function lookupUrl(lavashark: LavaShark, url: string): Promise<UrlL
     }
 
     if (result.loadType === LoadType.ERROR) {
-        return { status: 'ERROR', reason: (result as { data?: { message?: string } }).data?.message ?? 'Unknown error' };
+        return { status: 'ERROR', reason: result.exception?.message ?? 'Unknown error' };
     }
 
     // Lavalink answers `empty` without any track data

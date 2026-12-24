@@ -1,5 +1,4 @@
 import i18next from 'i18next';
-import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory, LoadType } from '../@types/index.js';
@@ -68,7 +67,7 @@ export class PlayFirstCommand extends BaseCommand {
         if (res.loadType === LoadType.ERROR) {
             bot.logger.child('Command').error('Search failed', undefined, { response: JSON.stringify(res) });
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_SEARCH', {
-                reason: (res as any).data?.message
+                reason: res.exception?.message ?? 'Unknown error'
             }));
             return;
         }
@@ -177,10 +176,6 @@ export class PlayFirstCommand extends BaseCommand {
     async #handleTracks(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<void> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
         const curVolume = PlayerSession.getVolume(bot, player);
-
-        if (player.repeatMode !== RepeatMode.OFF) {
-            player.setRepeatMode(RepeatMode.OFF);
-        }
 
         // `prioritizePlay` would put the station into the queue: queue the request and end the station
         if (RadioSession.isActive(player)) {

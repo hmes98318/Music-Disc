@@ -52,11 +52,8 @@ export class SkipButtonHandler extends DashboardButtonHandler {
             }
         }
 
-        const hasMoreTracks = player.queue.tracks.length > 0 || player.repeatMode !== 0;
-
-        if (player.repeatMode === RepeatMode.TRACK) {
-            player.setRepeatMode(RepeatMode.OFF);
-        }
+        // Only a repeating queue takes the skipped track back
+        const hasMoreTracks = player.queue.tracks.length > 0 || player.repeatMode === RepeatMode.QUEUE;
 
         await player.skip();
 

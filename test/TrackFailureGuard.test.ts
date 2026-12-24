@@ -3,15 +3,13 @@ import { afterEach, describe, it, mock } from 'node:test';
 import { createRequire } from 'node:module';
 import { LavaShark } from 'lavashark';
 
-import { PlayerSession } from '../src/lib/PlayerSession.js';
 import { TrackFailureGuard } from '../src/lib/TrackFailureGuard.js';
 
-import type { Player } from 'lavashark';
+import type { Player, Track } from 'lavashark';
 
 
-// The package does not export these two, but the handling relies on how they behave
+// The package does not export it, but the handling relies on how it behaves
 const require = createRequire(import.meta.url);
-const Node = require('../node_modules/lavashark/dist/src/lib/Node.js').default;
 const UnresolvedTrack = require('../node_modules/lavashark/dist/src/lib/queue/UnresolvedTrack.js').default;
 
 
@@ -22,13 +20,16 @@ const fakePlayer = () => ({
     setRepeatMode: () => {}
 }) as unknown as Player;
 
-const end = (player: Player) => TrackFailureGuard.ended(player, {} as never, undefined);
+const track = () => ({}) as Track;
+
+const end = (player: Player, ended: Track) => TrackFailureGuard.ended(player, ended, undefined);
 
 /** One track that starts, fails and ends */
 const fail = (player: Player) => {
+    const failing = track();
     TrackFailureGuard.started(player);
-    const outcome = TrackFailureGuard.record(player, 'exception');
-    end(player);
+    const outcome = TrackFailureGuard.record(player, failing);
+    end(player, failing);
     return outcome;
 };
 
@@ -50,25 +51,26 @@ describe('TrackFailureGuard', () => {
         fail(player);
 
         TrackFailureGuard.started(player);
-        assert.equal(end(player), false);
+        assert.equal(end(player, track()), false);
 
         assert.equal(fail(player), 'skipped');
     });
 
     it('counts one play of a track once', () => {
         const player = fakePlayer();
+        const stuck = track();
         TrackFailureGuard.started(player);
 
-        assert.equal(TrackFailureGuard.record(player, 'stuck'), 'skipped');
-        assert.equal(TrackFailureGuard.record(player, 'exception'), null);
-        assert.equal(end(player), true);
+        assert.equal(TrackFailureGuard.record(player, stuck), 'skipped');
+        assert.equal(TrackFailureGuard.record(player, stuck), null);
+        assert.equal(end(player, stuck), true);
     });
 
     it('counts every track that cannot be resolved', () => {
         const player = fakePlayer();
 
         assert.deepEqual(
-            [1, 2, 3].map(() => TrackFailureGuard.record(player, 'resolve')),
+            [1, 2, 3].map(() => TrackFailureGuard.recordUnresolved(player)),
             ['skipped', 'skipped', 'aborted']
         );
     });
@@ -93,7 +95,7 @@ describe('unresolved tracks in LavaShark', () => {
         shark.on('queueEnd', () => queueEnds++);
         shark.on('trackException', () => {
             failed++;
-            TrackFailureGuard.record(player, 'resolve');
+            TrackFailureGuard.recordUnresolved(player);
         });
 
         await start(player, shark);
@@ -101,14 +103,14 @@ describe('unresolved tracks in LavaShark', () => {
         return { failed, queued: player.queue.size, queueEnds };
     };
 
-    it('stops play() at the limit, without reporting the end of the queue', async () => {
-        assert.deepEqual(await run((player) => player.play()), { failed: TrackFailureGuard.LIMIT, queued: 0, queueEnds: 0 });
+    it('stops play() at the limit and reports the end of the queue', async () => {
+        assert.deepEqual(await run((player) => player.play()), { failed: TrackFailureGuard.LIMIT, queued: 0, queueEnds: 1 });
     });
 
     it('stops the change of tracks at the limit', async () => {
-        const result = await run((player, shark) => {
-            const context = { lavashark: shark, pollTrack: Node.prototype.pollTrack };
-            return context.pollTrack(player as never);
+        const result = await run(async (player) => {
+            player.current = { encoded: 'ended' } as Track;
+            player.handleTrackEnd('finished' as never);
         });
 
         assert.deepEqual(result, { failed: TrackFailureGuard.LIMIT, queued: 0, queueEnds: 1 });
@@ -116,37 +118,22 @@ describe('unresolved tracks in LavaShark', () => {
 });
 
 describe('TrackFailureGuard.report', () => {
-    afterEach(() => mock.restoreAll());
-
-    /** Report a failure and return whether the queue was cleaned up, and what the channel was told */
-    const report = async (kind: 'exception' | 'resolve', outcome: 'skipped' | 'aborted', queued: number) => {
-        const finish = mock.method(PlayerSession, 'finishQueue', async () => {});
-        const send = mock.fn(async (_message: unknown) => {});
-        const player = {
-            guildId: 'guild', playing: false, queue: { tracks: Array(queued) },
-            metadata: { channel: { send } }
-        };
+    /** Report a failure and return what the channel was told */
+    const report = async (outcome: 'skipped' | 'aborted') => {
+        const send = mock.fn(async (_message: { embeds: { data: { description: string } }[] }) => {});
+        const player = { guildId: 'guild', metadata: { channel: { send } } };
         const log = { warn: () => {}, error: () => {} };
         const bot = { logger: { child: () => log }, i18n: { t: (key: string) => key }, config: { bot: { embedsColors: { error: 'Red' } } } };
         const client = { guilds: { cache: new Map() } };
 
         await TrackFailureGuard.report(bot as never, client as never, player as never,
-            { title: 't', uri: 'u', source: 's' }, { kind, severity: null, message: 'm' }, outcome);
+            { title: 't', uri: 'u', source: 's' }, { kind: 'exception', severity: null, message: 'm' }, outcome);
 
-        return { finished: finish.mock.callCount(), told: send.mock.callCount() };
+        return send.mock.calls.map((call) => call.arguments[0].embeds[0].data.description);
     };
 
-    it('leaves the queue alone while there is a next track', async () => {
-        assert.deepEqual(await report('resolve', 'skipped', 1), { finished: 0, told: 1 });
-        mock.restoreAll();
-        assert.deepEqual(await report('exception', 'skipped', 0), { finished: 0, told: 1 });
-    });
-
-    it('cleans up when the playback was ended', async () => {
-        assert.deepEqual(await report('exception', 'aborted', 0), { finished: 1, told: 1 });
-    });
-
-    it('cleans up after the last track that cannot be resolved', async () => {
-        assert.deepEqual(await report('resolve', 'skipped', 0), { finished: 1, told: 1 });
+    it('tells whether the track was skipped or the playback was ended', async () => {
+        assert.deepEqual(await report('skipped'), ['events:MESSAGE_TRACK_FAILED']);
+        assert.deepEqual(await report('aborted'), ['events:MESSAGE_TRACK_FAILURES_ABORTED']);
     });
 });

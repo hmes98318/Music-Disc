@@ -16,7 +16,7 @@ export class TrackStuckEvent extends BaseLavaSharkEvent<'trackStuck'> {
     }
 
     public async execute(bot: Bot, client: Client, player: Player, track: Track, thresholdMs: number): Promise<void> {
-        const outcome = TrackFailureGuard.record(player, 'stuck');
+        const outcome = TrackFailureGuard.record(player, track);
         if (!outcome) return;
 
         await Promise.all([
