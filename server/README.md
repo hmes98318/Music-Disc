@@ -5,7 +5,7 @@
 
 `yt-cipher` handles signature deciphering for YouTube playback URLs. Do not remove the `yt-cipher` service or the `plugins.youtube.remoteCipher` configuration.  
 
-Configure the latest `youtube-source` plugin in `application.yml`:
+Configure the latest `youtube-source` release in `application.yml`:
 
 ```yaml
 lavalink:
@@ -15,6 +15,8 @@ lavalink:
 ```
 
 Check the [Releases](https://github.com/lavalink-devs/youtube-source/releases) page for newer versions before deployment.
+
+> A snapshot version (the build of one commit) can take its place for a fix that is not released yet. The `application.yml` here uses the snapshot version `youtube-plugin:c1d8e4636ffa1ffa851d57d0879f0464901ac2f2` with `snapshot: true`. Its OAuth settings differ from the release: see section 3.
 
 Disable Lavalink's built-in YouTube source:
 
@@ -92,14 +94,28 @@ plugins:
       refreshToken: "your-refresh-token"
 ```
 
-To obtain a refresh token for the first time:
+The snapshot version in `application.yml` keeps a token per client. Put yours under `tv`:
 
-1. Keep `enabled: true`.
-2. Temporarily comment out `refreshToken` and `skipInitialization: true`.
-3. Start Lavalink.
-4. Check the logs and complete the OAuth authorization flow.
-5. Copy the refresh token from the logs into `application.yml` and restore `skipInitialization: true`.
-6. Restart Lavalink.
+```yaml
+plugins:
+  youtube:
+    oauth:
+      enabled: true
+      tv:
+        refreshToken: "your-refresh-token"
+```
+
+`ANDROID_VR` uses a separate token (`oauth.vr.refreshToken`). Without one it cannot play, so `application.yml` turns its playback off; set `clientOptions.ANDROID_VR.playback` to `true` after adding a token.
+
+`application.yml` is tracked by git: do not commit your token. An invalid or expired token stops Lavalink from starting.
+
+To obtain a refresh token for the first time, use release `1.18.2` (the snapshot version cannot do it):
+
+1. Keep `enabled: true` and leave `refreshToken` unset.
+2. Switch the plugin to the release and start Lavalink.
+3. Check the logs and complete the OAuth authorization flow.
+4. Copy the refresh token from the logs into `application.yml` under `tv`.
+5. Switch the plugin back and restart Lavalink.
 
 ```bash
 docker compose logs -f lavalink

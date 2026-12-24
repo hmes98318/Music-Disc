@@ -11,7 +11,7 @@ services:
       - "8001:8001"
 
   lavalink:
-    image: fredboat/lavalink:4.2.2
+    image: fredboat/lavalink:4.3.0
     container_name: lavalink_1
     restart: always
     environment:
