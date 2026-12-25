@@ -13,6 +13,7 @@ import { embeds } from '../embeds/index.js';
 import { filtersConfig } from '../utils/constants.js';
 
 import type { Client } from 'discord.js';
+import type { Player } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
 import type { Bot, CommandMetadata } from '../@types/index.js';
 
@@ -107,27 +108,38 @@ export class FilterCommand extends BaseCommand {
 
             const effectName = i.values[0];
 
-            if (effectName === 'clear') {
-                player.filters.clear();
+            if (effectName !== 'clear' && !Object.keys(filtersConfig).includes(effectName)) {
+                await context.reply({
+                    embeds: [embeds.textErrorMsg(bot, context.t('commands:MESSAGE_FILTER_NOT_FOUND'))],
+                    allowedMentions: { repliedUser: false }
+                });
+                collector.stop();
+                return;
             }
-            else {
-                if (!Object.keys(filtersConfig).includes(effectName)) {
-                    await context.reply({
-                        embeds: [embeds.textErrorMsg(bot, context.t('commands:MESSAGE_FILTER_NOT_FOUND'))],
-                        allowedMentions: { repliedUser: false }
-                    });
-                    collector.stop();
-                    return;
-                }
 
-                player.filters.set(filtersConfig[(effectName as keyof typeof filtersConfig)]);
+            // Discord gives an interaction 3 seconds, the node may take longer
+            await i.deferUpdate();
+
+            try {
+                await this.#setFilters(player, effectName);
+            } catch (error) {
+                // A collector runs after the command ended, so BaseCommand cannot report this
+                bot.logger.child('Command').error('Command failed', error, { command: 'filter' });
+                await msg.edit({
+                    embeds: [embeds.textErrorMsg(bot, context.t('events:ERROR_COMMAND_EXECUTION'))],
+                    components: [],
+                    allowedMentions: { repliedUser: false }
+                }).catch(() =>
+                    bot.logger.child('Command').warn('Failed to edit a deleted message')
+                );
+                collector.stop();
+                return;
             }
 
             if (context.isMessage()) {
                 await context.react('👍');
             }
 
-            await i.deferUpdate();
             await msg.edit({
                 embeds: [embeds.filterMsg(bot, effectName, context.language)],
                 components: [],
@@ -163,17 +175,12 @@ export class FilterCommand extends BaseCommand {
         player: any,
         effectName: string
     ): Promise<void> {
-        if (effectName === 'clear') {
-            player.filters.clear();
+        if (effectName !== 'clear' && !Object.keys(filtersConfig).includes(effectName)) {
+            await context.replyEphemeralError(bot, context.t('commands:MESSAGE_FILTER_NOT_FOUND'));
+            return;
         }
-        else {
-            if (!Object.keys(filtersConfig).includes(effectName)) {
-                await context.replyEphemeralError(bot, context.t('commands:MESSAGE_FILTER_NOT_FOUND'));
-                return;
-            }
 
-            player.filters.set(filtersConfig[(effectName as keyof typeof filtersConfig)]);
-        }
+        await this.#setFilters(player, effectName);
 
         if (context.isMessage()) {
             await context.react('👍');
@@ -186,5 +193,19 @@ export class FilterCommand extends BaseCommand {
         }).catch(() =>
             bot.logger.child('Command').warn('Failed to edit a message')
         );
+    }
+
+    /**
+     * Replace the filters of the player with a preset, or remove them all with `clear`
+     * @throws {Error} If the node rejects the filters, for example one that is disabled in its config
+     * @private
+     */
+    async #setFilters(player: Player, effectName: string): Promise<void> {
+        if (effectName === 'clear') {
+            await player.filters.clear();
+        }
+        else {
+            await player.filters.set(filtersConfig[(effectName as keyof typeof filtersConfig)]);
+        }
     }
 }
