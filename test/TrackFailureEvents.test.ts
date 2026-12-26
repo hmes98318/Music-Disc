@@ -19,8 +19,16 @@ const Node = require('../node_modules/lavashark/dist/src/lib/Node.js').default;
 
 const ABORTED = 'events:MESSAGE_TRACK_FAILURES_ABORTED';
 
-const settle = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
-const later = (run: () => void) => setTimeout(run, 5);
+// The fake node reports on immediates, not timers, so that the order of events and the
+// number of rounds a test has to wait for do not depend on how busy the machine is
+const later = (run: () => void) => setImmediate(run);
+
+/** Wait for the player and the fake node to run out of work: no test needs half as many rounds */
+const settle = async () => {
+    for (let round = 0; round < 100; round++) {
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+};
 
 const makeTrack = (name: string, uri: string | null = `http://test/${name}`) => new Track({
     encoded: name,
@@ -135,7 +143,7 @@ const setup = async () => {
         const execute = event.execute as (...args: unknown[]) => unknown;
         shark.on(event.getEventName(), ((...args: unknown[]) => void execute.call(event, bot, client, ...args)) as never);
     }
-    await settle(10);
+    await settle();
 
     const add = (...names: string[]) => {
         for (const name of names) player.queue.add(makeTrack(name));

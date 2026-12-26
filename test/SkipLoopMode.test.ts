@@ -50,7 +50,11 @@ const setup = async (repeatMode: RepeatMode, queued: string[] = []) => {
     return { shark, player, state };
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+/**
+ * Wait for the node to report the end of the track and the player to move on. An immediate
+ * runs after the one of the node however busy the machine is, which a timer does not.
+ */
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 const bot = {
     config: { command: { requesterOnly: [] }, bot: { volume: { default: 50 }, embedsColors: { message: '#ffffff' } } },
     i18n: { t: (key: string) => key },
