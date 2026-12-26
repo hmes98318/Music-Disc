@@ -22,8 +22,12 @@ describe('QueuePersistence.restoreQueue', () => {
         info: { uri: `https://open.spotify.com/track/${name}`, title: name, author: 'a', identifier: name, length: 600_000 }
     });
 
+    /** How many times the node had been asked to play when the volume was set */
+    let volumeSetAfter: number[] = [];
+
     /** Restore a queue saved at 0:27 and return what the node was asked to play */
     const restore = async (tracks: ReturnType<typeof saved>[], paused: boolean = false) => {
+        volumeSetAfter = [];
         const shark = new LavaShark({ nodes: [{ id: 'n', hostname: '127.0.0.1', port: 1, password: 'x' }], sendWS: () => {} });
         const updatePlayer = mock.fn(async (_guild: string, _options: { track?: { encoded: string }; position?: number; paused?: boolean }) => {});
         const node = { identifier: 'n', rest: { updatePlayer } };
@@ -35,7 +39,9 @@ describe('QueuePersistence.restoreQueue', () => {
 
         const player = shark.createPlayer({ guildId: 'guild', voiceChannelId: 'voice' });
         mock.method(player, 'connect', async () => {});
-        mock.method(player, 'setVolume', async () => {});
+        mock.method(player, 'setVolume', async () => {
+            volumeSetAfter.push(updatePlayer.mock.callCount());
+        });
 
         const channel = { isVoiceBased: () => true, members: { filter: () => ({ size: 1 }) } };
         const guild = { channels: { cache: new Map([['voice', channel]]) } };
@@ -54,6 +60,12 @@ describe('QueuePersistence.restoreQueue', () => {
 
     it('starts the first track at the saved position', async () => {
         assert.deepEqual(await restore([saved('first'), saved('next')]), [{ track: 'first', position: 27_000, paused: false }]);
+    });
+
+    it('sets the saved volume before playback starts', async () => {
+        await restore([saved('first')]);
+
+        assert.deepEqual(volumeSetAfter, [0]);
     });
 
     it('starts a paused queue paused', async () => {

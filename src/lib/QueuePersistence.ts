@@ -402,6 +402,15 @@ export class QueuePersistence {
 
             // Connect and play
             await player.connect();
+
+            // Set before playback starts, or it begins at the player's default volume
+            if (!player.setting) {
+                player.setting = { queuePage: null, volume: queueData.volume, fairQueueRotation: [] };
+            } else {
+                player.setting.volume = queueData.volume;
+            }
+            await player.setVolume(queueData.volume);
+
             if (!player.playing && !player.paused && player.queue.tracks.length > 0) {
                 // The saved position belongs to the first saved track, and a live stream has none.
                 // LavaShark keeps it for the next track when one cannot be resolved, so it is
@@ -412,14 +421,6 @@ export class QueuePersistence {
                     paused: queueData.paused
                 });
             }
-
-            // Set volume after playback starts
-            if (!player.setting) {
-                player.setting = { queuePage: null, volume: queueData.volume, fairQueueRotation: [] };
-            } else {
-                player.setting.volume = queueData.volume;
-            }
-            await player.setVolume(queueData.volume);
 
             this.#log.info('Queue restored', { guildId: queueData.guildId, tracks: queueData.tracks.length });
         } catch (error) {
