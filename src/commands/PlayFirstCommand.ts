@@ -98,7 +98,7 @@ export class PlayFirstCommand extends BaseCommand {
         if (!limitCheck.canAdd) return;
 
         // Handle different load types
-        await this.#handleTracks(bot, client, context, player, res, limitCheck.tracksToAdd);
+        if (!await this.#handleTracks(bot, client, context, player, res, limitCheck.tracksToAdd)) return;
 
         // React to indicate success (text commands only)
         if (context.isMessage()) {
@@ -160,11 +160,11 @@ export class PlayFirstCommand extends BaseCommand {
 
     /**
      * Handle adding and playing tracks with priority
+     * @returns `false` after replying that playback did not start
      * @private
      */
-    async #handleTracks(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<void> {
+    async #handleTracks(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<boolean> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, player);
 
         // `prioritizePlay` would put the station into the queue: queue the request and end the station
         if (RadioSession.isActive(player)) {
@@ -178,7 +178,7 @@ export class PlayFirstCommand extends BaseCommand {
 
             player.queue.tracks.unshift(...requested);
             await RadioSession.stop(player);
-            return;
+            return true;
         }
 
         if (res.loadType === LoadType.PLAYLIST) {
@@ -195,26 +195,20 @@ export class PlayFirstCommand extends BaseCommand {
                 player.queue.tracks.unshift(...restTracks);
             }
 
-            await player.setVolume(curVolume);
-            await player.prioritizePlay(firstTrack, requester as any)
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, player);
-                });
-
-            if (player.current && client.dashboard) {
+            const started = await PlayerSession.startPlayback(
+                bot, client, context, player,
+                () => player.prioritizePlay(firstTrack, requester as any),
+            );
+            if (started && player.current && client.dashboard) {
                 await client.dashboard.update(player, player.current);
             }
+            return started;
         }
-        else {
-            const track = res.tracks[0];
-            await player.prioritizePlay(track, requester as any)
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, player);
-                });
-        }
+
+        const track = res.tracks[0];
+        return PlayerSession.startPlayback(
+            bot, client, context, player,
+            () => player.prioritizePlay(track, requester as any),
+        );
     }
 }

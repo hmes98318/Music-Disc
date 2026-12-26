@@ -77,7 +77,6 @@ export class PlayLastCommand extends BaseCommand {
         if (!newPlayer) return;
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, newPlayer);
 
         // A radio is playing: the track event announces the addition and stops the radio
         const announced = newPlayer.playing;
@@ -89,13 +88,7 @@ export class PlayLastCommand extends BaseCommand {
             return;
         }
 
-        await newPlayer.setVolume(curVolume);
-        await newPlayer.play()
-            .catch(async (error) => {
-                bot.logger.child('Command').error('Failed to play the track', error);
-                await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                return PlayerSession.destroy(bot, client, newPlayer);
-            });
+        if (!await PlayerSession.startPlayback(bot, client, context, newPlayer)) return;
 
         await this.#replyWithTrackEmbed(bot, client, context, lastTrack);
     }

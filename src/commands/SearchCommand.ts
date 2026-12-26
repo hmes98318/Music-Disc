@@ -131,21 +131,12 @@ export class SearchCommand extends BaseCommand {
         }
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, player);
 
         // Add only allowed tracks
         const tracksToAdd = playlistCheck.canAddCount < playlistSize ? res.tracks.slice(0, playlistCheck.canAddCount) : res.tracks;
         player.addTracks(tracksToAdd, requester as any);
 
-        if (!player.playing) {
-            await player.setVolume(curVolume);
-            await player.play()
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, player);
-                });
-        }
+        if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) return;
 
         // Show appropriate message
         if (playlistCheck.willSkipCount > 0) {
@@ -172,20 +163,10 @@ export class SearchCommand extends BaseCommand {
         }
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, player);
-        const track = res.tracks[0];
 
-        player.addTracks(track, requester as any);
+        player.addTracks(res.tracks[0], requester as any);
 
-        if (!player.playing) {
-            await player.setVolume(curVolume);
-            await player.play()
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, player);
-                });
-        }
+        if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) return;
 
         await context.replySuccess(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'));
     }
@@ -236,27 +217,15 @@ export class SearchCommand extends BaseCommand {
             }
 
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-            const curVolume = PlayerSession.getVolume(bot, player);
 
             player.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
 
-            if (!player.playing) {
-                await player.setVolume(curVolume);
-                await player.play()
-                    .catch(async (error) => {
-                        bot.logger.child('Command').error('Failed to play the track', error);
-
-                        await context.reply({
-                            embeds: [embeds.textErrorMsg(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }))],
-                            components: [],
-                            allowedMentions: { repliedUser: false }
-                        });
-
-                        return PlayerSession.destroy(bot, client, player);
-                    });
-            }
-
             await i.deferUpdate();
+
+            if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) {
+                await msg.edit({ components: [] });
+                return;
+            }
 
             await msg.edit({
                 embeds: [embeds.textSuccessMsg(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'))],

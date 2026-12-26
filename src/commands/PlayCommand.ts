@@ -97,7 +97,7 @@ export class PlayCommand extends BaseCommand {
         if (!limitCheck.canAdd) return;
 
         // Add tracks to queue
-        await this.#addTracksToQueue(bot, client, context, player, res, limitCheck.tracksToAdd);
+        if (!await this.#addTracksToQueue(bot, client, context, player, res, limitCheck.tracksToAdd)) return;
 
         // React to indicate success (text commands only)
         if (context.isMessage()) {
@@ -159,11 +159,11 @@ export class PlayCommand extends BaseCommand {
 
     /**
      * Add tracks to queue and start playing if needed
+     * @returns `false` after replying that playback did not start
      * @private
      */
-    async #addTracksToQueue(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<void> {
+    async #addTracksToQueue(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<boolean> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = PlayerSession.getVolume(bot, player);
 
         if (res.loadType === LoadType.PLAYLIST) {
             // Add only the allowed number of tracks from playlist
@@ -175,14 +175,6 @@ export class PlayCommand extends BaseCommand {
             player.addTracks(track, requester as any);
         }
 
-        if (!player.playing) {
-            await player.setVolume(curVolume);
-            await player.play()
-                .catch(async (error) => {
-                    bot.logger.child('Command').error('Failed to play the track', error);
-                    await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                    return PlayerSession.destroy(bot, client, player);
-                });
-        }
+        return player.playing || PlayerSession.startPlayback(bot, client, context, player);
     }
 }

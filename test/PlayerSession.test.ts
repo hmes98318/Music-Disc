@@ -39,6 +39,41 @@ describe('PlayerSession.finishQueue', () => {
     });
 });
 
+
+describe('PlayerSession.startPlayback', () => {
+    const makeBot = () => ({
+        config: { bot: { volume: { default: 30 }, voiceStatusEmojis: [], voiceStatusIdleText: '' } },
+        logger: { child: () => ({ error: () => {}, warn: () => {} }) }
+    });
+
+    it('gives an idle player its volume before it starts', async () => {
+        const calls: string[] = [];
+        const player = {
+            guildId: 'guild', playing: false, setting: { volume: null },
+            setVolume: async (volume: number) => { calls.push(`volume ${volume}`); },
+            play: async () => { calls.push('play'); }
+        };
+
+        assert.equal(await PlayerSession.startPlayback(makeBot() as never, {} as never, {} as never, player as never), true);
+        assert.deepEqual(calls, ['volume 30', 'play']);
+    });
+
+    it('replies with the error once and destroys a player that cannot play', async () => {
+        const replyError = mock.fn(async (_bot: unknown, _message: string) => {});
+        const destroy = mock.fn();
+        const context = { replyError, t: (key: string, options: { reason: string }) => `${key}: ${options.reason}` };
+        const player = {
+            guildId: 'guild', playing: false, setting: { volume: null }, voiceChannelId: 'voice', destroy,
+            setVolume: async () => {},
+            play: async () => { throw new Error('no node'); }
+        };
+
+        assert.equal(await PlayerSession.startPlayback(makeBot() as never, {} as never, context as never, player as never), false);
+        assert.deepEqual(replyError.mock.calls.map((call) => call.arguments[1]), ['commands:ERROR_PLAY_MUSIC: no node']);
+        assert.equal(destroy.mock.callCount(), 1);
+    });
+});
+
 describe('PlayerSession.cancelAutoLeave', () => {
     it('stops the countdown to leave', (test) => {
         test.mock.timers.enable({ apis: ['setTimeout'] });

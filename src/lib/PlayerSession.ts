@@ -98,6 +98,39 @@ export class PlayerSession {
     }
 
     /**
+     * Start playback, giving an idle player its volume first. A player that cannot play is destroyed.
+     *
+     * @param bot - Bot instance
+     * @param client - Discord client
+     * @param context - Request that is told why playback did not start
+     * @param player - Connected player
+     * @param start - How to start: the next queued track by default
+     * @returns `false` after replying with the error, so the caller must not reply again
+     */
+    public static async startPlayback(
+        bot: Bot,
+        client: Client,
+        context: CommandContext,
+        player: Player,
+        start: () => Promise<unknown> = () => player.play(),
+    ): Promise<boolean> {
+        try {
+            if (!player.playing) {
+                await player.setVolume(PlayerSession.getVolume(bot, player));
+            }
+            await start();
+            return true;
+        } catch (error) {
+            bot.logger.child('Command').error('Failed to play the track', error);
+            await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', {
+                reason: error instanceof Error ? error.message : String(error),
+            }));
+            await PlayerSession.destroy(bot, client, player);
+            return false;
+        }
+    }
+
+    /**
      * End the playback and stay in the voice channel: the current track, the queue, repeating
      * and a playlist that is still loading, then the saved queue and the dashboard.
      *
