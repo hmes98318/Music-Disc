@@ -140,7 +140,8 @@ const config = {
     // Command permission settings
     command: {
         /**
-         * All commands, ready to copy into the lists below (use these names, not the aliases):
+         * All commands, ready to copy into the lists below. Only these names count, not the aliases:
+         * anything else is reported in the log when the bot starts, and ignored.
          *
          * 'play', 'playfirst', 'playlast', 'search',
          * 'pause', 'resume', 'skip', 'seek', 'stop', 'loop', 'filter', 'volume', 'nowplaying',

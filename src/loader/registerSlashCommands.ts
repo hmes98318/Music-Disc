@@ -3,6 +3,7 @@ import { REST, Routes } from 'discord.js';
 import { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import { registerAllCommands } from '../commands/index.js';
 import { buildSlashCommandsWithLocalizations } from '../utils/buildSlashCommandLocalizations.js';
+import { validateCommandConfig } from '../utils/functions/validateCommandConfig.js';
 
 import type { RESTGetCurrentApplicationResult } from 'discord.js';
 import type { Bot } from '../@types/index.js';
@@ -23,8 +24,9 @@ const registerSlashCommands = async (bot: Bot, token: string) => {
     try {
         const registry = new CommandRegistry();
         registerAllCommands(registry, bot);
-        // The shards report a disabled command that does not exist
-        bot.config.command.disableCommand.forEach((name) => registry.unregister(name));
+        // The shards report the entries of the config that are wrong
+        const { config } = validateCommandConfig(bot.config.command, registry, bot);
+        config.disableCommand.forEach((name) => registry.unregister(name));
 
         const body = buildSlashCommandsWithLocalizations(registry.getAll(), bot);
         const rest = new REST().setToken(token);
