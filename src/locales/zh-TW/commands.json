@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ 音樂已恢復播放。",
   "MESSAGE_RESUME_SUCCESS": "▶️ 音樂已恢復播放。",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ 目標時間格式無效。\n(**`例如: 3m20s, 1m 50s, 1:20:55, 5:20`**)",
-  "MESSAGE_SEEK_SKIP": "✅ 指定的位置 (`{{duration}}`) 超出此曲目的時長。\n正在跳到下一首歌曲。",
+  "MESSAGE_SEEK_SKIP": "✅ 指定的位置超出此曲目的時長 (`{{duration}}`)。\n正在跳到下一首歌曲。",
   "MESSAGE_SEEK_SUCCESS": "✅ 音樂已跳轉至 `{{duration}}`。",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ 播放清單已打亂。",
   "MESSAGE_SKIP_FAIL": "❌ 音樂跳過失敗。",

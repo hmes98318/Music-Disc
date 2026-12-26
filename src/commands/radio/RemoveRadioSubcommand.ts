@@ -6,8 +6,6 @@ import type {
 } from './BaseRadioSubcommand.js';
 
 
-const SAMPLE_STATION_COUNT = 10;
-
 /**
  * Remove a saved radio station
  */
@@ -25,11 +23,7 @@ export class RemoveRadioSubcommand extends BaseRadioSubcommand {
 
         const guildId = command.guild!.id;
         if (!radioStationManager.remove(guildId, name)) {
-            const samples = radioStationManager.list(guildId)
-                .slice(0, SAMPLE_STATION_COUNT)
-                .map((station) => `\`${station.name}\``)
-                .join(', ');
-            await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_NO_MATCH', { query: name, samples }));
+            await this.replyStationNotFound(context, name);
             return;
         }
 

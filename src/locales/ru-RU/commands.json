@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ Музыка возобновлена",
   "MESSAGE_RESUME_SUCCESS": "▶️ Воспроизведение продолжено",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ Неверный формат времени.\n(**`пример: 3m20s, 1m 50s, 1:20:55, 5:20`**)",
-  "MESSAGE_SEEK_SKIP": "✅ Указанная позиция (`{{duration}}`) больше длительности трека\nПерехожу к следующему треку",
+  "MESSAGE_SEEK_SKIP": "✅ Указанная позиция больше длительности трека (`{{duration}}`)\nПерехожу к следующему треку",
   "MESSAGE_SEEK_SUCCESS": "✅ Музыка перемотана на `{{duration}}`",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ Плейлист перемешан",
   "MESSAGE_SKIP_FAIL": "❌ Не удалось пропустить музыку",

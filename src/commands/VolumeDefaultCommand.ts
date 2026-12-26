@@ -46,7 +46,7 @@ export class VolumeDefaultCommand extends BaseCommand {
             return;
         }
 
-        if (volumeInput < 0 || volumeInput > maxVolume) {
+        if (!Number.isInteger(volumeInput) || volumeInput < 1 || volumeInput > maxVolume) {
             await context.replyEphemeralError(bot, context.t('commands:MESSAGE_VOLUME_DEFAULT_ARGS_ERROR_2', { maxVolume }));
             return;
         }

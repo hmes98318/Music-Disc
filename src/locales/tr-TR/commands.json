@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ Müzik devam ettirildi",
   "MESSAGE_RESUME_SUCCESS": "▶️ Müzik devam ettirildi",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ Hedef zaman için geçersiz format.\n(**`örn: 3m20s, 1m 50s, 1:20:55, 5:20`**)",
-  "MESSAGE_SEEK_SKIP": "✅ Belirtilen konum (`{{duration}}`), parçanın süresinden uzun.\nSıradaki parçaya geçiyorum.",
+  "MESSAGE_SEEK_SKIP": "✅ Belirtilen konum, parçanın süresinden (`{{duration}}`) uzun.\nSıradaki parçaya geçiyorum.",
   "MESSAGE_SEEK_SUCCESS": "✅ Müzik `{{duration}}` konumuna getirildi",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ Çalma listesi karıştırıldı",
   "MESSAGE_SKIP_FAIL": "❌ Müzik atlanamadı",

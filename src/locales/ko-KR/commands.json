@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ 음악이 다시 재생되었습니다",
   "MESSAGE_RESUME_SUCCESS": "▶️ 음악이 다시 재생되었습니다",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ 목표 시간이 잘못된 형식입니다. (예: 3m20s, 1m 50s, 1:20:55, 5:20)",
-  "MESSAGE_SEEK_SKIP": "✅ 해당 위치는 {{duration}}을 초과합니다.\n다음 곡으로 건너뜁니다.",
+  "MESSAGE_SEEK_SKIP": "✅ 해당 위치는 곡 길이(`{{duration}}`)를 초과합니다.\n다음 곡으로 건너뜁니다.",
   "MESSAGE_SEEK_SUCCESS": "✅ 음악이 `{{duration}}`로 이동되었습니다",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ 재생목록을 섞었습니다",
   "MESSAGE_SKIP_FAIL": "❌ 음악 건너뛰기에 실패했습니다",

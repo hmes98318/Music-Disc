@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ Muzika je nastavljena",
   "MESSAGE_RESUME_SUCCESS": "▶️ Muzika nastavljena",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ Nevažeći format za ciljno vreme.\n(**`npr: 3m20s, 1m 50s, 1:20:55, 5:20`**)",
-  "MESSAGE_SEEK_SKIP": "✅ Navedena pozicija (`{{duration}}`) je duža od trajanja pesme.\nPrelazim na sledeću pesmu.",
+  "MESSAGE_SEEK_SKIP": "✅ Navedena pozicija je duža od trajanja pesme (`{{duration}}`).\nPrelazim na sledeću pesmu.",
   "MESSAGE_SEEK_SUCCESS": "✅ Premotano na `{{duration}}`",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ Lista pesama izmešana",
   "MESSAGE_SKIP_FAIL": "❌ Preskakanje muzike nije uspelo",

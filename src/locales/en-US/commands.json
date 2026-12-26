@@ -156,7 +156,7 @@
   "MESSAGE_RESUME_MUSIC_RESUMED": "▶️ The music has been resumed",
   "MESSAGE_RESUME_SUCCESS": "▶️ Music resumed",
   "MESSAGE_SEEK_ARGS_ERROR": "❌ Invalid format for the target time.\n(**`ex: 3m20s, 1m 50s, 1:20:55, 5:20`**)",
-  "MESSAGE_SEEK_SKIP": "✅ The requested time (`{{duration}}`) is beyond the track's duration.\nSkipping to the next track.",
+  "MESSAGE_SEEK_SKIP": "✅ The requested time is beyond the track's duration (`{{duration}}`).\nSkipping to the next track.",
   "MESSAGE_SEEK_SUCCESS": "✅ Seeked to `{{duration}}`",
   "MESSAGE_SHUFFLE_SUCCESS": "✅ Playlist shuffled",
   "MESSAGE_SKIP_FAIL": "❌ Failed to skip the track",

@@ -5,6 +5,8 @@ import type { SubcommandContext } from '../base/BaseSubcommand.js';
 import type { CommandContext } from '../base/CommandContext.js';
 
 
+const SAMPLE_STATION_COUNT = 10;
+
 /**
  * Supported radio subcommand names
  */
@@ -37,6 +39,23 @@ export abstract class BaseRadioSubcommand extends BaseSubcommand<RadioSubcommand
             ? command.args.slice(1).join(' ')
             : command.getStringOption('name');
         return value?.trim() ?? '';
+    }
+
+    /**
+     * Reply that no saved station matches, with some saved names when there are any
+     * @param context - Radio subcommand context
+     * @param query - Station name the user asked for
+     */
+    protected async replyStationNotFound(context: RadioSubcommandContext, query: string): Promise<void> {
+        const { bot, command, radioStationManager } = context;
+        const samples = radioStationManager.list(command.guild!.id)
+            .slice(0, SAMPLE_STATION_COUNT)
+            .map((station) => `\`${station.name}\``)
+            .join(', ');
+
+        await command.replyEphemeralError(bot, samples
+            ? command.t('commands:ERROR_RADIO_NO_MATCH', { query, samples })
+            : command.t('commands:ERROR_RADIO_NO_STATIONS'));
     }
 
     /**

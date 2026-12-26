@@ -70,7 +70,7 @@ export class NodeStatusCommand extends BaseCommand {
 
             if (ping === -1) {
                 unhealthValue++;
-                nodesStatus.push({ name: `❌ ${node.identifier}`, value: `**${context.t('embeds:NODE_DISCONNECTED')}**` });
+                nodesStatus.push({ name: `❌ ${node.identifier}`, value: context.t('embeds:NODE_DISCONNECTED') });
             }
             else {
                 nodesStatus.push({ name: `✅ ${node.identifier}`, value: `${context.t('embeds:NODE_STATUS_PING')}: **${ping}ms**` });

@@ -11,8 +11,6 @@ import type {
 } from './BaseRadioSubcommand.js';
 
 
-const SAMPLE_STATION_COUNT = 10;
-
 /**
  * Play a saved radio station in place of the current track and the whole queue
  */
@@ -32,14 +30,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
         const guildId = command.guild!.id;
         const station = radioStationManager.find(guildId, query);
         if (!station) {
-            const stations = radioStationManager.list(guildId);
-            const samples = stations
-                .slice(0, SAMPLE_STATION_COUNT)
-                .map((candidate) => `\`${candidate.name}\``)
-                .join(', ');
-            await command.replyEphemeralError(bot, stations.length === 0
-                ? command.t('commands:ERROR_RADIO_NO_STATIONS')
-                : command.t('commands:ERROR_RADIO_NO_MATCH', { query, samples }));
+            await this.replyStationNotFound(context, query);
             return;
         }
 
