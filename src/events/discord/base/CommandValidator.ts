@@ -2,6 +2,7 @@ import { Message, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 
 import { embeds } from '../../../embeds/index.js';
 import { PermissionManager } from '../../../lib/PermissionManager.js';
+import { CommandContext } from '../../../commands/base/CommandContext.js';
 
 import type { Client, GuildMember, RepliableInteraction } from 'discord.js';
 import type { Bot } from '../../../@types/index.js';
@@ -34,14 +35,13 @@ export class CommandValidator {
     private static getPermissionCommandNames(
         bot: Bot,
         source: Message | ChatInputCommandInteraction,
-        commandName: string,
+        command: BaseCommand,
     ): string[] {
-        const subcommand = source instanceof ChatInputCommandInteraction
-            ? source.options.getSubcommand(false)
-            : source.content
-                .slice(bot.config.bot.prefix.length)
-                .trim()
-                .split(/ +/g)[1]?.toLowerCase() ?? null;
+        const commandName = command.getMetadata(bot).name;
+        const args = source instanceof Message
+            ? source.content.slice(bot.config.bot.prefix.length).trim().split(/ +/g).slice(1)
+            : [];
+        const subcommand = command.getSubcommandName(new CommandContext(bot, source, args));
 
         return subcommand
             ? [commandName, `${commandName}.${subcommand}`]
@@ -114,12 +114,7 @@ export class CommandValidator {
         command: BaseCommand,
         userId: string
     ): Promise<ValidationResult> {
-        const metadata = command.getMetadata(bot);
-        const permissionNames = this.getPermissionCommandNames(
-            bot,
-            source,
-            metadata.name,
-        );
+        const permissionNames = this.getPermissionCommandNames(bot, source, command);
 
         if (permissionNames.some((name) =>
             bot.config.command.adminCommand.includes(name))) {
@@ -156,12 +151,7 @@ export class CommandValidator {
         member: GuildMember,
         guildId: string
     ): Promise<ValidationResult> {
-        const metadata = command.getMetadata(bot);
-        const permissionNames = this.getPermissionCommandNames(
-            bot,
-            source,
-            metadata.name,
-        );
+        const permissionNames = this.getPermissionCommandNames(bot, source, command);
 
         if (permissionNames.some((name) =>
             bot.config.command.djCommand.includes(name))) {

@@ -57,14 +57,10 @@ export abstract class BaseGroupCommand<TContext extends SubcommandContext = Subc
     }
 
     /**
-     * Read the subcommand name from either command source
+     * The subcommand a call runs: the one it names, or the default one
      */
-    private getSubcommandName(command: CommandContext): string {
-        const name = command.isMessage()
-            ? command.args[0]?.toLowerCase()
-            : command.getInteraction().options.getSubcommand(false);
-
-        return name || this.defaultSubcommand;
+    public override getSubcommandName(command: CommandContext): string {
+        return super.getSubcommandName(command) ?? this.defaultSubcommand;
     }
 
     /**

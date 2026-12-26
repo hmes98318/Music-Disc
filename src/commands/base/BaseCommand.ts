@@ -15,6 +15,18 @@ export abstract class BaseCommand {
     public abstract getMetadata(bot: Bot, lng?: string): CommandMetadata;
 
     /**
+     * The subcommand a call names, `null` for none. Permissions are checked against it,
+     * so a command that runs a subcommand by default returns that one.
+     */
+    public getSubcommandName(context: CommandContext): string | null {
+        const name = context.isMessage()
+            ? context.args[0]?.toLowerCase()
+            : context.getInteraction().options.getSubcommand(false);
+
+        return name || null;
+    }
+
+    /**
      * Values to suggest while the user types an option declared with `autocomplete`
      */
     public getSuggestions(_bot: Bot, _guildId: string): string[] {
