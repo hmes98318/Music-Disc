@@ -276,15 +276,18 @@ export type SystemInfo = {
 
 export type SystemStatus = {
     load: {
-        percent: string;
+        /** 0–100 */
+        percent: number;
         detail: string;
     };
     memory: {
-        percent: string;
+        /** 0–100 */
+        percent: number;
         detail: string;
     };
     heap: {
-        percent: string;
+        /** 0–100 */
+        percent: number;
         detail: string;
     };
     uptime: string;

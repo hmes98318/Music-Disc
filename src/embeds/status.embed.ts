@@ -7,9 +7,9 @@ import type { SystemStatus } from '../@types/index.js';
 
 
 const botStatus = (bot: Bot, systemStatus: SystemStatus, lng?: string) => {
-    const cpuUsage = `${systemStatus.load.percent}  \`${systemStatus.load.detail}\``;
-    const ramUsage = `${systemStatus.memory.percent}  \`${systemStatus.memory.detail}\``;
-    const heapUsage = `${systemStatus.heap.percent}  \`${systemStatus.heap.detail}\``;
+    const cpuUsage = `${systemStatus.load.percent}%  \`${systemStatus.load.detail}\``;
+    const ramUsage = `${systemStatus.memory.percent}%  \`${systemStatus.memory.detail}\``;
+    const heapUsage = `${systemStatus.heap.percent}%  \`${systemStatus.heap.detail}\``;
 
     const embed_ = new EmbedBuilder()
         .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
