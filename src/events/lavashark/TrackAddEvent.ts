@@ -38,10 +38,11 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
         }
 
         // Refresh dashboard
+        if (player.current && !player.dashboardMsg) {
+            await client.dashboard.initialize((player.metadata as Message), player);
+        }
+        // Read again: the player may have been stopped in the meantime
         if (player.current) {
-            if (!player.dashboardMsg) {
-                await client.dashboard.initialize((player.metadata as Message), player);
-            }
             await client.dashboard.update(player, player.current);
         }
     }

@@ -53,6 +53,11 @@ export class DashboardManager {
         target: DashboardTarget,
         player: Player
     ): Promise<void> {
+        // The player may be stopped while this waited for its turn
+        if (this.#isStopped(player)) {
+            return;
+        }
+
         let channel: SendableChannels | null;
 
         if (target instanceof Message) {
@@ -100,6 +105,13 @@ export class DashboardManager {
     }
 
     /**
+     * Whether the player was stopped, which can happen while an operation waits for its turn
+     */
+    #isStopped(player: Player): boolean {
+        return this.#client.lavashark.getPlayer(player.guildId) !== player;
+    }
+
+    /**
      * Update dashboard with current track and player state (smart edit or re-send to bottom)
      */
     public async update(player: Player, track: Track): Promise<void> {
@@ -111,6 +123,10 @@ export class DashboardManager {
     }
 
     async #performUpdate(player: Player, track: Track): Promise<void> {
+        if (this.#isStopped(player)) {
+            return;
+        }
+
         const lng = this.#bot.guildLanguageManager?.get(player.guildId);
         let subtitle = await this.#buildSubtitle(player, track, lng);
         const buttons = ButtonsBuilder.createDashboardButtons(player, lng);
