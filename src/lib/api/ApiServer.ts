@@ -5,6 +5,7 @@ import path from 'path';
 import { LoginTypeEnum } from '../../@types/index.js';
 import { problem } from './http.js';
 import { AuthMiddleware } from './middleware/AuthMiddleware.js';
+import { ErrorMiddleware } from './middleware/ErrorMiddleware.js';
 import { AuthRouter } from './routes/AuthRouter.js';
 import { BotInfoRouter } from './routes/BotInfoRouter.js';
 import { LocalNodeRouter } from './routes/LocalNodeRouter.js';
@@ -70,6 +71,7 @@ export class ApiServer {
         this.#setupMiddleware();
         this.#registerRoutes();
         this.#setupStaticFallback();
+        this.#setupErrorHandler();
     }
 
     // -------------------------------------------------------------------------
@@ -156,6 +158,14 @@ export class ApiServer {
         this.#app.use('/api/logs', auth, new LoggerRouter(this.#deps).getRouter());
         this.#app.use('/api/maintenance', auth, new MaintenanceRouter(this.#deps).getRouter());
         this.#app.use('/api/media', auth, new MediaRouter(this.#deps).getRouter());
+    }
+
+    /**
+     * Answer the errors of every handler above. Has to be registered last.
+     * @private
+     */
+    #setupErrorHandler(): void {
+        this.#app.use(new ErrorMiddleware(this.#deps.bot.logger.child('Api')).handle());
     }
 
     /**
