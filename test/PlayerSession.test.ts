@@ -38,3 +38,17 @@ describe('PlayerSession.finishQueue', () => {
         assert.equal(deleteQueue.mock.callCount(), 1);
     });
 });
+
+describe('PlayerSession.cancelAutoLeave', () => {
+    it('stops the countdown to leave', (test) => {
+        test.mock.timers.enable({ apis: ['setTimeout'] });
+        const leave = mock.fn();
+        const player = { autoLeaveTimeout: setTimeout(leave, 5000) as NodeJS.Timeout | undefined };
+
+        PlayerSession.cancelAutoLeave(player as never);
+        test.mock.timers.tick(5000);
+
+        assert.equal(leave.mock.callCount(), 0);
+        assert.equal(player.autoLeaveTimeout, undefined);
+    });
+});

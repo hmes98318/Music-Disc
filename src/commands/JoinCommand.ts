@@ -48,6 +48,8 @@ export class JoinCommand extends BaseCommand {
         }
 
         const curVolume = PlayerSession.getVolume(bot, player);
+        // The bot was asked to be here, even if it was about to leave
+        PlayerSession.cancelAutoLeave(player);
 
         try {
             // Connect to voice channel

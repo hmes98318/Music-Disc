@@ -1,4 +1,5 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
+import { PlayerSession } from '../../lib/PlayerSession.js';
 import { TrackFailureGuard } from '../../lib/TrackFailureGuard.js';
 import { setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
 
@@ -18,10 +19,7 @@ export class TrackStartEvent extends BaseLavaSharkEvent<'trackStart'> {
 
     public async execute(bot: Bot, client: Client, player: Player): Promise<void> {
         // Cancel auto-leave timeout when a track starts
-        if (player.autoLeaveTimeout) {
-            clearTimeout(player.autoLeaveTimeout);
-            player.autoLeaveTimeout = undefined;
-        }
+        PlayerSession.cancelAutoLeave(player);
 
         TrackFailureGuard.started(player);
 

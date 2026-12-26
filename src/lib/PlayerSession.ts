@@ -49,6 +49,7 @@ export class PlayerSession {
             textChannelId: context.channel?.id,
             selfDeaf: true,
         });
+        PlayerSession.cancelAutoLeave(player);
 
         if (!player.setting) {
             player.setting = {
@@ -88,6 +89,12 @@ export class PlayerSession {
         PlayerSession.assignDynamicDj(bot, context, player, voiceChannel);
 
         return player;
+    }
+
+    /** Cancel the countdown to leave, because the player is wanted again */
+    public static cancelAutoLeave(player: Player): void {
+        clearTimeout(player.autoLeaveTimeout);
+        player.autoLeaveTimeout = undefined;
     }
 
     /**
