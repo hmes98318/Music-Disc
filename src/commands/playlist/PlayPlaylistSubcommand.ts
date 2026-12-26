@@ -10,6 +10,7 @@ import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
 import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Playlist } from '../../lib/PlaylistManager.js';
+import type { Bot } from '../../@types/index.js';
 import type {
     PlaylistSubcommandContext,
     PlaylistSubcommandName,
@@ -17,6 +18,9 @@ import type {
 
 
 type PlayerRequester = Parameters<Player['addTracks']>[1];
+
+const PLAY_RETRY_ATTEMPTS = 3;
+const PLAY_RETRY_DELAY_MS = 2000;
 
 /**
  * Load a stored playlist into the guild player and start playback.
@@ -89,6 +93,17 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         const added = await this.loadTracks(context, player, playlist, member, load.signal);
         PlaylistSession.end(player, load);
 
+        if (added === null) {
+            // The error reply of a slash command replaced the progress message,
+            // while a text command still shows both
+            if (context.command.isMessage()) {
+                await progressMessage.delete().catch((error) => {
+                    context.bot.logger.child('Playlist').error('Failed to delete the load progress', error);
+                });
+            }
+            return;
+        }
+
         // A cancelled load means the session was stopped or taken over: it has
         // nothing left to save or release
         if (!load.signal.aborted) {
@@ -118,7 +133,8 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
      * Resolve the stored tracks in order and queue each one as soon as it is ready,
      * respecting queue limits. The first queued track starts the playback.
      *
-     * @returns The number of tracks that were queued
+     * @returns The number of tracks that were queued, or `null` when playback
+     * could not start and the request was told why
      */
     private async loadTracks(
         context: PlaylistSubcommandContext,
@@ -126,13 +142,14 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         playlist: Playlist,
         member: GuildMember,
         signal: AbortSignal,
-    ): Promise<number> {
+    ): Promise<number | null> {
         const { bot, client } = context;
         const requester = context.command.user as unknown as PlayerRequester;
         const userId = context.command.user.id;
 
         const { availableSlots } = QueueLimitManager.canAddSongs(bot, player, userId, member, 0);
         let added = 0;
+        let isPlaybackFailed = false;
 
         const entries = (playlist.tracks ?? []).map((track) => ({
             ...track,
@@ -166,7 +183,8 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
 
                         // The queue may have run dry while the lookups were still going
                         if (added === 1 || (!player.playing && !player.current)) {
-                            await this.startPlayback(context, player);
+                            // Destroying the player also cancels the rest of the load
+                            isPlaybackFailed = !await this.startPlayback(context, player);
                         }
                     },
                 },
@@ -175,41 +193,23 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
             bot.logger.child('Playlist').error('Failed to load the playlist', error, { playlist: playlist.name });
         }
 
-        return added;
+        return isPlaybackFailed ? null : added;
     }
 
     /**
      * Start an idle player or refresh the dashboard for an active player
+     *
+     * @returns `false` after replying that playback did not start
      */
     private async startPlayback(
         context: PlaylistSubcommandContext,
         player: Player,
-    ): Promise<void> {
+    ): Promise<boolean> {
         if (!player.playing) {
-            await player.setVolume(PlayerSession.getVolume(context.bot, player));
-
-            // Retry playback a few times so a transient rate limit (HTTP 429)
-            // does not destroy the player right after loading a playlist
-            const PLAY_RETRY_ATTEMPTS = 3;
-            const PLAY_RETRY_DELAY_MS = 2000;
-            for (let attempt = 0; attempt < PLAY_RETRY_ATTEMPTS; attempt++) {
-                try {
-                    await player.play();
-                    return;
-                } catch (error) {
-                    if (attempt < PLAY_RETRY_ATTEMPTS - 1) {
-                        context.bot.logger.child('Playlist').warn('Failed to play the track, trying again', {
-                            attempt: `${attempt + 1}/${PLAY_RETRY_ATTEMPTS}`,
-                            reason: String(error)
-                        });
-                        await sleep(PLAY_RETRY_DELAY_MS);
-                        continue;
-                    }
-                    context.bot.logger.child('Playlist').error('Failed to play the track', error);
-                    await PlayerSession.destroy(context.bot, context.client, player);
-                }
-            }
-            return;
+            return PlayerSession.startPlayback(
+                context.bot, context.client, context.command, player,
+                () => this.playWithRetry(context.bot, player),
+            );
         }
 
         // A playing radio station gives way to the playlist
@@ -217,6 +217,30 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
 
         if (player.current) {
             await context.client.dashboard.update(player, player.current);
+        }
+        return true;
+    }
+
+    /**
+     * Play the next track, retrying a few times so a transient rate limit (HTTP 429)
+     * does not destroy the player right after loading a playlist
+     *
+     * @throws The error of the last attempt
+     */
+    private async playWithRetry(bot: Bot, player: Player): Promise<void> {
+        for (let attempt = 1; ; attempt++) {
+            try {
+                await player.play();
+                return;
+            } catch (error) {
+                if (attempt === PLAY_RETRY_ATTEMPTS) throw error;
+
+                bot.logger.child('Playlist').warn('Failed to play the track, trying again', {
+                    attempt: `${attempt}/${PLAY_RETRY_ATTEMPTS}`,
+                    reason: String(error)
+                });
+                await sleep(PLAY_RETRY_DELAY_MS);
+            }
         }
     }
 }
