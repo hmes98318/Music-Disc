@@ -200,17 +200,35 @@ export class SearchCommand extends BaseCommand {
 
         collector.on('collect', async (i: StringSelectMenuInteraction) => {
             if (i.customId !== SelectButtonId.Music) return;
+            // The interaction handler answers the selection during maintenance
+            if (bot.maintenanceManager?.isEnabled()) return;
+
+            // Joining the voice channel again can take longer than an interaction waits
+            await i.deferUpdate();
+
+            // The player of the menu may be gone by now: stopped, left or timed out
+            let current = client.lavashark.getPlayer(player.guildId);
+            if (!current) {
+                const voiceChannel = i.guild!.members.cache.get(i.user.id)?.voice.channel;
+                if (!voiceChannel) {
+                    await msg.edit({
+                        embeds: [embeds.textErrorMsg(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'))],
+                        components: []
+                    });
+                    return;
+                }
+
+                const joined = await PlayerSession.ensure(bot, client, context, voiceChannel);
+                if (!joined) return;
+                current = joined;
+            }
 
             // Check queue limits before adding selected track
-            const checkResult = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
-            
+            const checkResult = QueueLimitManager.canAddSongs(bot, current, userId, guildMember, 1);
+
             if (!checkResult.canAdd) {
-                await i.deferUpdate();
                 await msg.edit({
-                    embeds: [embeds.textErrorMsg(bot, context.t('commands:ERROR_QUEUE_LIMIT_REACHED', {
-                        current: checkResult.currentCount,
-                        limit: checkResult.limit
-                    }))],
+                    embeds: [embeds.textErrorMsg(bot, QueueLimitManager.reachedMessage(context, checkResult))],
                     components: []
                 });
                 return;
@@ -218,11 +236,9 @@ export class SearchCommand extends BaseCommand {
 
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
 
-            player.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
+            current.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
 
-            await i.deferUpdate();
-
-            if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) {
+            if (!current.playing && !await PlayerSession.startPlayback(bot, client, context, current)) {
                 await msg.edit({ components: [] });
                 return;
             }
@@ -235,7 +251,8 @@ export class SearchCommand extends BaseCommand {
 
         collector.on('end', async (collected: Collection<string, ButtonInteraction>, reason: string) => {
             if (reason === 'time' && collected.size === 0) {
-                if (!player.playing) {
+                // Only the player the menu was opened with, and only while it is still idle
+                if (client.lavashark.getPlayer(player.guildId) === player && !player.playing) {
                     await PlayerSession.destroy(bot, client, player);
                 }
 
