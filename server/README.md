@@ -49,6 +49,8 @@ plugins:
 
 The `url` must use the Docker Compose service name `yt-cipher` and container port `8001`. Do not use `localhost` or the host port.
 
+The exception is the local node of a bot that runs outside Docker: it reads the same file but cannot resolve `yt-cipher`. Set the `url` to `http://localhost:8001` (the published port) for it, and keep `http://yt-cipher:8001` for the Lavalink container.
+
 ### docker-compose.yml
 
 Configure the `yt-cipher` service:
@@ -61,7 +63,6 @@ services:
     restart: always
     environment:
       - API_TOKEN=yt-cipher-token
-      - OVERRIDE_PLAYER_VARIANT=IAS
     networks:
       - lavalink
     ports:
@@ -150,7 +151,7 @@ services:
 
   lavalink:
     ports:
-      - "8333:2333"
+      - "2333:2333"
 ```
 
 If a host port conflicts with another service, change only the value on the left:

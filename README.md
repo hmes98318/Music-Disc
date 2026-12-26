@@ -88,7 +88,34 @@ The bot prints its log to the terminal and writes it to `logs/bot-YYYY-MM-DD.jso
 ## Deploying with Docker
 **image link** : https://hub.docker.com/r/hmes98318/music-disc  
 
-If you don't have any available nodes, you need to first start the server container using [Docker Compose](server/docker-compose.yml) in the server directory.  
+### Before you start
+Have these files in the directory you start the bot from (cloning this repository gives you both):
+* `config.js`: required. Without it, Docker creates a folder with that name and the container cannot start.
+* `server/application.yml`: only for a local node. The `./server` mount hides the folder in the image, so it has to hold this file.
+
+### Connect to a Lavalink node
+The bot runs in a container, where `localhost` means that container. Set `hostname` in `config.js` to an address the container can reach.  
+
+If you don't have any available nodes, start the server containers first with [Docker Compose](server/docker-compose.yml) in the `server` directory ([guide](server/README.md)). They run in the `lavalink` network: add the bot to it and use `lavalink` as the hostname.
+
+```js
+"hostname": "lavalink",
+```
+
+Add the network to the bot's compose file below (with `docker run`, add `--network lavalink`):
+
+```yml
+services:
+  music-disc:
+    networks:
+      - lavalink
+
+networks:
+  lavalink:
+    external: true
+```
+
+A [local node](https://musicdisc.ggwp.tw/docs/Configuration-description#local-lavalink-node) runs inside the bot container, so its `hostname` stays `localhost`. It reads `server/application.yml`, which reaches `yt-cipher` by name: start that service (`docker compose up -d yt-cipher` in `server`) and add the bot to the `lavalink` network as above.
 
 ### Start with Docker Compose
 Please put your **token** into the `BOT_TOKEN` variable.  
