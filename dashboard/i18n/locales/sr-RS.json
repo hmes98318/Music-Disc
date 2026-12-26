@@ -13,8 +13,6 @@
     "status": "Статус",
     "failedToLoad": "Неуспешно учитавање.",
     "uptime": "Време рада",
-    "search": "Претрага",
-    "active": "Активан",
     "inactive": "Неактиван",
     "missing": "Недостаје",
     "extra": "Сувишно",
@@ -29,45 +27,56 @@
     "ram": "РАМ",
     "pageOf": "Страна {page} / {total}",
     "noPages": "Нема страна",
-    "menu": "Мени"
+    "menu": "Мени",
+    "live": "Уживо",
+    "stale": "Застарело",
+    "copy": "Копирај ID",
+    "copied": "Копирано",
+    "total": "Укупно: {count}",
+    "server": "Сервер",
+    "language": "Језик",
+    "copyFailed": "Копирање није успело."
   },
   "index": {
-    "refreshIn": "Освежавање за {countdown}с",
     "systemInfo": "Информације о систему",
-    "guildOverview": "Преглед сервера",
+    "copySystemInfo": "Копирај информације о систему",
     "totalGuilds": "Укупно сервера",
-    "runtime": "Време извршавања",
     "cpuLoad": "Оптерећење процесора",
     "heap": "Хеап меморија",
     "gatewayPing": "Пинг мрежног пролаза",
     "activePlayers": "Активни плејери",
     "gatewayIntents": "Намере мрежног пролаза",
-    "nonPrivilegedDesc": "Обичне намере потребне за рад бота",
-    "privilegedIntents": "Привилеговане намере",
-    "privilegedDesc": "Намере високог приступа које захтевају одобрење на Discord порталу",
     "warningBanner": "Једна или више привилегованих намера су омогућене али нису потребне боту. Уклоните непотребне намере како бисте побољшали безбедност.",
     "manageShards": "Управљање шардовима",
-    "shardServers": "Сервери: {count}",
     "playback": {
       "title": "Status reprodukcije",
-      "failed": "Neuspešne pesme",
-      "stopped": "Zaustavljene reprodukcije",
       "stoppedBadge": "Zaustavljeno",
       "empty": "Nema grešaka u reprodukciji",
       "kinds": {
         "exception": "Greška u reprodukciji",
         "stuck": "Nema zvuka",
         "resolve": "Pesma nije pronađena"
-      }
-    }
+      },
+      "failed": "Neuspešne pesme",
+      "stopped": "Zaustavljene reprodukcije"
+    },
+    "os": "ОС",
+    "cpu": "Процесор",
+    "startedAt": "Покренут",
+    "intents": {},
+    "alerts": {},
+    "guildOverview": "Преглед сервера",
+    "runtime": "Време извршавања",
+    "shardServers": "Сервери: {count}",
+    "privilegedIntents": "Привилеговане намере",
+    "privilegedDesc": "Намере високог приступа које захтевају одобрење на Discord порталу",
+    "nonPrivilegedDesc": "Обичне намере потребне за рад бота"
   },
   "login": {
-    "signInTitle": "Пријава на таблу",
     "username": "Корисничко име",
     "password": "Лозинка",
     "signIn": "Пријави се",
     "loginFailed": "Пријава неуспешна. Проверите податке.",
-    "signingIn": "Пријављивање...",
     "loginWithDiscord": "Пријави се преко Discord-а",
     "configLoadFailed": "Неуспешно учитавање конфигурације за пријаву.",
     "ipBlocked": "Превише неуспешних покушаја. Ваша ИП адреса је привремено блокирана.",
@@ -86,25 +95,22 @@
   },
   "localnode": {
     "title": "Локални чвор",
-    "process": "Процес",
     "pid": "ПИД",
     "port": "Порт",
     "autoRestart": "Аутоматско покретање",
-    "enable": "Омогући",
-    "disable": "Онемогући",
     "running": "Ради",
     "stopped": "Заустављено",
     "starting": "Покретање",
     "restart": "Поново покрени",
     "logs": "Дневници",
-    "clear": "Очисти",
     "stop": "Заустави",
-    "autoScroll": "Аутоматско скроловање",
-    "downloadLink": "Линк за преузимање",
     "disabledNotice": "Локални чвор је онемогућен у тренутној конфигурацији.",
-    "scrollNotice": "Скролујте нагоре за учитавање старијих записа.",
-    "total": "Укупно {count}",
-    "emptyLogs": "Нема доступних дневника."
+    "emptyLogs": "Нема доступних дневника.",
+    "enableHint": "Да бисте га укључили, поставите localNode.enabled на true у config.js и поново покрените бота.",
+    "restarted": "Локални чвор је поново покренут.",
+    "restartFailed": "Поновно покретање локалног чвора није успело.",
+    "stopDone": "Локални чвор је заустављен.",
+    "stopFailed": "Заустављање локалног чвора није успело."
   },
   "logs": {
     "title": "Дневници",
@@ -119,10 +125,10 @@
     "mainProcess": "Главни процес",
     "allScopes": "Сви модули",
     "noMatches": "Нема одговарајућих записа.",
-    "loadingOlder": "Учитавање старијих записа..."
+    "loadingOlder": "Учитавање старијих записа...",
+    "jumpToLatest": "На најновије"
   },
   "maintenance": {
-    "title": "Одржавање",
     "noticeTitle": "Пошаљи обавештење о одржавању",
     "noticeDesc": "Пошаљи обавештење о одржавању у све активне гласовне канале где бот тренутно пушта музику.",
     "sendNotice": "Пошаљи обавештење",
@@ -149,11 +155,7 @@
   },
   "nodes": {
     "title": "Чворови",
-    "active": "Активан",
-    "disconnected": "Прекинута веза",
     "ping": "Пинг",
-    "info": "Информације",
-    "stats": "Статистика",
     "emptyNodes": "Нема доступних чворова.",
     "players": "Плејери",
     "cpuCores": "Процесорска језгра",
@@ -175,12 +177,11 @@
       "unknown": "Непознато"
     },
     "jvm": "JVM",
-    "lavaplayer": "Lavaplayer"
+    "lavaplayer": "Lavaplayer",
+    "node": "Чвор",
+    "memoryLimit": "Ограничење меморије"
   },
   "servers": {
-    "title": "Сервери",
-    "desc": "Прегледајте сервере, филтрирајте према стању репродукције или претражите по ИД-у сервера.",
-    "searchPlaceholder": "Претражи сервере...",
     "idPlaceholder": "Филтрирај по тачном ИД-у сервера",
     "playingOnly": "Само они који пуштају",
     "allStates": "Сва стања",
@@ -192,14 +193,12 @@
     "shardId": "Део {id}",
     "paused": "Паузирано",
     "details": {
-      "title": "Детаљи сервера",
       "backToServers": "Назад на сервере",
       "notFoundTitle": "Сервер није пронађен",
       "notFoundDesc": "Сервер \"{id}\" није пронађен или је бот већ напустио овај сервер.",
       "loadFailedTitle": "Неуспешно учитавање",
       "loadFailedDesc": "Тренутно није могуће учитати детаље сервера.",
       "shardOfflineDesc": "Шард коме припада овај сервер није покренут, па се детаљи тренутно не могу учитати.",
-      "guildId": "ИД сервера {id}",
       "owner": "Власник",
       "preferredLocale": "Жељени језик",
       "createdAt": "Креиран",
@@ -212,15 +211,12 @@
       "playback": "Репродукција",
       "volume": "Јачина звука",
       "repeat": "Понављање",
-      "currentTrack": "Тренутна песма",
       "voiceChannel": "Гласовни канал",
       "capabilities": "Могућности",
-      "notJoined": "Није се придружио",
       "voiceStateSnapshot": "Снимак гласовног стања",
       "messageContent": "Садржај поруке",
       "leaveServer": "Напусти сервер",
       "leaveConfirm": "Напустити сервер \"{name}\"? Бот ће се одмах искључити.",
-      "leaveFailedTitle": "Напуштање неуспешно",
       "leaveFailedDesc": "Бот није могао да напусти изабрани сервер.",
       "snapshot": "Снимак сервера",
       "features": "Функције",
@@ -230,7 +226,6 @@
       "updatesChannel": "Канал са новостима",
       "afkChannel": "АФК канал",
       "emptyPlayback": "Тренутно се не пушта ниједна песма на овом серверу.",
-      "voiceSnapshot": "Снимак гласа",
       "emptyVoice": "Бот није повезан на гласовни канал на овом серверу.",
       "available": "Доступно",
       "unavailable": "Недоступно",
@@ -242,24 +237,27 @@
         "track": "Једна",
         "queue": "Све"
       },
-      "live": "Уживо"
+      "live": "Уживо",
+      "deafened": "Звук искључен",
+      "muted": "Микрофон искључен",
+      "streaming": "Стримује",
+      "video": "Камера укључена",
+      "leftServer": "Бот је напустио сервер „{name}“."
     },
     "shardFilter": "Шард",
-    "allShards": "Сви шардови"
+    "allShards": "Сви шардови",
+    "guildId": "ID сервера",
+    "members": "Чланови",
+    "desc": "Прегледајте сервере, филтрирајте према стању репродукције или претражите по ИД-у сервера."
   },
   "shards": {
     "title": "Шардови",
-    "desc": "Стање процеса шардова. Сваки шард се може поново покренути или зауставити без поновног покретања целог бота.",
     "restart": "Поново покрени",
     "start": "Покрени",
     "stop": "Заустави",
     "restartAll": "Поново покрени све редом",
-    "details": "Детаљи",
     "summary": {
-      "ready": "Спремни шардови",
-      "servers": "Сервери",
-      "players": "Плејери (свира / укупно)",
-      "highestPing": "Највећи пинг"
+      "ready": "Спремни шардови"
     },
     "gateway": {
       "recommended": "Препорука Discord-а",
@@ -292,7 +290,8 @@
       "restart": "Поновно покретање шарда {shard} ...",
       "stop": "Заустављање шарда {shard} ...",
       "rollingRestart": "Шардови се поново покрећу редом (готово {done} од {total}), тренутно шард {shard} ...",
-      "failed": "Последња радња није успела: {error}"
+      "failed": "Последња радња није успела: {error}",
+      "done": "Операција са шардовима је завршена."
     },
     "confirm": {
       "restartTitle": "Поновно покретање шарда {id}",
@@ -329,7 +328,6 @@
       "crashed": "Одустало се после поновљених падова"
     },
     "detail": {
-      "back": "Назад на шардове",
       "title": "Шард {id}",
       "notFound": "Шард {id} не постоји.",
       "viewServers": "Сервери овог шарда",
@@ -344,7 +342,10 @@
       "exitUnexpected": "неочекивано",
       "ago": "пре {time}",
       "events": "Догађаји",
-      "noEvents": "Још нема догађаја."
-    }
+      "noEvents": "Још нема догађаја.",
+      "viewLogs": "Погледај записе",
+      "back": "Назад на шардове"
+    },
+    "desc": "Стање процеса шардова. Сваки шард се може поново покренути или зауставити без поновног покретања целог бота."
   }
 }

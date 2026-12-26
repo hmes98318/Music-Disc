@@ -1,172 +1,127 @@
 <template>
-    <!-- Full-height flex column: header + filters are fixed, only the grid scrolls -->
-    <div class="flex h-full flex-col gap-3">
-        <!-- Header -->
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="font-display text-xl font-extrabold tracking-wide text-snow">{{ $t('common.servers') }}</h1>
-                <p class="mt-1 text-sm text-sub">{{ $t('servers.desc') }}</p>
+    <AppPage :title="$t('common.servers')" :description="$t('servers.desc')">
+        <template #meta>
+            <span class="text-sm text-muted">{{ $t('common.total', { count: serversStore.pagination.totalItems }) }}</span>
+        </template>
+
+        <form class="mb-4 flex flex-wrap items-center gap-3" @submit.prevent="applyFilters">
+            <input
+                v-model="guildIdInput"
+                class="field w-72 max-sm:w-full"
+                inputmode="numeric"
+                type="search"
+                :aria-label="$t('servers.guildId')"
+                :placeholder="$t('servers.idPlaceholder')"
+                @search="applyFilters"
+            />
+            <FilterSelect
+                :model-value="shardIdInput"
+                class="min-w-40"
+                :label="$t('servers.shardFilter')"
+                :options="shardOptions"
+                @update:model-value="selectShard"
+            />
+            <div class="flex h-10 rounded-lg bg-deep p-1" role="group" :aria-label="$t('common.status')">
+                <button
+                    v-for="option in stateOptions"
+                    :key="option.label"
+                    type="button"
+                    class="cursor-pointer whitespace-nowrap rounded-md px-4 text-sm font-medium"
+                    :class="serversStore.playingFilter === option.playing ? 'bg-selected text-header' : 'text-sub hover:text-header'"
+                    :aria-pressed="serversStore.playingFilter === option.playing"
+                    @click="load(option.playing)"
+                >
+                    {{ option.label }}
+                </button>
             </div>
-            <span class="rounded-full bg-surface px-3 py-1 text-xs text-fog">
-                {{ $t('localnode.total', { count: serversStore.pagination.totalItems }) }}
-            </span>
-        </div>
+            <IconButton icon="lucide:filter-x" :label="$t('logs.clear')" :disabled="!filtering" @click="clearFilters" />
+        </form>
 
-        <!-- Filters -->
-        <div class="rounded-2xl bg-panel p-4 shadow">
-            <form class="flex flex-wrap items-end gap-3" @submit.prevent="applyFilters">
-                <div class="flex min-w-60 flex-col gap-1.5">
-                    <span class="text-[11px] font-semibold leading-4 tracking-wide text-muted">Guild ID</span>
-                    <input
-                        v-model="guildIdInput"
-                        class="w-full rounded-lg border border-line bg-input-bg px-4 py-2 text-sm text-snow outline-none placeholder:text-muted focus:border-blurple"
-                        inputmode="numeric"
-                        :placeholder="$t('servers.idPlaceholder')"
-                    />
-                </div>
-                <div class="flex min-w-40 flex-col gap-1.5">
-                    <span class="text-[11px] font-semibold leading-4 tracking-wide text-muted">{{ $t('servers.shardFilter') }}</span>
-                    <div class="relative">
-                        <select
-                            v-model="shardIdInput"
-                            class="w-full cursor-pointer appearance-none rounded-lg border border-line bg-input-bg py-2 pl-4 pr-10 text-sm text-snow outline-none focus:border-blurple"
-                        >
-                            <option value="">{{ $t('servers.allShards') }}</option>
-                            <option v-for="shard in shardsStore.items" :key="shard.id" :value="String(shard.id)">
-                                {{ $t('servers.shardId', { id: shard.id }) }}
-                            </option>
-                        </select>
-                        <Icon
-                            name="lucide:chevron-down"
-                            class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                        />
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        class="rounded-xl px-4 py-2 text-sm font-medium transition"
-                        :class="
-                            serversStore.playingFilter
-                                ? 'bg-online/20 text-online'
-                                : 'bg-hover text-sub hover:text-snow'
-                        "
-                        @click="togglePlayingFilter"
-                    >
-                        {{ serversStore.playingFilter ? $t('servers.playingOnly') : $t('servers.allStates') }}
-                    </button>
-                    <button
-                        type="submit"
-                        class="rounded-xl bg-blurple px-4 py-2 text-sm font-semibold text-white transition hover:bg-blurple-dark"
-                    >
-                        {{ $t('common.apply') }}
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-xl bg-hover px-4 py-2 text-sm font-medium text-sub transition hover:text-snow"
-                        @click="clearFilters"
-                    >
-                        {{ $t('localnode.clear') }}
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <p
-            v-if="serversStore.offlineShardIds.length > 0"
-            class="rounded-xl bg-warning/15 px-4 py-2 text-sm text-warning"
-        >
+        <p v-if="serversStore.offlineShardIds.length > 0" class="notice notice-warning mb-4">
             {{ $t('servers.offlineShards', { shards: serversStore.offlineShardIds.join(', ') }) }}
         </p>
+        <p v-if="serversStore.error" class="notice notice-danger mb-4">{{ $t('common.failedToLoad') }}</p>
 
-        <!-- Scrollable content area: only this section scrolls -->
-        <div class="min-h-0 flex-1 overflow-y-auto">
-            <!-- Loading skeleton -->
-            <div v-if="serversStore.loading" class="flex h-full min-h-50 items-center justify-center">
-                <span class="inline-block size-8 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
-            </div>
+        <div>
+            <div v-if="serversStore.loading" class="flex justify-center py-12"><span class="spinner" /></div>
 
-            <!-- Empty state -->
-            <div
-                v-else-if="serversStore.items.length === 0"
-                class="flex h-full min-h-50 items-center justify-center rounded-2xl bg-panel p-10 text-center text-muted"
-            >
-                {{ $t('servers.emptyServers') }}
-            </div>
+            <p v-else-if="serversStore.items.length === 0" class="py-12 text-center text-muted">{{ $t('servers.emptyServers') }}</p>
 
-            <!-- Server grid -->
-            <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3 pb-1">
-                <NuxtLink
-                    v-for="server in serversStore.items"
-                    :key="server.id"
-                    :to="`/servers/${server.id}`"
-                    class="group flex items-center gap-3 rounded-2xl bg-panel p-4 shadow transition hover:bg-hover"
-                >
-                    <!-- Server icon -->
-                    <div class="relative shrink-0">
-                        <img
-                            v-if="server.iconUrl"
-                            :src="server.iconUrl"
-                            :alt="server.name"
-                            class="size-13 rounded-full object-cover"
-                        />
-                        <div
-                            v-else
-                            class="flex size-13 items-center justify-center rounded-full bg-blurple text-lg font-extrabold text-white"
+            <div v-else class="card !p-3">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="w-full md:w-2/5">{{ $t('common.server') }}</th>
+                            <th class="max-md:hidden">{{ $t('servers.guildId') }}</th>
+                            <th class="num max-sm:hidden">{{ $t('servers.members') }}</th>
+                            <th class="num max-sm:hidden">{{ $t('shards.table.shard') }}</th>
+                            <th>{{ $t('common.status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="server in serversStore.items"
+                            :key="server.id"
+                            class="clickable"
+                            @click="navigateTo(`/servers/${server.id}`)"
                         >
-                            {{ server.name.charAt(0).toUpperCase() }}
-                        </div>
-                        <!-- Playing indicator dot -->
-                        <span
-                            v-if="server.isPlaying"
-                            class="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-panel bg-online"
-                            title="Music playing"
-                        />
-                    </div>
+                            <td class="max-w-0">
+                                <NuxtLink :to="`/servers/${server.id}`" class="flex items-center gap-3 text-header" @click.stop>
+                                    <img v-if="server.iconUrl" :src="server.iconUrl" alt="" class="size-10 shrink-0 rounded-full object-cover" />
+                                    <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-blurple text-base font-bold text-white">
+                                        {{ server.name.charAt(0).toUpperCase() }}
+                                    </span>
+                                    <span class="truncate text-[15px] font-semibold">{{ server.name }}</span>
+                                </NuxtLink>
+                            </td>
+                            <td class="max-md:hidden"><CopyId :id="server.id" /></td>
+                            <td class="num max-sm:hidden">{{ server.memberCount ?? 0 }}</td>
+                            <td class="num max-sm:hidden">{{ server.shardId }}</td>
+                            <td class="whitespace-nowrap">
+                                <StatusDot
+                                    :tone="server.isPlaying ? 'online' : 'offline'"
+                                    :label="server.isPlaying ? $t('servers.playing') : $t('servers.idle')"
+                                />
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
 
-                    <!-- Server info -->
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-[15px] font-semibold text-snow">{{ server.name }}</p>
-                        <p class="truncate text-xs text-muted">
-                            {{ $t('servers.memberCount', { count: server.memberCount ?? 0 }) }} · {{ $t('servers.shardId', { id: server.shardId }) }}
-                        </p>
-                        <p class="truncate font-mono text-[11px] text-muted">{{ server.id }}</p>
-                    </div>
-
-                    <!-- Playback status badge -->
-                    <span
-                        class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
-                        :class="server.isPlaying ? 'bg-online/15 text-online' : 'bg-line/50 text-muted'"
-                    >
-                        {{ server.isPlaying ? $t('servers.playing') : $t('servers.idle') }}
-                    </span>
-                </NuxtLink>
+                <PaginationControls
+                    :page="serversStore.page"
+                    :total-pages="serversStore.pagination.totalPages"
+                    :disabled="serversStore.loading"
+                    @change="changePage"
+                />
             </div>
         </div>
-
-        <!-- Pagination: fixed at bottom, never scrolls -->
-        <div class="shrink-0">
-            <PaginationControls
-                :page="serversStore.page"
-                :total-pages="serversStore.pagination.totalPages"
-                :disabled="serversStore.loading"
-                @change="changePage"
-            />
-        </div>
-    </div>
+    </AppPage>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 const route = useRoute();
 const serversStore = useServersStore();
 const shardsStore = useShardsStore();
+const { t } = useI18n();
+
 const guildIdInput = ref(serversStore.guildIdFilter);
 const shardIdInput = ref(serversStore.shardIdFilter === undefined ? '' : String(serversStore.shardIdFilter));
 
-/** The shard filter as the API takes it: nothing when no shard is picked */
-function selectedShardId(): number | undefined {
-    return shardIdInput.value === '' ? undefined : Number(shardIdInput.value);
-}
+const shardOptions = computed(() => [
+    { value: '', label: t('servers.allShards') },
+    ...shardsStore.items.map((shard) => ({ value: String(shard.id), label: t('servers.shardId', { id: shard.id }) })),
+]);
+
+const stateOptions = computed(() => [
+    { playing: undefined, label: t('servers.allStates') },
+    { playing: true, label: t('servers.playingOnly') },
+]);
+
+const filtering = computed(
+    () => Boolean(guildIdInput.value || shardIdInput.value) || serversStore.playingFilter !== undefined,
+);
 
 onMounted(() => {
     // The shard picker needs the list of shards
@@ -184,11 +139,21 @@ onMounted(() => {
     }
 });
 
+/** Reads the list with what the filter bar shows */
 async function applyFilters(): Promise<void> {
+    await load(serversStore.playingFilter);
+}
+
+async function selectShard(shardId: string): Promise<void> {
+    shardIdInput.value = shardId;
+    await load(serversStore.playingFilter);
+}
+
+async function load(playing: boolean | undefined): Promise<void> {
     serversStore.setFilters({
         guildId: guildIdInput.value.trim(),
-        playing: serversStore.playingFilter,
-        shardId: selectedShardId(),
+        playing,
+        shardId: shardIdInput.value === '' ? undefined : Number(shardIdInput.value),
     });
     await serversStore.fetch();
 }
@@ -197,15 +162,6 @@ async function clearFilters(): Promise<void> {
     guildIdInput.value = '';
     shardIdInput.value = '';
     serversStore.setFilters({ guildId: '', playing: undefined, shardId: undefined });
-    await serversStore.fetch();
-}
-
-async function togglePlayingFilter(): Promise<void> {
-    serversStore.setFilters({
-        guildId: guildIdInput.value.trim(),
-        playing: serversStore.playingFilter ? undefined : true,
-        shardId: selectedShardId(),
-    });
     await serversStore.fetch();
 }
 

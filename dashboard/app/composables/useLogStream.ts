@@ -28,6 +28,8 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
     const loading = ref(true);
     const loadingOlder = ref(false);
     const refreshing = ref(false);
+    /** The last refresh got no answer */
+    const failed = ref(false);
     const hasOlder = ref(false);
     const totalItems = ref(0);
     const sourceId = ref('');
@@ -132,6 +134,7 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
         refreshing.value = true;
         try {
             const result = await collectLatestEntries(latestCursor);
+            failed.value = false;
             if (current !== generation) return;
 
             // Source changed — full reset
@@ -167,7 +170,8 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
                 scrollToBottom();
             }
         } catch {
-            // Ignore transient refresh failures; the next tick will retry
+            // The next tick tries again
+            failed.value = true;
         } finally {
             refreshing.value = false;
         }
@@ -228,6 +232,7 @@ export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQ
         loading,
         loadingOlder,
         refreshing,
+        failed,
         hasOlder,
         totalItems,
         fetchInitial,

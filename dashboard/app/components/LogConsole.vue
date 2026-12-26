@@ -1,40 +1,47 @@
 <template>
-    <div
-        ref="scrollHost"
-        class="relative rounded-lg bg-input-bg"
-        :class="[
-            stretch ? 'h-full' : 'min-h-80 max-h-145',
-            nowrap ? 'overflow-auto' : 'overflow-y-auto',
-            { 'overflow-hidden': initialLoading && entries.length === 0 },
-        ]"
-        @scroll="handleScroll"
-    >
-        <!-- Loading-older indicator -->
+    <div class="relative h-full">
         <div
-            v-if="loadingOlder"
-            class="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-line bg-input-bg/90 px-4 py-2 text-xs text-sub"
+            ref="scrollHost"
+            class="h-full bg-deep"
+            :class="[
+                nowrap ? 'overflow-auto' : 'overflow-y-auto',
+                { 'overflow-hidden': initialLoading && entries.length === 0 },
+            ]"
+            @scroll="handleScroll"
         >
-            <span class="inline-block size-3.5 animate-spin rounded-full border-2 border-line border-t-blurple" />
-            {{ $t('logs.loadingOlder') }}
+            <!-- Loading-older indicator -->
+            <div
+                v-if="loadingOlder"
+                class="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-line bg-deep px-4 py-2 text-xs text-sub"
+            >
+                <span class="spinner spinner-sm" />
+                {{ $t('logs.loadingOlder') }}
+            </div>
+
+            <!-- Initial loading spinner (only shown when there are no entries yet) -->
+            <div v-if="initialLoading && entries.length === 0" class="flex h-full items-center justify-center">
+                <span class="spinner" />
+            </div>
+
+            <!-- Empty state -->
+            <div v-else-if="entries.length === 0" class="flex h-full items-center justify-center text-muted">
+                {{ emptyText }}
+            </div>
+
+            <!-- Log output: ANSI text lines unless the caller renders the entries itself -->
+            <slot v-else>
+                <pre
+                    class="px-4 py-3 font-mono text-[13px] leading-6 text-sub"
+                    :class="nowrap ? 'whitespace-pre' : 'whitespace-pre-wrap wrap-break-word'"
+                ><code v-html="renderedLogs" /></pre>
+            </slot>
         </div>
 
-        <!-- Initial loading spinner (only shown when there are no entries yet) -->
-        <div v-if="initialLoading && entries.length === 0" class="flex h-full min-h-80 items-center justify-center">
-            <span class="inline-block size-8 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
-        </div>
-
-        <!-- Empty state -->
-        <div v-else-if="entries.length === 0" class="flex h-full min-h-80 items-center justify-center text-muted">
-            {{ emptyText }}
-        </div>
-
-        <!-- Log output: ANSI text lines unless the caller renders the entries itself -->
-        <slot v-else>
-            <pre
-                class="px-4 py-4 font-mono text-[13px] leading-[1.7] text-sub"
-                :class="nowrap ? 'whitespace-pre' : 'whitespace-pre-wrap wrap-break-word'"
-            ><code v-html="renderedLogs" /></pre>
-        </slot>
+        <!-- New lines are only followed at the bottom: offer the way back down -->
+        <button v-if="!atBottom && entries.length > 0" type="button" class="btn btn-primary absolute bottom-3 right-4 shadow-lg" @click="scrollToBottom">
+            <Icon name="lucide:arrow-down" class="size-4" />
+            {{ $t('logs.jumpToLatest') }}
+        </button>
     </div>
 </template>
 
@@ -48,14 +55,11 @@ const props = withDefaults(
         initialLoading: boolean;
         loadingOlder?: boolean;
         emptyText: string;
-        /** When true the scroll host fills its parent height instead of using a fixed max-height. */
-        stretch?: boolean;
         /** When true disable line wrapping and enable horizontal scrolling (for verbose logs like Lavalink). */
         nowrap?: boolean;
     }>(),
     {
         loadingOlder: false,
-        stretch: false,
         nowrap: false,
     },
 );
@@ -65,6 +69,7 @@ const emit = defineEmits<{
 }>();
 
 const scrollHost = ref<HTMLDivElement | null>(null);
+const atBottom = ref(true);
 
 const renderedLogs = computed(() => props.entries.map((entry) => ansiToHtml(entry.message)).join('\n'));
 
@@ -96,6 +101,7 @@ function ansiToHtml(text: string): string {
 }
 
 function handleScroll(): void {
+    atBottom.value = isNearBottom();
     if (!scrollHost.value || props.initialLoading || props.loadingOlder) return;
     if (scrollHost.value.scrollTop <= TOP_THRESHOLD) {
         emit('reach-top');

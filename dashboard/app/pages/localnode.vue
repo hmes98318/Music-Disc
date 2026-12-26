@@ -1,165 +1,64 @@
 <template>
-    <div class="flex h-full flex-col gap-4">
-        <!-- Header -->
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <h1 class="font-display text-xl font-extrabold tracking-wide text-snow">{{ $t('localnode.title') }}</h1>
-            <div class="flex items-center gap-2">
-                <span class="rounded-full bg-surface px-3 py-1 text-xs text-fog">
-                    {{ $t('index.refreshIn', { countdown: logCountdown }) }}
+    <AppPage :title="$t('localnode.title')" flush>
+        <template v-if="localNodeStore.summary?.enabled" #subtitle>
+            <p class="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-sub">
+                <StatusDot :tone="processState.tone" :label="processState.label" />
+                <span v-for="item in processItems" :key="item.label">
+                    {{ item.label }} <span class="font-semibold tabular-nums text-header">{{ item.value }}</span>
                 </span>
-                <span class="rounded-full bg-blurple/15 px-3 py-1 text-xs font-medium text-blurple-light">
-                    {{ $t('index.refreshIn', { countdown: statusCountdown }) }}
-                </span>
-            </div>
-        </div>
-
-        <!-- Page loading -->
-        <div v-if="pageLoading" class="flex flex-1 items-center justify-center">
-            <span class="inline-block size-8 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
-        </div>
-
-        <template v-else>
-            <!-- Error (no data) -->
-            <div
-                v-if="localNodeStore.error && !localNodeStore.summary"
-                class="shrink-0 rounded-2xl bg-panel p-6 text-center text-danger shadow"
-            >
-                {{ localNodeStore.error }}
-            </div>
-
-            <template v-else>
-                <!-- Compact status + controls bar -->
-                <div class="shrink-0 rounded-2xl bg-panel px-6 py-4 shadow">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <!-- Status fields (horizontal) -->
-                        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('common.status') }}</span>
-                                <span
-                                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                    :class="
-                                        localNodeStore.summary?.enabled
-                                            ? 'bg-online/15 text-online'
-                                            : 'bg-danger/15 text-danger'
-                                    "
-                                >
-                                    {{ localNodeStore.summary?.enabled ? $t('common.enabled') : $t('common.disabled') }}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('localnode.process') }}</span>
-                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="processClass">
-                                    {{ processLabel }}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('localnode.pid') }}</span>
-                                <span class="text-sm font-medium text-snow">
-                                    {{ localNodeStore.summary?.process.pid ?? '—' }}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('localnode.port') }}</span>
-                                <span class="text-sm font-medium text-snow">
-                                    {{ localNodeStore.summary?.process.port ?? '—' }}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-wide text-muted">{{ $t('localnode.autoRestart') }}</span>
-                                <span
-                                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                    :class="
-                                        localNodeStore.summary?.process.autoRestart
-                                            ? 'bg-online/15 text-online'
-                                            : 'bg-line/50 text-muted'
-                                    "
-                                >
-                                    {{ localNodeStore.summary?.process.autoRestart ? $t('common.enabled') : $t('common.disabled') }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Control buttons -->
-                        <div class="flex shrink-0 items-center gap-2">
-                            <button
-                                class="rounded-xl bg-blurple px-4 py-2 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
-                                :disabled="
-                                    localNodeStore.controlLoading ||
-                                    !localNodeStore.summary?.enabled ||
-                                    localNodeStore.summary?.process.starting
-                                "
-                                @click="handleRestart"
-                            >
-                                <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'restart'">
-                                    {{ $t('localnode.restart') }}
-                                </ButtonLabel>
-                            </button>
-                            <button
-                                class="rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85 disabled:opacity-50"
-                                :disabled="
-                                    localNodeStore.controlLoading ||
-                                    !localNodeStore.summary?.enabled ||
-                                    localNodeStore.summary?.process.starting
-                                "
-                                @click="handleStop"
-                            >
-                                <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'stop'">
-                                    {{ $t('localnode.stop') }}
-                                </ButtonLabel>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Control feedback message -->
-                    <p
-                        v-if="localNodeStore.controlMessage"
-                        class="mt-3 text-sm"
-                        :class="localNodeStore.controlSuccess ? 'text-online' : 'text-danger'"
-                    >
-                        {{ localNodeStore.controlMessage }}
-                    </p>
-                </div>
-
-                <!-- Disabled notice (fills remaining height) -->
-                <div
-                    v-if="!localNodeStore.summary?.enabled"
-                    class="flex flex-1 items-center justify-center rounded-2xl bg-panel text-sm text-muted shadow"
-                >
-                    {{ $t('localnode.disabledNotice') }}
-                </div>
-
-                <!-- Logs panel (fills remaining height) -->
-                <div v-else class="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl bg-panel p-4 shadow">
-                    <div class="flex shrink-0 items-center justify-between">
-                        <div>
-                            <h2 class="text-[13px] font-semibold tracking-wide text-muted">{{ $t('localnode.logs') }}</h2>
-                            <p class="mt-0.5 text-xs text-muted">{{ $t('localnode.scrollNotice') }}</p>
-                        </div>
-                        <span class="rounded-full bg-surface px-3 py-1 text-xs text-fog">
-                            {{ $t('localnode.total', { count: logStream.totalItems.value }) }}
-                        </span>
-                    </div>
-
-                    <div class="min-h-0 flex-1">
-                        <LogConsole
-                            ref="logConsole"
-                            :entries="logStream.logs.value"
-                            :initial-loading="logStream.loading.value"
-                            :loading-older="logStream.loadingOlder.value"
-                            :stretch="true"
-                            :nowrap="true"
-                            :empty-text="$t('localnode.emptyLogs')"
-                            @reach-top="loadOlderLogs"
-                        />
-                    </div>
-                </div>
+            </p>
+        </template>
+        <template #actions>
+            <LiveStatus :updated-at="updatedAt" :failed="Boolean(localNodeStore.error) || logStream.failed.value" />
+            <template v-if="localNodeStore.summary?.enabled">
+                <button type="button" class="btn btn-secondary" :disabled="controlDisabled" @click="handleRestart">
+                    <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'restart'">
+                        {{ $t('localnode.restart') }}
+                    </ButtonLabel>
+                </button>
+                <button type="button" class="btn btn-danger" :disabled="controlDisabled" @click="handleStop">
+                    <ButtonLabel :loading="localNodeStore.controlLoading && currentAction === 'stop'">
+                        {{ $t('localnode.stop') }}
+                    </ButtonLabel>
+                </button>
             </template>
         </template>
-    </div>
+
+        <div v-if="pageLoading" class="flex justify-center py-12"><span class="spinner" /></div>
+
+        <p v-else-if="!localNodeStore.summary" class="notice notice-danger mx-4 md:mx-8">{{ $t('common.failedToLoad') }}</p>
+
+        <div v-else-if="!localNodeStore.summary.enabled" class="px-4 md:px-8">
+            <div class="card max-w-3xl">
+                <p class="font-medium text-header">{{ $t('localnode.disabledNotice') }}</p>
+                <p class="mt-1 text-sm text-muted">{{ $t('localnode.enableHint') }}</p>
+            </div>
+        </div>
+
+        <div v-else class="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-4 md:px-8 md:pb-8">
+            <div class="flex shrink-0 items-center justify-between gap-3">
+                <h2 class="text-sm font-semibold text-sub">{{ $t('localnode.logs') }}</h2>
+                <span class="text-sm text-muted">{{ $t('common.total', { count: logStream.totalItems.value }) }}</span>
+            </div>
+            <div class="min-h-0 flex-1 overflow-hidden rounded-xl">
+                <LogConsole
+                    ref="logConsole"
+                    :entries="logStream.logs.value"
+                    :initial-loading="logStream.loading.value"
+                    :loading-older="logStream.loadingOlder.value"
+                    nowrap
+                    :empty-text="$t('localnode.emptyLogs')"
+                    @reach-top="loadOlderLogs"
+                />
+            </div>
+        </div>
+    </AppPage>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+
+import type { StatusTone } from '~/types/StatusDot.types';
 
 type LogConsoleInstance = {
     captureSnapshot: () => { scrollHeight: number; scrollTop: number };
@@ -175,23 +74,30 @@ const logConsole = ref<LogConsoleInstance | null>(null);
 const pageLoading = ref(true);
 const currentAction = ref<'restart' | 'stop' | ''>('');
 const { t } = useI18n();
+const toast = useToast();
 
-const processLabel = computed(() => {
-    const p = localNodeStore.summary?.process;
-    if (!p) return '—';
-    if (p.starting) return t('localnode.starting');
-    return p.active ? t('localnode.running') : t('localnode.stopped');
+const controlDisabled = computed(() => localNodeStore.controlLoading || Boolean(localNodeStore.summary?.process.starting));
+
+const processState = computed<{ tone: StatusTone; label: string }>(() => {
+    const process = localNodeStore.summary?.process;
+    if (process?.starting) return { tone: 'warning', label: t('localnode.starting') };
+    if (process?.active) return { tone: 'online', label: t('localnode.running') };
+    return { tone: 'danger', label: t('localnode.stopped') };
 });
 
-const processClass = computed(() => {
-    const p = localNodeStore.summary?.process;
-    if (!p) return 'bg-line/50 text-muted';
-    if (p.starting) return 'bg-warning/15 text-warning';
-    return p.active ? 'bg-online/15 text-online' : 'bg-danger/15 text-danger';
+const processItems = computed(() => {
+    const process = localNodeStore.summary?.process;
+    if (!process) return [];
+
+    return [
+        { label: t('localnode.pid'), value: process.pid ?? '-' },
+        { label: t('localnode.port'), value: process.port ?? '-' },
+        { label: t('localnode.autoRestart'), value: process.autoRestart ? t('common.enabled') : t('common.disabled') },
+    ];
 });
 
-const { countdown: statusCountdown } = useAutoRefresh(3_000, localNodeStore.fetchSummary, { immediate: false });
-const { countdown: logCountdown } = useAutoRefresh(1_000, refreshLogs, { immediate: false });
+const { updatedAt } = useAutoRefresh(3_000, localNodeStore.fetchSummary, { immediate: false });
+useAutoRefresh(1_000, refreshLogs, { immediate: false });
 
 onMounted(async () => {
     await localNodeStore.fetchSummary();
@@ -220,13 +126,15 @@ async function loadOlderLogs() {
 
 async function handleRestart() {
     currentAction.value = 'restart';
-    await localNodeStore.restart();
+    if (await localNodeStore.restart()) toast.success(t('localnode.restarted'));
+    else toast.danger(t('localnode.restartFailed'));
     currentAction.value = '';
 }
 
 async function handleStop() {
     currentAction.value = 'stop';
-    await localNodeStore.stop();
+    if (await localNodeStore.stop()) toast.success(t('localnode.stopDone'));
+    else toast.danger(t('localnode.stopFailed'));
     currentAction.value = '';
 }
 </script>

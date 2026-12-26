@@ -11,8 +11,7 @@ export function useShardActions() {
     const shardsStore = useShardsStore();
     const { t, te } = useI18n();
     const { confirm } = useConfirm();
-
-    const actionError = ref('');
+    const toast = useToast();
 
     /** What happens to the players, and whether they come back */
     function playersWarning(count: number): string {
@@ -21,13 +20,11 @@ export function useShardActions() {
 
     /** Run an operation, and show why it was refused */
     async function run(operation: () => Promise<void>): Promise<void> {
-        actionError.value = '';
-
         try {
             await operation();
         } catch (error) {
             const key = error instanceof ApiError && error.code ? `shards.errors.${error.code}` : '';
-            actionError.value = key && te(key) ? t(key) : t('shards.errors.failed');
+            toast.danger(key && te(key) ? t(key) : t('shards.errors.failed'));
             await shardsStore.fetch();
         }
     }
@@ -73,5 +70,5 @@ export function useShardActions() {
         await run(() => shardsStore.restartAll());
     }
 
-    return { actionError, restartOne, stopOne, restartAll };
+    return { restartOne, stopOne, restartAll };
 }

@@ -1,21 +1,30 @@
 <template>
-    <ul class="px-4 py-4 font-mono text-[13px] leading-[1.7] text-sub">
-        <li v-for="record in records" :key="record.cursor" class="flex flex-wrap gap-x-2">
-            <span class="text-muted">{{ record.time }}</span>
-            <span class="w-11 font-bold uppercase" :class="LEVEL_CLASSES[record.level]">{{ record.level }}</span>
-            <span class="w-9 text-muted">{{ record.source === 'main' ? 'main' : `#${record.source}` }}</span>
-            <span class="text-blurple-light">{{ record.scope }}</span>
-            <span class="wrap-anywhere text-snow">{{ record.message }}</span>
-            <span v-for="(value, key) in record.context" :key="key" class="wrap-anywhere whitespace-pre-wrap">
-                <span class="text-muted">{{ key }}=</span>{{ formatValue(value) }}
-            </span>
-            <details v-if="record.error" class="w-full pl-6">
-                <summary class="cursor-pointer wrap-anywhere text-danger">
-                    {{ record.error.name }}: {{ record.error.message }}
-                </summary>
-                <pre class="whitespace-pre-wrap wrap-anywhere">{{ record.error.stack }}</pre>
-            </details>
-        </li>
+    <ul class="py-2 font-mono text-[13px] leading-6 text-sub">
+        <template v-for="(record, index) in records" :key="record.cursor">
+            <!-- The date is shown once, above the records of that day -->
+            <li v-if="record.time.slice(0, 10) !== records[index - 1]?.time.slice(0, 10)" class="px-4 pt-1 font-semibold text-muted">
+                {{ record.time.slice(0, 10) }}
+            </li>
+            <li
+                class="flex flex-wrap gap-x-2 px-4 hover:bg-surface max-sm:border-b max-sm:border-line max-sm:py-1 sm:grid sm:grid-cols-[6.75rem_3rem_2.75rem_minmax(0,1fr)]"
+                :class="ROW_CLASSES[record.level]"
+            >
+                <span class="text-muted">{{ record.time.slice(11, 23) }}</span>
+                <span class="font-bold uppercase" :class="LEVEL_CLASSES[record.level]">{{ record.level }}</span>
+                <span class="text-muted">{{ record.source === 'main' ? 'main' : `#${record.source}` }}</span>
+                <span class="min-w-0 max-sm:basis-full wrap-anywhere">
+                    <span class="text-link">{{ record.scope }}</span>
+                    <span class="ml-2 text-header">{{ record.message }}</span>
+                    <span v-for="(value, key) in record.context" :key="key" class="ml-2 whitespace-pre-wrap">
+                        <span class="text-muted">{{ key }}=</span>{{ formatValue(value) }}
+                    </span>
+                    <details v-if="record.error">
+                        <summary class="cursor-pointer text-danger-text">{{ record.error.name }}: {{ record.error.message }}</summary>
+                        <pre class="whitespace-pre-wrap wrap-anywhere">{{ record.error.stack }}</pre>
+                    </details>
+                </span>
+            </li>
+        </template>
     </ul>
 </template>
 
@@ -27,10 +36,17 @@ defineProps<{
 }>();
 
 const LEVEL_CLASSES: Record<BotLogRecord['level'], string> = {
-    error: 'text-danger',
+    error: 'text-danger-text',
     warn: 'text-warning',
-    info: 'text-info',
+    info: 'text-link',
     debug: 'text-muted',
+};
+
+const ROW_CLASSES: Record<BotLogRecord['level'], string> = {
+    error: 'bg-danger/10',
+    warn: 'bg-warning/10',
+    info: '',
+    debug: '',
 };
 
 function formatValue(value: string | number | boolean | null): string {

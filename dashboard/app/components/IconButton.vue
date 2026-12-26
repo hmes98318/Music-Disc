@@ -4,10 +4,10 @@
         v-tooltip="label"
         :to="to"
         :type="to ? undefined : 'button'"
-        class="flex size-9 shrink-0 items-center justify-center rounded-xl transition disabled:cursor-not-allowed disabled:opacity-40"
-        :class="toneClass"
+        class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors pointer-coarse:size-10 disabled:cursor-not-allowed disabled:opacity-40"
+        :class="tone === 'danger' ? 'text-sub hover:enabled:bg-selected hover:enabled:text-danger-text' : 'text-sub hover:enabled:bg-selected hover:enabled:text-header'"
     >
-        <Icon :name="icon" class="size-4" />
+        <Icon :name="icon" class="size-[18px]" />
     </component>
 </template>
 
@@ -15,25 +15,15 @@
 import { resolveComponent } from 'vue';
 
 /** A square button that shows only an icon, with its text on hover. With `to` it is a link. */
-const props = withDefaults(
+withDefaults(
     defineProps<{
         icon: string;
         label: string;
         to?: string;
-        tone?: 'default' | 'danger' | 'primary';
+        tone?: 'default' | 'danger';
     }>(),
     { to: undefined, tone: 'default' },
 );
 
 const NuxtLink = resolveComponent('NuxtLink');
-
-// `!` on the text colours: the global link colour would otherwise win over them
-const toneClass = computed(
-    () =>
-        ({
-            default: 'bg-hover !text-sub hover:!text-snow',
-            danger: 'bg-hover !text-sub hover:!text-danger',
-            primary: 'bg-blurple !text-white hover:bg-blurple-dark',
-        })[props.tone],
-);
 </script>

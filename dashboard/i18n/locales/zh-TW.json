@@ -13,8 +13,6 @@
     "status": "狀態",
     "failedToLoad": "載入失敗。",
     "uptime": "運行時間",
-    "search": "搜尋",
-    "active": "活躍",
     "inactive": "非活躍",
     "missing": "缺失",
     "extra": "多餘",
@@ -29,45 +27,56 @@
     "ram": "RAM",
     "pageOf": "第 {page} / {total} 頁",
     "noPages": "沒有頁面",
-    "menu": "選單"
+    "menu": "選單",
+    "live": "即時",
+    "stale": "資料已過期",
+    "copy": "複製 ID",
+    "copied": "已複製",
+    "total": "共 {count} 筆",
+    "server": "伺服器",
+    "language": "語言",
+    "copyFailed": "複製失敗。"
   },
   "index": {
-    "refreshIn": "{countdown} 秒後更新",
     "systemInfo": "系統資訊",
-    "guildOverview": "伺服器概覽",
+    "copySystemInfo": "複製系統資訊",
     "totalGuilds": "總伺服器數",
-    "runtime": "運行狀態",
     "cpuLoad": "CPU 負載",
     "heap": "Heap",
     "gatewayPing": "Gateway 延遲",
     "activePlayers": "使用中播放器",
     "gatewayIntents": "Gateway Intents",
-    "nonPrivilegedDesc": "機器人運行所需的非特權 Intents",
-    "privilegedIntents": "Privileged Intents",
-    "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限 Intents",
     "warningBanner": "已啟用一個或多個 Privileged Intents，但機器人並不需要。請從 Discord 應用程式設定中移除不必要的 Privileged Intents，以降低安全風險。",
     "manageShards": "管理分片",
-    "shardServers": "{count} 個伺服器",
     "playback": {
       "title": "播放狀態",
-      "failed": "播放失敗次數",
-      "stopped": "中止播放次數",
       "stoppedBadge": "已中止",
       "empty": "目前沒有播放錯誤",
       "kinds": {
         "exception": "播放錯誤",
         "stuck": "播放卡住",
         "resolve": "找不到曲目"
-      }
-    }
+      },
+      "failed": "播放失敗次數",
+      "stopped": "中止播放次數"
+    },
+    "os": "作業系統",
+    "cpu": "處理器",
+    "startedAt": "啟動時間",
+    "intents": {},
+    "alerts": {},
+    "guildOverview": "伺服器概覽",
+    "runtime": "運行狀態",
+    "shardServers": "{count} 個伺服器",
+    "privilegedIntents": "Privileged Intents",
+    "privilegedDesc": "需要 Discord 開發者門戶明確批准的高權限 Intents",
+    "nonPrivilegedDesc": "機器人運行所需的非特權 Intents"
   },
   "login": {
-    "signInTitle": "登入控制面板",
     "username": "使用者名稱",
     "password": "密碼",
     "signIn": "登入",
     "loginFailed": "登入失敗。請檢查您的憑據。",
-    "signingIn": "登入中...",
     "loginWithDiscord": "使用 Discord 登入",
     "configLoadFailed": "無法載入登入設定。",
     "ipBlocked": "嘗試失敗次數過多。您的 IP 已被暫時封鎖。",
@@ -86,25 +95,22 @@
   },
   "localnode": {
     "title": "本地節點",
-    "process": "進程",
     "pid": "PID",
     "port": "Port",
     "autoRestart": "自動重啟",
-    "enable": "啟用",
-    "disable": "停用",
     "running": "運行中",
     "stopped": "已停止",
     "starting": "啟動中",
     "restart": "重啟",
     "logs": "日誌",
-    "clear": "清除",
     "stop": "停止",
-    "autoScroll": "自動滾動",
-    "downloadLink": "下載連結",
     "disabledNotice": "本地節點功能在目前設定中已被停用。",
-    "scrollNotice": "向上滾動以載入更早的記錄。",
-    "total": "共 {count} 條",
-    "emptyLogs": "無可用日誌。"
+    "emptyLogs": "無可用日誌。",
+    "enableHint": "在 config.js 將 localNode.enabled 設為 true 並重啟機器人即可使用。",
+    "restarted": "本地節點已重啟。",
+    "restartFailed": "本地節點重啟失敗。",
+    "stopDone": "本地節點已停止。",
+    "stopFailed": "本地節點停止失敗。"
   },
   "logs": {
     "title": "日誌",
@@ -119,10 +125,10 @@
     "mainProcess": "主程序",
     "allScopes": "所有模組",
     "noMatches": "沒有符合的紀錄。",
-    "loadingOlder": "正在載入較早的日誌..."
+    "loadingOlder": "正在載入較早的日誌...",
+    "jumpToLatest": "跳到最新"
   },
   "maintenance": {
-    "title": "維護",
     "noticeTitle": "廣播維護通知",
     "noticeDesc": "向所有目前正在播放音樂的語音頻道發送維護通知嵌入訊息。",
     "sendNotice": "發送維護通知",
@@ -149,11 +155,7 @@
   },
   "nodes": {
     "title": "節點",
-    "active": "活躍",
-    "disconnected": "已中斷連接",
     "ping": "延遲",
-    "info": "資訊",
-    "stats": "統計",
     "emptyNodes": "無可用節點。",
     "players": "播放器",
     "cpuCores": "CPU 核心數",
@@ -175,12 +177,11 @@
       "unknown": "未知"
     },
     "jvm": "JVM",
-    "lavaplayer": "Lavaplayer"
+    "lavaplayer": "Lavaplayer",
+    "node": "節點",
+    "memoryLimit": "記憶體上限"
   },
   "servers": {
-    "title": "伺服器",
-    "desc": "瀏覽伺服器、依播放狀態過濾或依伺服器 ID 搜尋。",
-    "searchPlaceholder": "搜尋伺服器...",
     "idPlaceholder": "依精確伺服器 ID 過濾",
     "playingOnly": "僅播放中",
     "allStates": "所有狀態",
@@ -192,14 +193,12 @@
     "shardId": "分片 {id}",
     "paused": "已暫停",
     "details": {
-      "title": "伺服器詳細資訊",
       "backToServers": "返回伺服器列表",
       "notFoundTitle": "找不到伺服器",
       "notFoundDesc": "找不到伺服器 ID \"{id}\" 或機器人已離開該伺服器。",
       "loadFailedTitle": "載入失敗",
       "loadFailedDesc": "目前無法載入伺服器詳細資訊。",
       "shardOfflineDesc": "負責此伺服器的分片未運行，目前無法載入詳細資訊。",
-      "guildId": "伺服器 ID {id}",
       "owner": "擁有者",
       "preferredLocale": "偏好語系",
       "createdAt": "建立時間",
@@ -212,15 +211,12 @@
       "playback": "播放狀態",
       "volume": "音量",
       "repeat": "重複播放",
-      "currentTrack": "目前曲目",
       "voiceChannel": "語音頻道",
       "capabilities": "權限與功能",
-      "notJoined": "未加入",
       "voiceStateSnapshot": "語音狀態快照",
       "messageContent": "訊息內容",
       "leaveServer": "離開伺服器",
       "leaveConfirm": "確定要離開伺服器 \"{name}\" 嗎？機器人將立即斷開連線。",
-      "leaveFailedTitle": "離開失敗",
       "leaveFailedDesc": "機器人無法離開所選的伺服器。",
       "snapshot": "伺服器快照",
       "features": "功能特徵",
@@ -230,7 +226,6 @@
       "updatesChannel": "公佈頻道",
       "afkChannel": "AFK 頻道",
       "emptyPlayback": "此伺服器目前沒有播放任何曲目。",
-      "voiceSnapshot": "語音成員快照",
       "emptyVoice": "機器人未連接至此伺服器的語音頻道。",
       "available": "可用",
       "unavailable": "不可用",
@@ -242,24 +237,27 @@
         "track": "單曲",
         "queue": "全部"
       },
-      "live": "直播"
+      "live": "直播",
+      "deafened": "已拒聽",
+      "muted": "已靜音",
+      "streaming": "直播中",
+      "video": "已開啟鏡頭",
+      "leftServer": "已離開伺服器「{name}」。"
     },
     "shardFilter": "分片",
-    "allShards": "所有分片"
+    "allShards": "所有分片",
+    "guildId": "伺服器 ID",
+    "members": "成員",
+    "desc": "瀏覽伺服器、依播放狀態過濾或依伺服器 ID 搜尋。"
   },
   "shards": {
     "title": "分片",
-    "desc": "查看分片程序的狀態，並可單獨重啟或停止某個分片，不必重啟整個機器人。",
     "restart": "重啟",
     "start": "啟動",
     "stop": "停止",
     "restartAll": "依序重啟全部",
-    "details": "詳情",
     "summary": {
-      "ready": "就緒分片",
-      "servers": "伺服器",
-      "players": "播放器（播放中 / 全部）",
-      "highestPing": "最高延遲"
+      "ready": "就緒分片"
     },
     "gateway": {
       "recommended": "Discord 建議的分片數",
@@ -292,7 +290,8 @@
       "restart": "正在重啟分片 {shard} ...",
       "stop": "正在停止分片 {shard} ...",
       "rollingRestart": "正在依序重啟分片（已完成 {done} / {total}），目前是分片 {shard} ...",
-      "failed": "上一個操作失敗：{error}"
+      "failed": "上一個操作失敗：{error}",
+      "done": "分片操作已完成。"
     },
     "confirm": {
       "restartTitle": "重啟分片 {id}",
@@ -329,7 +328,6 @@
       "crashed": "連續崩潰，不再自動重啟"
     },
     "detail": {
-      "back": "返回分片列表",
       "title": "分片 {id}",
       "notFound": "分片 {id} 不存在。",
       "viewServers": "查看此分片的伺服器",
@@ -344,7 +342,10 @@
       "exitUnexpected": "非預期",
       "ago": "{time}前",
       "events": "事件",
-      "noEvents": "尚無事件。"
-    }
+      "noEvents": "尚無事件。",
+      "viewLogs": "查看此分片的日誌",
+      "back": "返回分片列表"
+    },
+    "desc": "查看分片程序的狀態，並可單獨重啟或停止某個分片，不必重啟整個機器人。"
   }
 }

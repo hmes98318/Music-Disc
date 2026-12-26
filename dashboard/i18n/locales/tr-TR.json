@@ -13,8 +13,6 @@
     "status": "Durum",
     "failedToLoad": "Yüklenemedi.",
     "uptime": "Çalışma Süresi",
-    "search": "Ara",
-    "active": "Aktif",
     "inactive": "Pasif",
     "missing": "Eksik",
     "extra": "Gereksiz",
@@ -29,45 +27,56 @@
     "ram": "RAM",
     "pageOf": "Sayfa {page} / {total}",
     "noPages": "Sayfa yok",
-    "menu": "Menü"
+    "menu": "Menü",
+    "live": "Canlı",
+    "stale": "Güncel değil",
+    "copy": "ID kopyala",
+    "copied": "Kopyalandı",
+    "total": "Toplam {count}",
+    "server": "Sunucu",
+    "language": "Dil",
+    "copyFailed": "Kopyalanamadı."
   },
   "index": {
-    "refreshIn": "{countdown} saniye içinde yenile",
     "systemInfo": "Sistem Bilgisi",
-    "guildOverview": "Sunucu Genel Bakış",
+    "copySystemInfo": "Sistem bilgisini kopyala",
     "totalGuilds": "Toplam Sunucu",
-    "runtime": "Çalışma Zamanı",
     "cpuLoad": "İşlemci Yükü",
     "heap": "Heap Bellek",
     "gatewayPing": "Gateway Gecikmesi",
     "activePlayers": "Aktif Oynatıcılar",
     "gatewayIntents": "Gateway Intentleri",
-    "nonPrivilegedDesc": "Bot için gerekli olan ayrıcalıklı olmayan intentler",
-    "privilegedIntents": "Ayrıcalıklı Intentler",
-    "privilegedDesc": "Discord portalından açık onay gerektiren yüksek erişimli intentler",
     "warningBanner": "Bir veya daha fazla ayrıcalıklı intent etkin ancak bot tarafından kullanılmıyor. Güvenliği artırmak için kullanmadığınız intentleri Discord panelinden kaldırın.",
     "manageShards": "Shard'ları yönet",
-    "shardServers": "{count} sunucu",
     "playback": {
       "title": "Oynatma durumu",
-      "failed": "Çalınamayan parçalar",
-      "stopped": "Durdurulan oynatmalar",
       "stoppedBadge": "Durduruldu",
       "empty": "Oynatma hatası yok",
       "kinds": {
         "exception": "Oynatma hatası",
         "stuck": "Ses yok",
         "resolve": "Parça bulunamadı"
-      }
-    }
+      },
+      "failed": "Çalınamayan parçalar",
+      "stopped": "Durdurulan oynatmalar"
+    },
+    "os": "İşletim sistemi",
+    "cpu": "İşlemci",
+    "startedAt": "Başlatıldı",
+    "intents": {},
+    "alerts": {},
+    "guildOverview": "Sunucu Genel Bakış",
+    "runtime": "Çalışma Zamanı",
+    "shardServers": "{count} sunucu",
+    "privilegedIntents": "Ayrıcalıklı Intentler",
+    "privilegedDesc": "Discord portalından açık onay gerektiren yüksek erişimli intentler",
+    "nonPrivilegedDesc": "Bot için gerekli olan ayrıcalıklı olmayan intentler"
   },
   "login": {
-    "signInTitle": "Panele Giriş Yap",
     "username": "Kullanıcı Adı",
     "password": "Şifre",
     "signIn": "Giriş Yap",
     "loginFailed": "Giriş başarısız. Bilgilerinizi kontrol edin.",
-    "signingIn": "Giriş yapılıyor...",
     "loginWithDiscord": "Discord ile Giriş Yap",
     "configLoadFailed": "Giriş yapılandırması yüklenemedi.",
     "ipBlocked": "Çok fazla başarısız deneme. IP'niz geçici olarak engellendi.",
@@ -86,25 +95,22 @@
   },
   "localnode": {
     "title": "Yerel Düğüm",
-    "process": "İşlem",
     "pid": "PID",
     "port": "Port",
     "autoRestart": "Otomatik Yeniden Başlatma",
-    "enable": "Etkinleştir",
-    "disable": "Devre Dışı Bırak",
     "running": "Çalışıyor",
     "stopped": "Durduruldu",
     "starting": "Başlatılıyor",
     "restart": "Yeniden Başlat",
     "logs": "Günlükler",
-    "clear": "Temizle",
     "stop": "Durdur",
-    "autoScroll": "Otomatik Kaydır",
-    "downloadLink": "İndirme Bağlantısı",
     "disabledNotice": "Yerel düğüm özelliği mevcut yapılandırmada devre dışı bırakılmış.",
-    "scrollNotice": "Eski kayıtları yüklemek için yukarı kaydırın.",
-    "total": "Toplam {count}",
-    "emptyLogs": "Kayıt bulunamadı."
+    "emptyLogs": "Kayıt bulunamadı.",
+    "enableHint": "Kullanmak için config.js dosyasında localNode.enabled değerini true yapıp botu yeniden başlatın.",
+    "restarted": "Yerel düğüm yeniden başlatıldı.",
+    "restartFailed": "Yerel düğüm yeniden başlatılamadı.",
+    "stopDone": "Yerel düğüm durduruldu.",
+    "stopFailed": "Yerel düğüm durdurulamadı."
   },
   "logs": {
     "title": "Günlükler",
@@ -119,10 +125,10 @@
     "mainProcess": "Ana süreç",
     "allScopes": "Tüm modüller",
     "noMatches": "Eşleşen kayıt yok.",
-    "loadingOlder": "Eski kayıtlar yükleniyor..."
+    "loadingOlder": "Eski kayıtlar yükleniyor...",
+    "jumpToLatest": "En yeniye git"
   },
   "maintenance": {
-    "title": "Bakım",
     "noticeTitle": "Bakım Bildirimi Gönder",
     "noticeDesc": "Botun şu anda müzik çaldığı tüm aktif ses kanallarına bakım bildirimi gönderin.",
     "sendNotice": "Bildirimi Gönder",
@@ -149,11 +155,7 @@
   },
   "nodes": {
     "title": "Düğümler",
-    "active": "Aktif",
-    "disconnected": "Bağlantı Kesildi",
     "ping": "Gecikme",
-    "info": "Bilgi",
-    "stats": "İstatistikler",
     "emptyNodes": "Kullanılabilir düğüm yok.",
     "players": "Oynatıcılar",
     "cpuCores": "İşlemci Çekirdeği",
@@ -175,12 +177,11 @@
       "unknown": "Bilinmiyor"
     },
     "jvm": "JVM",
-    "lavaplayer": "Lavaplayer"
+    "lavaplayer": "Lavaplayer",
+    "node": "Düğüm",
+    "memoryLimit": "Bellek sınırı"
   },
   "servers": {
-    "title": "Sunucular",
-    "desc": "Sunuculara göz atın, oynatma durumuna göre filtreleyin veya sunucu ID'si ile arayın.",
-    "searchPlaceholder": "Sunucu ara...",
     "idPlaceholder": "Tam sunucu ID'sine göre filtrele",
     "playingOnly": "Sadece Oynatılanlar",
     "allStates": "Tüm Durumlar",
@@ -192,14 +193,12 @@
     "shardId": "Shard {id}",
     "paused": "Duraklatıldı",
     "details": {
-      "title": "Sunucu Detayları",
       "backToServers": "Sunuculara Geri Dön",
       "notFoundTitle": "Sunucu Bulunamadı",
       "notFoundDesc": "\"{id}\" sunucusu bulunamadı veya bot bu sunucudan zaten ayrılmış.",
       "loadFailedTitle": "Yükleme Başarısız",
       "loadFailedDesc": "Sunucu detayları şu anda yüklenemedi.",
       "shardOfflineDesc": "Bu sunucuya bakan shard çalışmıyor, bu yüzden ayrıntılar şu anda yüklenemiyor.",
-      "guildId": "Sunucu ID {id}",
       "owner": "Kurucu",
       "preferredLocale": "Tercih Edilen Dil",
       "createdAt": "Oluşturulma",
@@ -212,15 +211,12 @@
       "playback": "Oynatma",
       "volume": "Ses Seviyesi",
       "repeat": "Tekrar",
-      "currentTrack": "Çalan Şarkı",
       "voiceChannel": "Ses Kanalı",
       "capabilities": "Yetenekler",
-      "notJoined": "Katılmadı",
       "voiceStateSnapshot": "Ses Durumu Görüntüsü",
       "messageContent": "Mesaj İçeriği",
       "leaveServer": "Sunucudan Ayrıl",
       "leaveConfirm": "\"{name}\" sunucusundan ayrılsın mı? Botun bağlantısı hemen kesilecektir.",
-      "leaveFailedTitle": "Ayrılma Başarısız",
       "leaveFailedDesc": "Bot seçilen sunucudan ayrılamadı.",
       "snapshot": "Sunucu Özeti",
       "features": "Özellikler",
@@ -230,7 +226,6 @@
       "updatesChannel": "Güncelleme Kanalı",
       "afkChannel": "AFK Kanalı",
       "emptyPlayback": "Bu sunucuda şu anda şarkı oynatılmıyor.",
-      "voiceSnapshot": "Ses Kanalı Katılımcıları",
       "emptyVoice": "Bot bu sunucuda bir ses kanalına bağlı değil.",
       "available": "Kullanılabilir",
       "unavailable": "Kullanılamaz",
@@ -242,24 +237,27 @@
         "track": "Tek",
         "queue": "Tümü"
       },
-      "live": "Canlı"
+      "live": "Canlı",
+      "deafened": "Sağırlaştırılmış",
+      "muted": "Susturulmuş",
+      "streaming": "Yayında",
+      "video": "Kamera açık",
+      "leftServer": "\"{name}\" sunucusundan ayrıldı."
     },
     "shardFilter": "Shard",
-    "allShards": "Tüm shard'lar"
+    "allShards": "Tüm shard'lar",
+    "guildId": "Sunucu ID",
+    "members": "Üyeler",
+    "desc": "Sunuculara göz atın, oynatma durumuna göre filtreleyin veya sunucu ID'si ile arayın."
   },
   "shards": {
     "title": "Shard'lar",
-    "desc": "Shard süreçlerinin durumunu izleyin; botun tamamını yeniden başlatmadan tek bir shard'ı yeniden başlatın veya durdurun.",
     "restart": "Yeniden Başlat",
     "start": "Başlat",
     "stop": "Durdur",
     "restartAll": "Tümünü Sırayla Yeniden Başlat",
-    "details": "Ayrıntılar",
     "summary": {
-      "ready": "Hazır Shard'lar",
-      "servers": "Sunucular",
-      "players": "Oynatıcılar (çalan / toplam)",
-      "highestPing": "En Yüksek Ping"
+      "ready": "Hazır Shard'lar"
     },
     "gateway": {
       "recommended": "Discord'un Önerdiği",
@@ -292,7 +290,8 @@
       "restart": "{shard} numaralı shard yeniden başlatılıyor ...",
       "stop": "{shard} numaralı shard durduruluyor ...",
       "rollingRestart": "Shard'lar sırayla yeniden başlatılıyor ({done} / {total} tamamlandı), şu an {shard} numaralı shard ...",
-      "failed": "Son işlem başarısız oldu: {error}"
+      "failed": "Son işlem başarısız oldu: {error}",
+      "done": "Shard işlemi tamamlandı."
     },
     "confirm": {
       "restartTitle": "{id} Numaralı Shard'ı Yeniden Başlat",
@@ -329,7 +328,6 @@
       "crashed": "Tekrarlayan çökmelerden sonra vazgeçildi"
     },
     "detail": {
-      "back": "Shard'lara Dön",
       "title": "Shard {id}",
       "notFound": "{id} numaralı shard yok.",
       "viewServers": "Bu shard'ın sunucuları",
@@ -344,7 +342,10 @@
       "exitUnexpected": "beklenmedik",
       "ago": "{time} önce",
       "events": "Olaylar",
-      "noEvents": "Henüz olay yok."
-    }
+      "noEvents": "Henüz olay yok.",
+      "viewLogs": "Kayıtlarını gör",
+      "back": "Shard'lara Dön"
+    },
+    "desc": "Shard süreçlerinin durumunu izleyin; botun tamamını yeniden başlatmadan tek bir shard'ı yeniden başlatın veya durdurun."
   }
 }

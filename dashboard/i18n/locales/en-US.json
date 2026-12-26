@@ -13,8 +13,6 @@
     "status": "Status",
     "failedToLoad": "Failed to load.",
     "uptime": "Uptime",
-    "search": "Search",
-    "active": "Active",
     "inactive": "Inactive",
     "missing": "Missing",
     "extra": "Extra",
@@ -29,45 +27,56 @@
     "ram": "RAM",
     "pageOf": "Page {page} / {total}",
     "noPages": "No pages",
-    "menu": "Menu"
+    "menu": "Menu",
+    "live": "Live",
+    "stale": "Out of date",
+    "copy": "Copy ID",
+    "copied": "Copied",
+    "total": "Total {count}",
+    "server": "Server",
+    "language": "Language",
+    "copyFailed": "Could not copy."
   },
   "index": {
-    "refreshIn": "Refresh in {countdown}s",
     "systemInfo": "System Information",
-    "guildOverview": "Guild Overview",
+    "copySystemInfo": "Copy system information",
     "totalGuilds": "Total Guilds",
-    "runtime": "Runtime",
     "cpuLoad": "CPU Load",
     "heap": "Heap",
     "gatewayPing": "Gateway Ping",
     "activePlayers": "Active Players",
     "gatewayIntents": "Gateway Intents",
-    "nonPrivilegedDesc": "Non-privileged intents required for the Bot",
-    "privilegedIntents": "Privileged Intents",
-    "privilegedDesc": "High-access intents requiring explicit Discord portal approval",
     "warningBanner": "One or more privileged intents are enabled but not required by the bot. Remove unnecessary privileged intents from your Discord application to reduce security exposure.",
     "manageShards": "Manage shards",
-    "shardServers": "{count} servers",
     "playback": {
       "title": "Playback Status",
-      "failed": "Failed tracks",
-      "stopped": "Playbacks stopped",
       "stoppedBadge": "Stopped",
       "empty": "No playback errors",
       "kinds": {
         "exception": "Playback error",
         "stuck": "No audio",
         "resolve": "Not found"
-      }
-    }
+      },
+      "failed": "Failed tracks",
+      "stopped": "Playbacks stopped"
+    },
+    "os": "OS",
+    "cpu": "CPU",
+    "startedAt": "Started",
+    "intents": {},
+    "alerts": {},
+    "guildOverview": "Guild Overview",
+    "runtime": "Runtime",
+    "shardServers": "{count} servers",
+    "privilegedIntents": "Privileged Intents",
+    "privilegedDesc": "High-access intents requiring explicit Discord portal approval",
+    "nonPrivilegedDesc": "Non-privileged intents required for the Bot"
   },
   "login": {
-    "signInTitle": "Sign in to Dashboard",
     "username": "Username",
     "password": "Password",
     "signIn": "Sign In",
     "loginFailed": "Login failed. Please check your credentials.",
-    "signingIn": "Signing in...",
     "loginWithDiscord": "Login with Discord",
     "configLoadFailed": "Failed to load login configuration.",
     "ipBlocked": "Too many failed attempts. Your IP has been temporarily blocked.",
@@ -86,25 +95,22 @@
   },
   "localnode": {
     "title": "Local Node",
-    "process": "Process",
     "pid": "PID",
     "port": "Port",
     "autoRestart": "Auto Restart",
-    "enable": "Enable",
-    "disable": "Disable",
     "running": "Running",
     "stopped": "Stopped",
     "starting": "Starting",
     "restart": "Restart",
     "logs": "Logs",
-    "clear": "Clear",
     "stop": "Stop",
-    "autoScroll": "Auto scroll",
-    "downloadLink": "Download Link",
     "disabledNotice": "The local node feature is disabled in the current configuration.",
-    "scrollNotice": "Scroll up to load older entries.",
-    "total": "Total {count}",
-    "emptyLogs": "No logs available."
+    "emptyLogs": "No logs available.",
+    "enableHint": "Set localNode.enabled to true in config.js and restart the bot to use it.",
+    "restarted": "Local node restarted.",
+    "restartFailed": "Failed to restart the local node.",
+    "stopDone": "Local node stopped.",
+    "stopFailed": "Failed to stop the local node."
   },
   "logs": {
     "title": "Logs",
@@ -119,10 +125,10 @@
     "mainProcess": "Main process",
     "allScopes": "All modules",
     "noMatches": "No matching logs.",
-    "loadingOlder": "Loading older logs..."
+    "loadingOlder": "Loading older logs...",
+    "jumpToLatest": "Jump to latest"
   },
   "maintenance": {
-    "title": "Maintenance",
     "noticeTitle": "Broadcast Maintenance Notice",
     "noticeDesc": "Send a maintenance notice embed to all active voice channels. This will notify users in every channel where Music Bot is currently playing.",
     "sendNotice": "Send Maintenance Notice",
@@ -149,11 +155,7 @@
   },
   "nodes": {
     "title": "Nodes",
-    "active": "Active",
-    "disconnected": "Disconnected",
     "ping": "Ping",
-    "info": "Info",
-    "stats": "Stats",
     "emptyNodes": "No nodes available.",
     "players": "Players",
     "cpuCores": "CPU Cores",
@@ -175,12 +177,11 @@
       "unknown": "Unknown"
     },
     "jvm": "JVM",
-    "lavaplayer": "Lavaplayer"
+    "lavaplayer": "Lavaplayer",
+    "node": "Node",
+    "memoryLimit": "Memory limit"
   },
   "servers": {
-    "title": "Servers",
-    "desc": "Browse guilds, filter by playback state, or search by guild ID.",
-    "searchPlaceholder": "Search servers...",
     "idPlaceholder": "Filter by exact guild ID",
     "playingOnly": "Playing Only",
     "allStates": "All States",
@@ -192,14 +193,12 @@
     "shardId": "Shard {id}",
     "paused": "Paused",
     "details": {
-      "title": "Server Details",
       "backToServers": "Back to Servers",
       "notFoundTitle": "Server Not Found",
       "notFoundDesc": "Guild \"{id}\" could not be found or the bot has already left this server.",
       "loadFailedTitle": "Failed to Load",
       "loadFailedDesc": "Unable to load server details right now.",
       "shardOfflineDesc": "The shard that owns this server is not running, so its details cannot be loaded right now.",
-      "guildId": "Guild ID {id}",
       "owner": "Owner",
       "preferredLocale": "Preferred Locale",
       "createdAt": "Created",
@@ -212,15 +211,12 @@
       "playback": "Playback",
       "volume": "Volume",
       "repeat": "Repeat",
-      "currentTrack": "Current Track",
       "voiceChannel": "Voice Channel",
       "capabilities": "Capabilities",
-      "notJoined": "Not Joined",
       "voiceStateSnapshot": "Voice State Snapshot",
       "messageContent": "Message Content",
       "leaveServer": "Leave Server",
       "leaveConfirm": "Leave server \"{name}\"? The bot will disconnect immediately.",
-      "leaveFailedTitle": "Leave Failed",
       "leaveFailedDesc": "The bot could not leave the selected server.",
       "snapshot": "Guild Snapshot",
       "features": "Features",
@@ -230,7 +226,6 @@
       "updatesChannel": "Updates Channel",
       "afkChannel": "AFK Channel",
       "emptyPlayback": "No track is currently playing in this guild.",
-      "voiceSnapshot": "Voice Snapshot",
       "emptyVoice": "The bot is not connected to a voice channel in this guild.",
       "available": "Available",
       "unavailable": "Unavailable",
@@ -242,24 +237,27 @@
         "track": "Single",
         "queue": "All"
       },
-      "live": "LIVE"
+      "live": "LIVE",
+      "deafened": "Deafened",
+      "muted": "Muted",
+      "streaming": "Streaming",
+      "video": "Camera on",
+      "leftServer": "Left the server \"{name}\"."
     },
     "shardFilter": "Shard",
-    "allShards": "All shards"
+    "allShards": "All shards",
+    "guildId": "Server ID",
+    "members": "Members",
+    "desc": "Browse guilds, filter by playback state, or search by guild ID."
   },
   "shards": {
     "title": "Shards",
-    "desc": "Watch the shard processes, and restart or stop one without restarting the whole bot.",
     "restart": "Restart",
     "start": "Start",
     "stop": "Stop",
     "restartAll": "Restart All",
-    "details": "Details",
     "summary": {
-      "ready": "Ready Shards",
-      "servers": "Servers",
-      "players": "Players (Playing / Total)",
-      "highestPing": "Highest Ping"
+      "ready": "Ready Shards"
     },
     "gateway": {
       "recommended": "Recommended by Discord",
@@ -292,7 +290,8 @@
       "restart": "Restarting shard {shard} ...",
       "stop": "Stopping shard {shard} ...",
       "rollingRestart": "Restarting the shards in order ({done} / {total} done), now shard {shard} ...",
-      "failed": "The last operation failed: {error}"
+      "failed": "The last operation failed: {error}",
+      "done": "The shard operation is complete."
     },
     "confirm": {
       "restartTitle": "Restart Shard {id}",
@@ -329,7 +328,6 @@
       "crashed": "Gave up after repeated crashes"
     },
     "detail": {
-      "back": "Back to Shards",
       "title": "Shard {id}",
       "notFound": "Shard {id} does not exist.",
       "viewServers": "View its servers",
@@ -344,7 +342,10 @@
       "exitUnexpected": "unexpected",
       "ago": "{time} ago",
       "events": "Events",
-      "noEvents": "No events yet."
-    }
+      "noEvents": "No events yet.",
+      "viewLogs": "View its logs",
+      "back": "Back to Shards"
+    },
+    "desc": "Watch the shard processes, and restart or stop one without restarting the whole bot."
   }
 }

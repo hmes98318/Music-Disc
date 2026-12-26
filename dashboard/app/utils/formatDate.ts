@@ -31,3 +31,13 @@ export function formatISODateTime(value: string | number | null | undefined): st
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds} ${tzLabel}`;
 }
+
+/** "MM-DD HH:mm:ss" in the timezone of the browser, for lists where the year is noise. */
+export function formatShortDateTime(value: string | number): string {
+    return formatISODateTime(value).slice(5, 19);
+}
+
+/** "HH:mm:ss" in the timezone of the browser. */
+export function formatTime(value: string | number): string {
+    return formatISODateTime(value).slice(11, 19);
+}

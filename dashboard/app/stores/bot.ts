@@ -22,10 +22,10 @@ export const useBotStore = defineStore('bot', () => {
 
     async function fetchSummary(): Promise<void> {
         summaryLoading.value = true;
-        summaryError.value = '';
         try {
             const api = useApi();
             summary.value = await api.getBotSummary();
+            summaryError.value = '';
         } catch {
             summaryError.value = 'Failed to load bot summary.';
         } finally {
@@ -35,10 +35,10 @@ export const useBotStore = defineStore('bot', () => {
 
     async function fetchRuntime(): Promise<void> {
         runtimeLoading.value = true;
-        runtimeError.value = '';
         try {
             const api = useApi();
             runtime.value = await api.getBotRuntime();
+            runtimeError.value = '';
         } catch {
             runtimeError.value = 'Failed to load runtime status.';
         } finally {

@@ -1,312 +1,133 @@
 <template>
-    <div>
-        <!-- Header -->
-        <div class="mb-6 flex items-center justify-between">
-            <h1 class="font-display text-xl font-extrabold tracking-wide text-snow">{{ $t('nodes.title') }}</h1>
-            <span class="rounded-full bg-blurple/15 px-3 py-1 text-xs font-medium text-blurple-light">
-                {{ $t('index.refreshIn', { countdown }) }}
-            </span>
+    <AppPage :title="$t('nodes.title')">
+        <template #actions>
+            <LiveStatus :updated-at="updatedAt" :failed="Boolean(nodesStore.error)" />
+        </template>
+
+        <div v-if="nodesStore.loading" class="flex justify-center py-12"><span class="spinner" /></div>
+
+        <p v-else-if="nodesStore.items.length === 0" class="py-12 text-center text-muted">
+            {{ nodesStore.error ? $t('common.failedToLoad') : $t('nodes.emptyNodes') }}
+        </p>
+
+        <div v-else class="card !p-3">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>{{ $t('nodes.node') }}</th>
+                        <th>{{ $t('common.status') }}</th>
+                        <th class="num">{{ $t('nodes.ping') }}</th>
+                        <th class="num">{{ $t('nodes.players') }}</th>
+                        <th class="num max-lg:hidden">{{ $t('nodes.cpuSystem') }}</th>
+                        <th class="num max-lg:hidden">{{ $t('nodes.cpuLavalink') }}</th>
+                        <th class="num max-md:hidden">{{ $t('common.ram') }}</th>
+                        <th class="num max-xl:hidden">{{ $t('common.uptime') }}</th>
+                        <th class="num max-sm:hidden">{{ $t('nodes.version') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template v-for="node in nodesStore.items" :key="node.id">
+                        <tr class="clickable" :class="isNodeConnected(node) ? '' : 'row-danger'" @click="toggle(node.id)">
+                            <td>
+                                <button type="button" class="flex cursor-pointer items-center gap-1.5 text-header" :aria-expanded="opened.has(node.id)">
+                                    <Icon :name="opened.has(node.id) ? 'lucide:chevron-down' : 'lucide:chevron-right'" class="size-4 shrink-0 text-muted" />
+                                    <span class="text-left font-medium wrap-anywhere">{{ node.id }}</span>
+                                </button>
+                            </td>
+                            <td><StatusDot :tone="nodeTone(node)" :label="$t(nodeStateKey(node))" /></td>
+                            <td class="num">{{ nodePing(node) }}</td>
+                            <td class="num">{{ nodePlayers(node) }}</td>
+                            <td class="num max-lg:hidden">{{ formatLoad(nodeStats(node).cpu?.systemLoad) }}</td>
+                            <td class="num max-lg:hidden">{{ formatLoad(nodeStats(node).cpu?.lavalinkLoad) }}</td>
+                            <td class="num max-md:hidden">{{ memoryText(node) }}</td>
+                            <td class="num max-xl:hidden">{{ uptimeText(node) }}</td>
+                            <td class="num max-sm:hidden">{{ nodeInfo(node).version?.semver ?? '-' }}</td>
+                        </tr>
+                        <tr v-if="opened.has(node.id)" class="hover:!bg-transparent">
+                            <td colspan="9" class="!px-8 !py-4">
+                                <p v-if="!isNodeConnected(node)" class="text-muted">{{ $t('nodes.notConnected') }}</p>
+                                <div v-else class="grid grid-cols-1 items-start gap-x-8 lg:grid-cols-2">
+                                    <KeyValueList :rows="runtimeRows(node)" />
+                                    <KeyValueList :rows="featureRows(node)" />
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
         </div>
-
-        <!-- Loading -->
-        <div v-if="nodesStore.loading" class="flex min-h-50 items-center justify-center">
-            <span class="inline-block size-8 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
-        </div>
-
-        <!-- Error -->
-        <div v-else-if="nodesStore.error && nodesStore.items.length === 0" class="text-center text-sm text-danger">
-            {{ nodesStore.error }}
-        </div>
-
-        <!-- Nodes grid -->
-        <div v-else class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <!-- Empty state -->
-            <div v-if="nodesStore.items.length === 0" class="col-span-full py-12 text-center text-muted">
-                {{ $t('nodes.emptyNodes') }}
-            </div>
-
-            <!-- Node card -->
-            <div v-for="node in nodesStore.items" :key="node.id" class="overflow-hidden rounded-2xl bg-panel">
-                <!-- Card header -->
-                <div class="flex items-center justify-between px-5 py-4">
-                    <div class="flex min-w-0 items-center gap-2.5">
-                        <span class="size-2.5 shrink-0 rounded-full" :class="stateDotClass(node.state)" />
-                        <span class="truncate font-display text-base font-bold text-snow">{{ node.id }}</span>
-                    </div>
-                    <div class="ml-3 flex shrink-0 items-center gap-3">
-                        <span class="font-mono text-sm text-muted">
-                            {{ node.ping >= 0 ? `${node.ping} ms` : '— ms' }}
-                        </span>
-                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="stateClass(node.state)">
-                            {{ stateName(node.state) }}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Connected: full detail -->
-                <template v-if="isConnected(node.state)">
-                    <!-- Key stats row -->
-                    <div class="grid grid-cols-4 divide-x divide-line border-y border-line">
-                        <div class="px-3 py-3 text-center">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.players') }}</p>
-                            <p class="mt-1 text-lg font-bold text-snow leading-none">
-                                {{ nodeStats(node)?.players ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-3 py-3 text-center">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('servers.playing') }}</p>
-                            <p class="mt-1 text-lg font-bold text-online leading-none">
-                                {{ nodeStats(node)?.playingPlayers ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-3 py-3 text-center">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.cpuCores') }}</p>
-                            <p class="mt-1 text-lg font-bold text-snow leading-none">
-                                {{ nodeStats(node)?.cpu?.cores ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-3 py-3 text-center">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('common.uptime') }}</p>
-                            <p class="mt-1 text-sm font-bold text-snow leading-none">
-                                {{ formatUptime(nodeStats(node)?.uptime) }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Performance section -->
-                    <div class="border-b border-line px-5 py-4">
-                        <div class="grid grid-cols-2 gap-x-6 gap-y-3">
-                            <div>
-                                <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.cpuSystem') }}</p>
-                                <ProgressBar
-                                    :value="cpuSystemPercent(node)"
-                                    :label="`${cpuSystemPercent(node).toFixed(1)}%`"
-                                />
-                            </div>
-                            <div>
-                                <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.cpuLavalink') }}</p>
-                                <ProgressBar
-                                    :value="cpuLavalinkPercent(node)"
-                                    :label="`${cpuLavalinkPercent(node).toFixed(1)}%`"
-                                />
-                            </div>
-                            <div class="col-span-2">
-                                <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('common.ram') }}</p>
-                                <ProgressBar :value="memPercent(node)" :label="memLabel(node)" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Software versions row -->
-                    <div class="grid grid-cols-3 divide-x divide-line border-b border-line">
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.version') }}</p>
-                            <p class="mt-0.5 font-mono text-sm font-medium text-snow">
-                                {{ nodeInfo(node)?.version?.semver ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.jvm') }}</p>
-                            <p class="mt-0.5 truncate font-mono text-sm font-medium text-snow">
-                                {{ nodeInfo(node)?.jvm ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.lavaplayer') }}</p>
-                            <p class="mt-0.5 font-mono text-sm font-medium text-snow">
-                                {{ nodeInfo(node)?.lavaplayer ?? '—' }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Git info row -->
-                    <div class="grid grid-cols-3 divide-x divide-line border-b border-line">
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.branch') }}</p>
-                            <p class="mt-0.5 truncate font-mono text-sm text-fog">
-                                {{ nodeInfo(node)?.git?.branch ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.commit') }}</p>
-                            <p class="mt-0.5 font-mono text-sm text-fog">
-                                {{ nodeInfo(node)?.git?.commit ?? '—' }}
-                            </p>
-                        </div>
-                        <div class="px-5 py-3">
-                            <p class="text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.build') }}</p>
-                            <p class="mt-0.5 text-sm text-fog">{{ formatBuildDate(nodeInfo(node)?.buildTime) }}</p>
-                        </div>
-                    </div>
-
-                    <!-- Source managers -->
-                    <div class="border-b border-line px-5 py-3">
-                        <p class="mb-2 text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.sources') }}</p>
-                        <div class="flex flex-wrap gap-1.5">
-                            <span
-                                v-for="src in nodeInfo(node)?.sourceManagers ?? []"
-                                :key="src"
-                                class="rounded-md bg-bg px-2 py-0.5 font-mono text-[11px] text-fog"
-                            >
-                                {{ src }}
-                            </span>
-                            <span v-if="(nodeInfo(node)?.sourceManagers ?? []).length === 0" class="text-xs text-muted">
-                                —
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Filters -->
-                    <div class="border-b border-line px-5 py-3">
-                        <p class="mb-2 text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.filters') }}</p>
-                        <div class="flex flex-wrap gap-1.5">
-                            <span
-                                v-for="filter in nodeInfo(node)?.filters ?? []"
-                                :key="filter"
-                                class="rounded-md bg-bg px-2 py-0.5 font-mono text-[11px] text-fog"
-                            >
-                                {{ filter }}
-                            </span>
-                            <span v-if="(nodeInfo(node)?.filters ?? []).length === 0" class="text-xs text-muted">
-                                —
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Plugins -->
-                    <div class="px-5 py-3">
-                        <p class="mb-2 text-[10px] font-semibold tracking-wide text-muted">{{ $t('nodes.plugins') }}</p>
-                        <div class="flex flex-wrap gap-2">
-                            <div
-                                v-for="plugin in nodeInfo(node)?.plugins ?? []"
-                                :key="plugin.name"
-                                class="flex items-center gap-1.5 rounded-md bg-bg px-2.5 py-1"
-                            >
-                                <span class="text-xs font-medium text-snow">{{ plugin.name }}</span>
-                                <span class="font-mono text-[10px] text-muted">v{{ plugin.version }}</span>
-                            </div>
-                            <span v-if="(nodeInfo(node)?.plugins ?? []).length === 0" class="text-xs text-muted">
-                                —
-                            </span>
-                        </div>
-                    </div>
-                </template>
-
-                <!-- Not connected state -->
-                <template v-else>
-                    <div class="border-t border-line px-5 py-8 text-center text-sm text-muted">
-                        {{ $t('nodes.notConnected') }}
-                    </div>
-                </template>
-            </div>
-        </div>
-    </div>
+    </AppPage>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+
 import type { NodeStatus } from '~/composables/useApi';
-
-/** Typed shape of node.info from GET /api/nodes */
-interface NodeInfoData {
-    version?: { semver?: string; major?: number; minor?: number; patch?: number };
-    buildTime?: number;
-    git?: { branch?: string; commit?: string; commitTime?: number };
-    jvm?: string;
-    lavaplayer?: string;
-    sourceManagers?: string[];
-    filters?: string[];
-    plugins?: { name: string; version: string }[];
-}
-
-/** Typed shape of node.stats from GET /api/nodes */
-interface NodeStatsData {
-    players?: number;
-    playingPlayers?: number;
-    uptime?: number;
-    memory?: { free?: number; used?: number; allocated?: number; reservable?: number };
-    cpu?: { cores?: number; systemLoad?: number; lavalinkLoad?: number };
-}
-
-const NodeStateEnum = { CONNECTING: 0, CONNECTED: 1, DISCONNECTED: 2, RECONNECTING: 3 };
 
 const nodesStore = useNodesStore();
 const { t } = useI18n();
-const { countdown } = useAutoRefresh(10_000, nodesStore.fetch);
+const { updatedAt } = useAutoRefresh(10_000, nodesStore.fetch);
 
-function isConnected(state: number): boolean {
-    return state === NodeStateEnum.CONNECTED;
+const opened = ref(new Set<string>());
+
+// With a single node there is nothing to compare: show all of it
+const stopOpening = watch(
+    () => nodesStore.items,
+    (items) => {
+        if (items.length === 0) return;
+        if (items.length === 1) toggle(items[0]!.id);
+        queueMicrotask(() => stopOpening());
+    },
+    { immediate: true },
+);
+
+function toggle(id: string): void {
+    const next = new Set(opened.value);
+    if (!next.delete(id)) next.add(id);
+    opened.value = next;
 }
 
-function stateDotClass(state: number): string {
-    if (state === NodeStateEnum.CONNECTED) return 'bg-online';
-    if (state === NodeStateEnum.CONNECTING || state === NodeStateEnum.RECONNECTING) return 'bg-warning';
-    return 'bg-danger';
+function memoryText(node: NodeStatus): string {
+    const used = nodeStats(node).memory?.used;
+    const percent = nodeMemoryPercent(node);
+    return used === undefined || percent === undefined ? '-' : `${formatMegabytes(used)} (${percent}%)`;
 }
 
-function stateClass(state: number): string {
-    if (state === NodeStateEnum.CONNECTED) return 'bg-online/15 text-online';
-    if (state === NodeStateEnum.CONNECTING || state === NodeStateEnum.RECONNECTING) return 'bg-warning/15 text-warning';
-    return 'bg-danger/15 text-danger';
+function uptimeText(node: NodeStatus): string {
+    const uptime = nodeStats(node).uptime;
+    return uptime === undefined ? '-' : formatDuration(uptime);
 }
 
-function stateName(state: number): string {
-    const states = [
-        t('nodes.state.connecting'),
-        t('nodes.state.connected'),
-        t('nodes.state.disconnected'),
-        t('nodes.state.reconnecting'),
+/** A commit hash is shortened; only a version number gets the "v" */
+function pluginText(plugin: { name: string; version: string }): string {
+    const version = /^\d+\./.test(plugin.version) ? `v${plugin.version}` : plugin.version.slice(0, 7);
+    return `${plugin.name} ${version}`;
+}
+
+function runtimeRows(node: NodeStatus) {
+    const info = nodeInfo(node);
+    const reservable = nodeStats(node).memory?.reservable;
+
+    return [
+        { label: t('nodes.version'), value: info.version?.semver ?? '-' },
+        { label: t('nodes.lavaplayer'), value: info.lavaplayer ?? '-' },
+        { label: t('nodes.jvm'), value: info.jvm ?? '-' },
+        { label: t('nodes.cpuCores'), value: nodeStats(node).cpu?.cores ?? '-' },
+        { label: t('nodes.memoryLimit'), value: reservable === undefined ? '-' : formatMegabytes(reservable) },
+        { label: t('common.uptime'), value: uptimeText(node) },
+        { label: t('nodes.branch'), value: info.git?.branch ?? '-', mono: true },
+        { label: t('nodes.commit'), value: info.git?.commit ?? '-', mono: true },
+        { label: t('nodes.build'), value: info.buildTime === undefined ? '-' : formatISODateTime(info.buildTime) },
     ];
-    return states[state] ?? t('nodes.state.unknown');
 }
 
-function nodeInfo(node: NodeStatus): NodeInfoData | null {
-    return (node.info as NodeInfoData) ?? null;
-}
+function featureRows(node: NodeStatus) {
+    const info = nodeInfo(node);
 
-function nodeStats(node: NodeStatus): NodeStatsData | null {
-    return (node.stats as NodeStatsData) ?? null;
-}
-
-function cpuSystemPercent(node: NodeStatus): number {
-    const load = nodeStats(node)?.cpu?.systemLoad;
-    return load !== undefined ? load * 100 : 0;
-}
-
-function cpuLavalinkPercent(node: NodeStatus): number {
-    const load = nodeStats(node)?.cpu?.lavalinkLoad;
-    return load !== undefined ? load * 100 : 0;
-}
-
-function memPercent(node: NodeStatus): number {
-    const mem = nodeStats(node)?.memory;
-    if (!mem?.used || !mem?.reservable) return 0;
-    return Math.round((mem.used / mem.reservable) * 100);
-}
-
-function memLabel(node: NodeStatus): string {
-    const mem = nodeStats(node)?.memory;
-    if (!mem?.used || !mem?.reservable) return '';
-    const usedMb = (mem.used / 1024 / 1024).toFixed(0);
-    const reservableGb = (mem.reservable / 1024 / 1024 / 1024).toFixed(1);
-    return `${usedMb} MB / ${reservableGb} GB`;
-}
-
-/** Formats uptime in milliseconds to a human-readable string (e.g. "84d 22h"). */
-function formatUptime(ms?: number): string {
-    if (ms === undefined) return '—';
-    const totalSeconds = Math.floor(ms / 1000);
-    const days = Math.floor(totalSeconds / 86400);
-    const hours = Math.floor((totalSeconds % 86400) / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    return `${minutes}m`;
-}
-
-/** Formats a Unix timestamp (ms) to a short date string. */
-function formatBuildDate(ts?: number): string {
-    if (ts === undefined) return '—';
-    return new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    return [
+        { label: t('nodes.plugins'), value: info.plugins?.map(pluginText).join(', ') || '-' },
+        { label: t('nodes.sources'), value: info.sourceManagers?.join(', ') || '-' },
+        { label: t('nodes.filters'), value: info.filters?.join(', ') || '-' },
+    ];
 }
 </script>

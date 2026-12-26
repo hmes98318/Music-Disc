@@ -96,6 +96,7 @@ export const useShardsStore = defineStore('shards', () => {
         readyCount,
         busy,
         fetch,
+        follow,
         restart,
         restartAll,
         stop,

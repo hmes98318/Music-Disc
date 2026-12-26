@@ -1,12 +1,10 @@
 <template>
-    <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="badgeClass">
-        <span class="size-1.5 shrink-0 rounded-full" :class="dotClass" />
-        {{ $t(`shards.status.${label}`) }}
-    </span>
+    <StatusDot :tone="tone" :label="$t(`shards.status.${label}`)" />
 </template>
 
 <script setup lang="ts">
 import type { ShardStatus } from '~/composables/useApi';
+import type { StatusTone } from '~/types/StatusDot.types';
 
 const props = defineProps<{
     status: ShardStatus;
@@ -17,7 +15,7 @@ const props = defineProps<{
 /** A running shard that does not report is shown as such, whatever its status says */
 const label = computed(() => (props.unresponsive && props.status !== 'stopped' ? 'unresponsive' : props.status));
 
-const tone = computed<'online' | 'warning' | 'danger' | 'muted'>(() => {
+const tone = computed<StatusTone>(() => {
     switch (label.value) {
         case 'ready':
             return 'online';
@@ -29,27 +27,7 @@ const tone = computed<'online' | 'warning' | 'danger' | 'muted'>(() => {
         case 'unresponsive':
             return 'danger';
         default:
-            return 'muted';
+            return 'offline';
     }
 });
-
-const badgeClass = computed(
-    () =>
-        ({
-            online: 'bg-online/15 text-online',
-            warning: 'bg-warning/15 text-warning',
-            danger: 'bg-danger/15 text-danger',
-            muted: 'bg-line/50 text-muted',
-        })[tone.value],
-);
-
-const dotClass = computed(
-    () =>
-        ({
-            online: 'bg-online',
-            warning: 'bg-warning',
-            danger: 'bg-danger',
-            muted: 'bg-muted',
-        })[tone.value],
-);
 </script>

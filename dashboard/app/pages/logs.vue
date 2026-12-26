@@ -1,20 +1,13 @@
 <template>
-    <div class="flex h-full flex-col gap-4">
-        <!-- Header -->
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <h1 class="font-display text-xl font-extrabold tracking-wide text-snow">{{ $t('logs.title') }}</h1>
-            <div class="flex items-center gap-2">
-                <span class="rounded-full bg-surface px-3 py-1 text-xs text-fog">
-                    {{ $t('localnode.total', { count: logStream.totalItems.value }) }}
-                </span>
-                <span class="rounded-full bg-blurple/15 px-3 py-1 text-xs font-medium text-blurple-light">
-                    {{ $t('index.refreshIn', { countdown }) }}
-                </span>
-            </div>
-        </div>
+    <AppPage :title="$t('logs.title')" flush>
+        <template #meta>
+            <span class="text-xs text-muted">{{ $t('common.total', { count: logStream.totalItems.value }) }}</span>
+        </template>
+        <template #actions>
+            <LiveStatus :updated-at="updatedAt" :failed="logStream.failed.value" />
+        </template>
 
-        <!-- Filters -->
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <div class="flex shrink-0 flex-wrap items-center gap-3 px-4 pb-4 md:px-8">
             <FilterSelect v-model="filters.level" :label="$t('logs.level')" :options="levelOptions" />
             <FilterSelect v-model="filters.source" :label="$t('logs.source')" :options="sourceOptions" />
             <FilterSelect v-model="filters.scope" :label="$t('logs.scope')" :options="scopeOptions" />
@@ -22,28 +15,26 @@
                 v-model="searchInput"
                 type="search"
                 maxlength="200"
-                class="min-w-48 flex-1 rounded-xl border border-line bg-input-bg px-4 py-2 text-sm text-snow outline-none placeholder:text-muted focus:border-blurple"
+                class="field min-w-40 flex-1"
                 :placeholder="$t('logs.searchLogs')"
                 :aria-label="$t('logs.searchLogs')"
             />
             <IconButton icon="lucide:filter-x" :label="$t('logs.clear')" :disabled="!filtering" @click="clearFilters" />
         </div>
 
-        <!-- Full-height log terminal panel -->
-        <div class="min-h-0 flex-1 rounded-2xl bg-panel p-4 shadow">
+        <div class="mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-xl md:mx-8 md:mb-8">
             <LogConsole
                 ref="logConsole"
                 :entries="logStream.logs.value"
                 :initial-loading="logStream.loading.value"
                 :loading-older="logStream.loadingOlder.value"
-                :stretch="true"
                 :empty-text="filtering ? $t('logs.noMatches') : $t('localnode.emptyLogs')"
                 @reach-top="loadOlderLogs"
             >
                 <LogRecords :records="logStream.logs.value" />
             </LogConsole>
         </div>
-    </div>
+    </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -60,9 +51,11 @@ const SEARCH_DELAY = 300;
 
 const { t } = useI18n();
 const api = useApi();
+const route = useRoute();
 
-/** Empty strings mean no filtering */
-const filters = reactive({ level: '', source: '', scope: '', q: '' });
+/** Empty strings mean no filtering. A link from a shard page brings its source along. */
+const linkedSource = typeof route.query.source === 'string' && /^\d+$/.test(route.query.source) ? route.query.source : '';
+const filters = reactive({ level: '', source: linkedSource, scope: '', q: '' });
 const searchInput = ref('');
 const facets = ref<BotLogFacets>({ scopes: [], sources: [] });
 const filtering = computed(() => Object.values(filters).some(Boolean));
@@ -74,7 +67,7 @@ const logStream = useLogStream(async (query: LogQuery) => {
     return page;
 });
 const logConsole = ref<LogConsoleInstance | null>(null);
-const { countdown } = useAutoRefresh(1_000, refreshLogs, { immediate: false });
+const { updatedAt } = useAutoRefresh(1_000, refreshLogs, { immediate: false });
 
 const levelOptions = computed(() => [
     { value: '', label: t('logs.allLevels') },
