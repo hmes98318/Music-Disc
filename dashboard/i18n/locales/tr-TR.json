@@ -37,6 +37,11 @@
     "language": "Dil",
     "copyFailed": "Kopyalanamadı."
   },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "description": "{path} adresinde bir sayfa yok.",
+    "back": "Panele dön"
+  },
   "index": {
     "systemInfo": "Sistem Bilgisi",
     "copySystemInfo": "Sistem bilgisini kopyala",

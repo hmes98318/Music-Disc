@@ -37,6 +37,11 @@
     "language": "Language",
     "copyFailed": "Could not copy."
   },
+  "notFound": {
+    "title": "Page not found",
+    "description": "There is no page at {path}.",
+    "back": "Back to the dashboard"
+  },
   "index": {
     "systemInfo": "System Information",
     "copySystemInfo": "Copy system information",

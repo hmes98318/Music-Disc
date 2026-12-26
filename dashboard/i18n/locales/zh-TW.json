@@ -37,6 +37,11 @@
     "language": "語言",
     "copyFailed": "複製失敗。"
   },
+  "notFound": {
+    "title": "找不到頁面",
+    "description": "沒有 {path} 這個頁面。",
+    "back": "返回控制面板"
+  },
   "index": {
     "systemInfo": "系統資訊",
     "copySystemInfo": "複製系統資訊",

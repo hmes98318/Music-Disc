@@ -37,6 +37,11 @@
     "language": "언어",
     "copyFailed": "복사하지 못했습니다."
   },
+  "notFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "description": "{path} 페이지가 없습니다.",
+    "back": "대시보드로 돌아가기"
+  },
   "index": {
     "systemInfo": "시스템 정보",
     "copySystemInfo": "시스템 정보 복사",
