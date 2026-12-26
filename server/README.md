@@ -179,10 +179,27 @@ Each service must use a unique host port. Docker will fail to start if multiple 
 
 ## 5. Start the services
 
+Run the commands in this `server` directory.
+
+On Linux, create the plugin folder and give it to the Lavalink user (uid `322`) before the first start. Otherwise Docker creates `plugins/` as `root`, Lavalink cannot save its plugins there, and it starts without the YouTube plugin.
+
+```bash
+mkdir -p plugins
+sudo chown -R 322:322 plugins
+```
+
+Start the services:
+
 ```bash
 docker compose pull
 docker compose up -d
 docker compose ps
+```
+
+If Lavalink already runs and its log shows `Permission denied` for a file in `./plugins/`, run the `chown` command above, then restart it:
+
+```bash
+docker compose restart lavalink
 ```
 
 View logs:
