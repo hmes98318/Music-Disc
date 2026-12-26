@@ -126,10 +126,7 @@ export class SearchCommand extends BaseCommand {
         const playlistCheck = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, guildMember, playlistSize);
 
         if (playlistCheck.limitReached) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_QUEUE_LIMIT_REACHED', {
-                current: QueueLimitManager.countUserSongsInQueue(player, userId),
-                limit: QueueLimitManager.getUserLimit(bot, userId, guildMember, player)
-            }));
+            await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, playlistCheck));
             return;
         }
 
@@ -152,15 +149,7 @@ export class SearchCommand extends BaseCommand {
 
         // Show appropriate message
         if (playlistCheck.willSkipCount > 0) {
-            const currentCount = QueueLimitManager.countUserSongsInQueue(player, userId);
-            const limit = QueueLimitManager.getUserLimit(bot, userId, guildMember, player);
-            
-            await context.replyWarning(bot, context.t('commands:MESSAGE_PLAYLIST_PARTIAL', {
-                added: playlistCheck.canAddCount,
-                skipped: playlistCheck.willSkipCount,
-                current: currentCount,
-                limit: limit
-            }));
+            await context.replyWarning(bot, QueueLimitManager.partialMessage(context, playlistCheck));
         } else {
             await context.replySuccess(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'));
         }
@@ -178,10 +167,7 @@ export class SearchCommand extends BaseCommand {
         const checkResult = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
         
         if (!checkResult.canAdd) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_QUEUE_LIMIT_REACHED', {
-                current: checkResult.currentCount,
-                limit: checkResult.limit
-            }));
+            await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, checkResult));
             return;
         }
 

@@ -4,7 +4,27 @@ import { RadioSession } from './RadioSession.js';
 
 import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
+import type { CommandContext } from '../commands/base/CommandContext.js';
 import type { Bot } from '../@types/index.js';
+
+
+/** The limit that decides how many more songs fit: the user's own, or the one of the whole queue */
+export type QueueLimitScope = 'user' | 'queue';
+
+/** How many more songs fit, with the count and the limit of the scope that decides it */
+export interface QueueLimitState {
+    scope: QueueLimitScope;
+    currentCount: number;
+    limit: number;
+    availableSlots: number;
+}
+
+/** How much of a playlist fits into the queue */
+export interface PlaylistAddition extends QueueLimitState {
+    canAddCount: number;
+    willSkipCount: number;
+    limitReached: boolean;
+}
 
 /**
  * Manager for handling queue limit checks per user
@@ -116,7 +136,7 @@ export class QueueLimitManager {
      * @param userId - User ID to check
      * @param member - Guild member object
      * @param songsToAdd - Number of songs user wants to add (default: 1)
-     * @returns Object with canAdd boolean and details
+     * @returns Whether they fit, and the limit that decides it
      */
     public static canAddSongs(
         bot: Bot,
@@ -124,34 +144,21 @@ export class QueueLimitManager {
         userId: string,
         member: GuildMember | null,
         songsToAdd: number = 1
-    ): { canAdd: boolean; currentCount: number; limit: number; availableSlots: number; globalLimitReached?: boolean } {
+    ): QueueLimitState & { canAdd: boolean } {
         const config = bot.config.bot.maxQueuedSongs;
-        const limit = this.getUserLimit(bot, userId, member, player);
-        const currentCount = this.countUserSongsInQueue(player, userId);
-        let availableSlots = limit === Infinity ? Infinity : Math.max(0, limit - currentCount);
-        let globalLimitReached = false;
-        
-        // Apply the global limit to the same effective slot count returned to
-        // playlist callers. Previously, the global capacity was only exposed
-        // after a request had already exceeded it, so partial playlist loads
-        // could bypass the global queue limit.
-        if (config.enabled && config.global) {
-            const totalQueueSize = this.getTotalQueueSize(player);
-            const globalAvailableSlots = Math.max(0, config.global - totalQueueSize);
+        const userLimit = this.getUserLimit(bot, userId, member, player);
+        const userCount = this.countUserSongsInQueue(player, userId);
+        const userSlots = userLimit === Infinity ? Infinity : Math.max(0, userLimit - userCount);
 
-            availableSlots = Math.min(availableSlots, globalAvailableSlots);
-            globalLimitReached = globalAvailableSlots < songsToAdd;
-        }
+        const globalLimit = config.enabled && config.global ? config.global : Infinity;
+        const totalCount = this.getTotalQueueSize(player);
+        const globalSlots = globalLimit === Infinity ? Infinity : Math.max(0, globalLimit - totalCount);
 
-        const canAdd = availableSlots >= songsToAdd;
+        const state: QueueLimitState = globalSlots < userSlots
+            ? { scope: 'queue', currentCount: totalCount, limit: globalLimit, availableSlots: globalSlots }
+            : { scope: 'user', currentCount: userCount, limit: userLimit, availableSlots: userSlots };
 
-        return {
-            canAdd,
-            currentCount,
-            limit,
-            availableSlots,
-            globalLimitReached
-        };
+        return { ...state, canAdd: state.availableSlots >= songsToAdd };
     }
 
     /**
@@ -161,7 +168,7 @@ export class QueueLimitManager {
      * @param userId - User ID
      * @param member - Guild member object
      * @param playlistSize - Total number of songs in the playlist
-     * @returns Object with number of songs that can be added and how many will be skipped
+     * @returns Number of songs that can be added and skipped, and the limit that decides it
      */
     public static calculatePlaylistAddition(
         bot: Bot,
@@ -169,25 +176,47 @@ export class QueueLimitManager {
         userId: string,
         member: GuildMember | null,
         playlistSize: number
-    ): { canAddCount: number; willSkipCount: number; limitReached: boolean } {
-        const { availableSlots } = this.canAddSongs(bot, player, userId, member, 0);
-
-        if (availableSlots === Infinity) {
-            return {
-                canAddCount: playlistSize,
-                willSkipCount: 0,
-                limitReached: false
-            };
-        }
-
+    ): PlaylistAddition {
+        const { scope, currentCount, limit, availableSlots } = this.canAddSongs(bot, player, userId, member, 0);
         const canAddCount = Math.min(playlistSize, availableSlots);
-        const willSkipCount = Math.max(0, playlistSize - canAddCount);
-        const limitReached = availableSlots <= 0;
 
         return {
+            scope,
+            currentCount,
+            limit,
+            availableSlots,
             canAddCount,
-            willSkipCount,
-            limitReached
+            willSkipCount: playlistSize - canAddCount,
+            limitReached: availableSlots <= 0
         };
+    }
+
+    /**
+     * Describe why nothing more can be added
+     * @param context - Command context, for the language of the guild
+     * @param state - Result of a limit check
+     */
+    public static reachedMessage(context: CommandContext, state: QueueLimitState): string {
+        const key = state.scope === 'queue' ? 'commands:ERROR_QUEUE_FULL' : 'commands:ERROR_QUEUE_LIMIT_REACHED';
+
+        return context.t(key, { current: state.currentCount, limit: state.limit });
+    }
+
+    /**
+     * Describe a playlist that only partly fits
+     * @param context - Command context, for the language of the guild
+     * @param addition - Result of the playlist calculation, made before the songs were added
+     */
+    public static partialMessage(context: CommandContext, addition: PlaylistAddition): string {
+        const key = addition.scope === 'queue'
+            ? 'commands:MESSAGE_PLAYLIST_PARTIAL_QUEUE_FULL'
+            : 'commands:MESSAGE_PLAYLIST_PARTIAL';
+
+        return context.t(key, {
+            added: addition.canAddCount,
+            skipped: addition.willSkipCount,
+            current: addition.currentCount + addition.canAddCount,
+            limit: addition.limit
+        });
     }
 }

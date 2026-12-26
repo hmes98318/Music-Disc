@@ -103,7 +103,13 @@ export class PlayFirstCommand extends BaseCommand {
         // React to indicate success (text commands only)
         if (context.isMessage()) {
             await context.react('👍');
-        } else {
+        }
+
+        // One reply for a slash command: a second one would replace the first
+        if (limitCheck.partialWarning) {
+            await context.replyWarning(bot, limitCheck.partialWarning);
+        }
+        else if (!context.isMessage()) {
             await context.replySuccess(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'));
         }
     }
@@ -120,53 +126,36 @@ export class PlayFirstCommand extends BaseCommand {
         player: Player,
         res: any,
         member: GuildMember | null | undefined
-    ): Promise<{ canAdd: boolean; tracksToAdd: number; isPartial: boolean }> {
+    ): Promise<{ canAdd: boolean; tracksToAdd: number; partialWarning: string | null }> {
         const userId = context.user.id;
         const guildMember = member as GuildMember | null;
+        const blocked = { canAdd: false, tracksToAdd: 0, partialWarning: null };
 
         // For single track
         if (res.loadType !== LoadType.PLAYLIST) {
-            const checkResult = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
-            
-            if (!checkResult.canAdd) {
-                await context.replyEphemeralError(bot, context.t('commands:ERROR_QUEUE_LIMIT_REACHED', {
-                    current: checkResult.currentCount,
-                    limit: checkResult.limit
-                }));
-                return { canAdd: false, tracksToAdd: 0, isPartial: false };
+            const check = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
+
+            if (!check.canAdd) {
+                await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, check));
+                return blocked;
             }
 
-            return { canAdd: true, tracksToAdd: 1, isPartial: false };
+            return { canAdd: true, tracksToAdd: 1, partialWarning: null };
         }
 
         // For playlist
-        const playlistSize = res.tracks.length;
-        const playlistCheck = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, guildMember, playlistSize);
+        const addition = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, guildMember, res.tracks.length);
 
-        if (playlistCheck.limitReached) {
-            await context.replyEphemeralError(bot, context.t('commands:ERROR_QUEUE_LIMIT_REACHED', {
-                current: QueueLimitManager.countUserSongsInQueue(player, userId),
-                limit: QueueLimitManager.getUserLimit(bot, userId, guildMember, player)
-            }));
-            return { canAdd: false, tracksToAdd: 0, isPartial: false };
+        if (addition.limitReached) {
+            await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, addition));
+            return blocked;
         }
 
-        // Partial playlist addition
-        if (playlistCheck.willSkipCount > 0) {
-            const currentCount = QueueLimitManager.countUserSongsInQueue(player, userId);
-            const limit = QueueLimitManager.getUserLimit(bot, userId, guildMember, player);
-            
-            await context.replyWarning(bot, context.t('commands:MESSAGE_PLAYLIST_PARTIAL', {
-                added: playlistCheck.canAddCount,
-                skipped: playlistCheck.willSkipCount,
-                current: currentCount + playlistCheck.canAddCount,
-                limit: limit
-            }));
-            
-            return { canAdd: true, tracksToAdd: playlistCheck.canAddCount, isPartial: true };
-        }
-
-        return { canAdd: true, tracksToAdd: playlistSize, isPartial: false };
+        return {
+            canAdd: true,
+            tracksToAdd: addition.canAddCount,
+            partialWarning: addition.willSkipCount > 0 ? QueueLimitManager.partialMessage(context, addition) : null
+        };
     }
 
     /**
