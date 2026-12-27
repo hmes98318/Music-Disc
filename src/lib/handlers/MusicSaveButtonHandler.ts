@@ -18,7 +18,7 @@ export class MusicSaveButtonHandler {
         const track = player.current;
         if (!track) return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
         const member = interaction.member as GuildMember;
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,

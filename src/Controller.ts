@@ -13,7 +13,7 @@ import { Logger } from './lib/logger/Logger.js';
 import { LogStore } from './lib/logger/LogStore.js';
 import { logProcessErrors } from './lib/logger/processErrors.js';
 import { ShardLogReceiver } from './lib/logger/ShardLogReceiver.js';
-import { MaintenanceManager } from './lib/MaintenanceManager.js';
+import { BaseBot } from './lib/BaseBot.js';
 import { LocalNodeController } from './lib/localnode/LocalNodeController.js';
 import { ShardSupervisor } from './lib/shard/ShardSupervisor.js';
 import { ControllerShutdown } from './lib/shutdown/ControllerShutdown.js';
@@ -21,11 +21,9 @@ import { ShardingController } from './ShardingController.js';
 import { getSysInfo } from './utils/functions/getSysInfo.js';
 import { cst } from './utils/constants.js';
 
-import type { Bot, SystemInfo } from './@types/index.js';
-
 
 export class Controller {
-    #bot: Bot;
+    #bot: BaseBot;
     #shardManager: ShardingController;
     #shardSupervisor: ShardSupervisor;
     #localNodeController: LocalNodeController;
@@ -43,23 +41,12 @@ export class Controller {
         logProcessErrors(logger, true);
         this.#log = logger.child('Controller');
 
-        this.#bot = {
-            blacklist: cst.config.blacklist,
-            config: cst.config,
-            logger,
-            sysInfo: {} as SystemInfo,
-            i18n: null,
-            lang: null
-        } as unknown as Bot;
-
-        setEnvironment(this.#bot.config, logger);
+        setEnvironment(cst.config, logger);
+        this.#bot = new BaseBot(cst.config, logger);
         logger.setLevel(this.#bot.config.logger.level);
         fileSink.retentionDays = this.#bot.config.logger.retentionDays;
         void fileSink.maintain();
         this.#log.debug('Configuration loaded');
-
-        // The web dashboard switches maintenance mode; the flag is shared with the shards through the database
-        this.#bot.maintenanceManager = new MaintenanceManager(this.#bot);
 
         this.#shardManager = new ShardingController();
         this.#shardSupervisor = new ShardSupervisor(this.#bot, this.#shardManager.manager);

@@ -33,7 +33,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
         await RadioSession.stop(player);
 
         // Save queue state to persistence
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
@@ -56,7 +56,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
 
         if (!firstTrack) return;
 
-        const lng = bot.guildLanguageManager?.get(player.guildId);
+        const lng = bot.guildLanguageManager.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: firstTrack.author,
             label: firstTrack.duration.label,
@@ -73,7 +73,7 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
      * @private
      */
     async #handleTrackAdd(bot: Bot, _client: Client, player: Player, track: Track): Promise<void> {
-        const lng = bot.guildLanguageManager?.get(player.guildId);
+        const lng = bot.guildLanguageManager.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
             label: track.duration.label,

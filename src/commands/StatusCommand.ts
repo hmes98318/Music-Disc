@@ -8,11 +8,11 @@ import { sysusage } from '../utils/functions/sysusage.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata, SystemStatus } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata, SystemStatus } from '../@types/index.js';
 
 
 export class StatusCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'status',
             aliases: ['info'],
@@ -50,7 +50,7 @@ export class StatusCommand extends BaseCommand {
         }
 
         // The controller knows the totals over all shards; this shard's own numbers stand in when it does not answer
-        const summary = await client.shardReporter?.requestSummary() ?? {
+        const summary = await client.shardReporter.requestSummary() ?? {
             guilds: client.guilds.cache.size,
             players: client.lavashark.players.size
         };

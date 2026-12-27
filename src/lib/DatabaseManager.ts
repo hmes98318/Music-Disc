@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { existsSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
 
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 
 /** Version of the tables. Raise it with every change to them. */
@@ -18,11 +18,11 @@ type DatabaseTransaction<T extends unknown[], R> = (db: Database.Database, ...ar
 const GUILD_TABLES = ['queues', 'guild_volumes', 'guild_languages', 'playlists', 'radio_stations'] as const;
 
 export class DatabaseManager {
-    private readonly bot: Bot;
+    private readonly bot: BaseBot;
     private readonly dbPath: string;
     private db: Database.Database | null = null;
 
-    constructor(bot: Bot) {
+    constructor(bot: BaseBot) {
         this.bot = bot;
         this.dbPath = bot.config.database.path;
     }
@@ -41,8 +41,8 @@ export class DatabaseManager {
             }
 
             this.db = new Database(this.dbPath);
-            this.configureConnection();
-            this.initializeSchema();
+            this.configureConnection(this.db);
+            this.initializeSchema(this.db);
 
             this.bot.logger.child('Database').info('Database opened', { path: this.dbPath });
         } catch (error) {
@@ -51,7 +51,14 @@ export class DatabaseManager {
         }
     }
 
-    public getDatabase(): Database.Database | null {
+    /**
+     * @throws When the database is not open: before {@link initialize} or after {@link close}
+     */
+    public getDatabase(): Database.Database {
+        if (!this.db) {
+            throw new Error('The database is not open');
+        }
+
         return this.db;
     }
 
@@ -61,17 +68,14 @@ export class DatabaseManager {
      * The write lock is taken at the start (`BEGIN IMMEDIATE`), waiting for other processes. A deferred
      * transaction that reads first fails at once when another process commits before it writes.
      *
-     * @returns The operation's result, or `undefined` when the database is not open
+     * @returns The operation's result
+     * @throws When the database is not open
      */
     public executeTransaction<T extends unknown[], R = void>(
         operation: DatabaseTransaction<T, R>,
         ...args: T
-    ): R | undefined {
-        if (!this.db) {
-            return undefined;
-        }
-
-        const db = this.db;
+    ): R {
+        const db = this.getDatabase();
         const transaction = db.transaction((...transactionArgs: T) => {
             return operation(db, ...transactionArgs);
         });
@@ -103,17 +107,13 @@ export class DatabaseManager {
         this.bot.logger.child('Database').info('Database closed');
     }
 
-    private configureConnection(): void {
-        if (!this.db) {
-            return;
-        }
-
+    private configureConnection(db: Database.Database): void {
         // better-sqlite3 starts with most of these, they are set so the bot does not depend on how it was built
-        this.db.pragma('journal_mode = WAL');   // Readers and the writer do not block each other
-        this.db.pragma('synchronous = NORMAL'); // A power loss may undo the latest commits, the database stays intact
-        this.db.pragma('temp_store = MEMORY');
-        this.db.pragma('foreign_keys = ON');    // Needed by ON DELETE CASCADE
-        this.db.pragma('busy_timeout = 5000');  // Wait for another process that is writing
+        db.pragma('journal_mode = WAL');   // Readers and the writer do not block each other
+        db.pragma('synchronous = NORMAL'); // A power loss may undo the latest commits, the database stays intact
+        db.pragma('temp_store = MEMORY');
+        db.pragma('foreign_keys = ON');    // Needed by ON DELETE CASCADE
+        db.pragma('busy_timeout = 5000');  // Wait for another process that is writing
     }
 
     /**
@@ -124,12 +124,7 @@ export class DatabaseManager {
      *
      * @throws When the database has tables of another schema version
      */
-    private initializeSchema(): void {
-        const db = this.db;
-        if (!db) {
-            return;
-        }
-
+    private initializeSchema(db: Database.Database): void {
         db.transaction(() => {
             const version = db.pragma('user_version', { simple: true }) as number;
             if (version === SCHEMA_VERSION) {

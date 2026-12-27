@@ -20,7 +20,7 @@ export class PlayPauseButtonHandler extends DashboardButtonHandler {
         player: Player
     ): Promise<void> {
         const playing = !player.paused;
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         // Check permission for the relevant command
         const commandToCheck = playing ? 'pause' : 'resume';

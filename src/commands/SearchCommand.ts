@@ -16,11 +16,11 @@ import { PlayerSession } from '../lib/PlayerSession.js';
 import type { Client, GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class SearchCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'search',
             aliases: ['find'],
@@ -201,7 +201,7 @@ export class SearchCommand extends BaseCommand {
         collector.on('collect', async (i: StringSelectMenuInteraction) => {
             if (i.customId !== SelectButtonId.Music) return;
             // The interaction handler answers the selection during maintenance
-            if (bot.maintenanceManager?.isEnabled()) return;
+            if (bot.maintenanceManager.isEnabled()) return;
 
             // Joining the voice channel again can take longer than an interaction waits
             await i.deferUpdate();

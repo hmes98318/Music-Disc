@@ -89,7 +89,7 @@ export class QueueButtonHandler {
         interaction: ButtonInteraction,
         player: Player
     ): Promise<void> {
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         // Check admin permission
         if (bot.config.command.adminCommand.includes('clear')) {
@@ -119,7 +119,7 @@ export class QueueButtonHandler {
         await interaction.deferUpdate();
         player.queue.clear();
 
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
@@ -155,7 +155,7 @@ export class QueueButtonHandler {
             msg: interaction.message
         };
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
         await this.updateQueueDisplay(bot, client, player, lng);
     }
 

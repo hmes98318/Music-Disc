@@ -27,14 +27,14 @@ export class BlacklistManager {
      */
     public add(userId: string, createdBy: string): boolean {
         try {
-            const changes = this.bot.databaseManager?.executeTransaction((db, id: string) => {
+            const changes = this.bot.databaseManager.executeTransaction((db, id: string) => {
                 return db
                     .prepare('INSERT OR IGNORE INTO blacklisted_users (user_id, created_by, created_at) VALUES (?, ?, ?)')
                     .run(id, createdBy, Date.now())
                     .changes;
             }, userId);
 
-            return (changes ?? 0) > 0;
+            return changes > 0;
         } catch (error) {
             this.#log.error('Failed to add the user', error, { userId });
             return false;
@@ -48,11 +48,11 @@ export class BlacklistManager {
      */
     public remove(userId: string): boolean {
         try {
-            const changes = this.bot.databaseManager?.executeTransaction((db, id: string) => {
+            const changes = this.bot.databaseManager.executeTransaction((db, id: string) => {
                 return db.prepare('DELETE FROM blacklisted_users WHERE user_id = ?').run(id).changes;
             }, userId);
 
-            return (changes ?? 0) > 0;
+            return changes > 0;
         } catch (error) {
             this.#log.error('Failed to remove the user', error, { userId });
             return false;
@@ -64,11 +64,11 @@ export class BlacklistManager {
      */
     public getAll(): string[] {
         try {
-            const rows = this.bot.databaseManager?.getDatabase()
-                ?.prepare('SELECT user_id FROM blacklisted_users ORDER BY rowid')
-                .all() as Array<Pick<BlacklistedUserTableRow, 'user_id'>> | undefined;
+            const rows = this.bot.databaseManager.getDatabase()
+                .prepare('SELECT user_id FROM blacklisted_users ORDER BY rowid')
+                .all() as Array<Pick<BlacklistedUserTableRow, 'user_id'>>;
 
-            return rows?.map((row) => row.user_id) ?? [];
+            return rows.map((row) => row.user_id);
         } catch (error) {
             this.#log.error('Failed to list the users', error);
             return [];
@@ -80,8 +80,8 @@ export class BlacklistManager {
      */
     public has(userId: string): boolean {
         try {
-            const row = this.bot.databaseManager?.getDatabase()
-                ?.prepare('SELECT 1 FROM blacklisted_users WHERE user_id = ?')
+            const row = this.bot.databaseManager.getDatabase()
+                .prepare('SELECT 1 FROM blacklisted_users WHERE user_id = ?')
                 .get(userId);
 
             return row !== undefined;

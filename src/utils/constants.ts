@@ -1,161 +1,165 @@
-import { ActivityType, ClientPresenceStatus } from 'discord.js';
-import { LoginType, DJModeEnum, AdminModeEnum } from '../@types/index.js';
+import { ActivityType } from 'discord.js';
+import { DJModeEnum, AdminModeEnum } from '../@types/index.js';
 
-import type { LogLevel } from '../@types/index.js';
+import type { Config } from '../@types/index.js';
 
+
+/**
+ * Defaults for whatever `config.js` does not set, in the order of `config.js`
+ */
+const defaultConfig: Config = {
+    // Lavalink node list
+    nodeList: [
+        {
+            id       : 'Node 1',
+            hostname : 'localhost',
+            port     : 2333,
+            password : 'youshallnotpass'
+        }
+    ],
+
+    // Local Lavalink node, downloaded and run by the bot
+    localNode: {
+        enabled      : false,
+        autoRestart  : true,
+        downloadLink : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink.jar'
+    },
+
+    // Spotify credentials
+    spotify: {
+        clientId     : null,
+        clientSecret : null
+    },
+
+    // Bot settings
+    bot: {
+        // ----- General -----
+        name                    : 'Music Disc',
+        prefix                  : '+',
+        textCommand             : true,
+        slashCommand            : true,
+        status: {
+            online              : 'online',
+            maintenance         : 'idle'
+        },
+        activity: {
+            type                : ActivityType.Playing,
+            name                : '+help | music',
+            state               : undefined,
+            url                 : undefined
+        },
+        embedsColors: {
+            message             : '#FFFFFF',
+            success             : '#FFFFFF',
+            error               : '#FF0000',
+            warning             : '#FFFF00'
+        },
+        i18n: {
+            defaultLocale       : 'en-US',
+            localePath          : '../../locales'
+        },
+
+        // ----- Admins and DJs -----
+        adminMode               : AdminModeEnum.DYNAMIC,
+        admin                   : [],
+        clientSecret            : '',
+        djMode                  : DJModeEnum.DYNAMIC,
+        dj                      : [],
+        djRoleId                : null,
+        djLeave: {
+            mode                : 'PLAY',
+            cooldown            : 5000      // ms
+        },
+
+        // ----- Playback -----
+        volume: {
+            default             : 50,
+            max                 : 100
+        },
+        fairQueue               : false,
+        maxQueuedSongs: {
+            enabled             : true,
+            global              : 100,
+            default             : 5,
+            djs                 : 50,
+            roles               : {}
+        },
+
+        // ----- Channels -----
+        specifyMessageChannel   : null,     // Text channel ID
+        specifyVoiceChannel     : null,     // Voice channel ID
+        startupAutoJoin         : false,
+        autoLeave: {
+            enabled             : true,
+            cooldown            : 5000      // ms
+        },
+        displayVoiceState       : true,
+        voiceStatusEmojis       : ['🎵'],
+        voiceStatusIdleText     : ''
+    },
+
+    // Command permission settings
+    command: {
+        disableCommand      : [],
+        adminCommand        : ['blacklist', 'language', 'server', 'status', 'volume-default'],
+        djCommand           : ['dj', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'],
+        requesterOnly       : ['skip'],
+        requesterDjBypass   : ['skip']
+    },
+
+    blacklist: [],
+
+    // Web dashboard settings
+    webDashboard: {
+        enabled     : true,
+        port        : 33333,
+        loginType   : 'USER',
+        user: {
+            username    : 'admin',
+            password    : 'password'
+        },
+        oauth2: {
+            link        : '',
+            redirectUri : 'http://localhost:33333/login'
+        },
+        sessionManager: {
+            validTime       : 10 * 60 * 1000,           // 10 minutes
+            cleanupInterval : 5 * 60 * 1000             // 5 minutes
+        },
+        ipBlocker: {
+            retryLimit              : 5,
+            unlockTimeoutDuration   : 5 * 60 * 1000,    // 5 minutes
+            cleanupInterval         : 5 * 60 * 1000     // 5 minutes
+        }
+    },
+
+    database: {
+        path    : './data/database.db'
+    },
+
+    queuePersistence: {
+        enabled : false
+    },
+
+    playlist: {
+        enabled : true
+    },
+
+    radio: {
+        enabled : true
+    },
+
+    logger: {
+        level           : 'info',
+        retentionDays   : 30
+    }
+};
 
 /**
  * Constant values of the bot
  */
 export const cst = {
-    // Defaults for whatever `config.js` does not set, in the order of `config.js`
-    config: {
-        // Lavalink node list
-        nodeList: [
-            {
-                id       : 'Node 1',
-                hostname : 'localhost',
-                port     : 2333,
-                password : 'youshallnotpass'
-            }
-        ],
-
-        // Local Lavalink node, downloaded and run by the bot
-        localNode: {
-            enabled      : false,
-            autoRestart  : true,
-            downloadLink : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink.jar'
-        },
-
-        // Spotify credentials
-        spotify: {
-            clientId     : null,
-            clientSecret : null
-        },
-
-        // Bot settings
-        bot: {
-            // ----- General -----
-            name                    : 'Music Disc',
-            prefix                  : '+',
-            textCommand             : true,
-            slashCommand            : true,
-            status: {
-                online              : ('online' as ClientPresenceStatus),
-                maintenance         : ('idle' as ClientPresenceStatus)
-            },
-            activity: {
-                type                : ActivityType.Playing,
-                name                : '+help | music',
-                state               : undefined,
-                url                 : undefined
-            },
-            embedsColors: {
-                message             : '#FFFFFF',
-                success             : '#FFFFFF',
-                error               : '#FF0000',
-                warning             : '#FFFF00'
-            },
-            i18n: {
-                defaultLocale       : 'en-US',
-                localePath          : '../../locales'
-            },
-
-            // ----- Admins and DJs -----
-            adminMode               : AdminModeEnum.DYNAMIC,
-            admin                   : [],
-            clientSecret            : '',
-            djMode                  : DJModeEnum.DYNAMIC,
-            dj                      : [],
-            djRoleId                : null,
-            djLeave: {
-                mode                : 'PLAY',
-                cooldown            : 5000      // ms
-            },
-
-            // ----- Playback -----
-            volume: {
-                default             : 50,
-                max                 : 100
-            },
-            fairQueue               : false,
-            maxQueuedSongs: {
-                enabled             : true,
-                global              : 100,
-                default             : 5,
-                djs                 : 50,
-                roles               : {}
-            },
-
-            // ----- Channels -----
-            specifyMessageChannel   : null,     // Text channel ID
-            specifyVoiceChannel     : null,     // Voice channel ID
-            startupAutoJoin         : false,
-            autoLeave: {
-                enabled             : true,
-                cooldown            : 5000      // ms
-            },
-            displayVoiceState       : true,
-            voiceStatusEmojis       : ['🎵'],
-            voiceStatusIdleText     : ''
-        },
-
-        // Command permission settings
-        command: {
-            disableCommand      : [],
-            adminCommand        : ['blacklist', 'language', 'server', 'status', 'volume-default'],
-            djCommand           : ['dj', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'],
-            requesterOnly       : ['skip'],
-            requesterDjBypass   : ['skip']
-        },
-
-        blacklist: [],
-
-        // Web dashboard settings
-        webDashboard: {
-            enabled     : true,
-            port        : 33333,
-            loginType   : ('USER' as LoginType),
-            user: {
-                username    : 'admin',
-                password    : 'password'
-            },
-            oauth2: {
-                link        : '',
-                redirectUri : 'http://localhost:33333/login'
-            },
-            sessionManager: {
-                validTime       : 10 * 60 * 1000,           // 10 minutes
-                cleanupInterval : 5 * 60 * 1000             // 5 minutes
-            },
-            ipBlocker: {
-                retryLimit              : 5,
-                unlockTimeoutDuration   : 5 * 60 * 1000,    // 5 minutes
-                cleanupInterval         : 5 * 60 * 1000     // 5 minutes
-            }
-        },
-
-        database: {
-            path    : './data/database.db'
-        },
-
-        queuePersistence: {
-            enabled : false
-        },
-
-        playlist: {
-            enabled : true
-        },
-
-        radio: {
-            enabled : true
-        },
-
-        logger: {
-            level           : ('info' as LogLevel),
-            retentionDays   : 30
-        }
-    },
+    config: defaultConfig,
 
     // Buttons of the control panel and queue messages
     button: {

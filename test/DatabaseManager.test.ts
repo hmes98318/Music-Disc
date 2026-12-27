@@ -9,21 +9,22 @@ import Database from 'better-sqlite3';
 import { DatabaseManager } from '../src/lib/DatabaseManager.js';
 
 
+let dir: string;
+let path: string;
+
+beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'database-'));
+    path = join(dir, 'database.db');
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const manager = () => new DatabaseManager({
+    config: { database: { path } },
+    logger: { child: () => ({ info: () => {} }) }
+} as never);
+
+
 describe('the schema version of the database', () => {
-    let dir: string;
-    let path: string;
-
-    beforeEach(() => {
-        dir = mkdtempSync(join(tmpdir(), 'database-'));
-        path = join(dir, 'database.db');
-    });
-    afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-    const manager = () => new DatabaseManager({
-        config: { database: { path } },
-        logger: { child: () => ({ info: () => {} }) }
-    } as never);
-
     /** Look at the file without the manager */
     const inspect = <T>(read: (db: Database.Database) => T): T => {
         const db = new Database(path);
@@ -67,9 +68,74 @@ describe('the schema version of the database', () => {
             const database = manager();
             assert.throws(() => database.initialize(), new RegExp(`schema version ${other}`));
 
-            assert.equal(database.getDatabase(), null);
+            assert.throws(() => database.getDatabase(), /not open/);
             assert.equal(version(), other);
             assert.deepEqual(tables(), ['playlists']);
         });
     }
+});
+
+describe('a database that is not open', () => {
+    it('refuses to be read or written', () => {
+        const database = manager();
+        database.initialize();
+        database.close();
+
+        assert.throws(() => database.getDatabase(), /not open/);
+        assert.throws(() => database.executeTransaction(() => {}), /not open/);
+    });
+});
+
+describe('deleting the data of a guild', () => {
+    interface Column {
+        name: string;
+        type: string;
+        pk: number;
+    }
+
+    /** Every table with a `guild_id` column, parents first, so that a new table is covered too */
+    const guildTables = (db: Database.Database) => db.prepare(`
+        SELECT t.name FROM sqlite_schema AS t
+        WHERE t.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) WHERE name = 'guild_id')
+        ORDER BY t.rowid
+    `).pluck().all() as string[];
+
+    /** Add a row for the guild, with a made up value for every other column */
+    const insert = (db: Database.Database, table: string, guildId: string) => {
+        const columns = (db.prepare('SELECT name, type, pk FROM pragma_table_info(?)').all(table) as Column[])
+            // An integer primary key is assigned by SQLite
+            .filter((column) => !(column.pk && column.type === 'INTEGER'));
+        const values = columns.map((column) => {
+            if (column.name === 'guild_id') return guildId;
+            return column.type === 'INTEGER' ? 1 : `${column.name}-${guildId}`;
+        });
+
+        db.prepare(`INSERT INTO ${table} (${columns.map((column) => column.name)}) VALUES (${columns.map(() => '?')})`)
+            .run(...values);
+    };
+
+    it('removes it from every table and leaves the other guilds', () => {
+        const database = manager();
+        database.initialize();
+        const db = database.getDatabase();
+
+        const tables = guildTables(db);
+        for (const guildId of ['gone', 'kept']) {
+            for (const table of tables) insert(db, table, guildId);
+
+            db.prepare(`
+                INSERT INTO playlist_tracks (playlist_id, title, url, position, added_by, added_at)
+                SELECT id, guild_id, 'url', 0, 'user', 1 FROM playlists WHERE guild_id = ?
+            `).run(guildId);
+        }
+
+        database.deleteGuildData('gone');
+
+        assert.ok(tables.length > 0);
+        for (const table of tables) {
+            assert.deepEqual(db.prepare(`SELECT guild_id FROM ${table}`).pluck().all(), ['kept'], table);
+        }
+        assert.deepEqual(db.prepare('SELECT title FROM playlist_tracks').pluck().all(), ['kept']);
+        database.close();
+    });
 });

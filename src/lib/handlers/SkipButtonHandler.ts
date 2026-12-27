@@ -24,7 +24,7 @@ export class SkipButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         // Check if skip is restricted to requester only
         if (bot.config.command.requesterOnly.includes('skip')) {

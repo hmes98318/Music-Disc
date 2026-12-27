@@ -8,19 +8,11 @@ import type { i18n } from 'i18next';
 import type { LavaShark, Track } from 'lavashark';
 import type { NodeOptions } from 'lavashark/typings/src/@types/index.js';
 
-import type { Language } from '../lib/i18n/Language.js';
-import type { Logger } from '../lib/logger/Logger.js';
-import type { BlacklistManager } from '../lib/BlacklistManager.js';
-import type { GuildLanguageManager } from '../lib/GuildLanguageManager.js';
-import type { GuildVolumeManager } from '../lib/GuildVolumeManager.js';
-import type { MaintenanceManager } from '../lib/MaintenanceManager.js';
+import type { MaintenanceEnforcer } from '../lib/MaintenanceEnforcer.js';
 import type { DashboardManager } from '../lib/DashboardManager.js';
-import type { DatabaseManager } from '../lib/DatabaseManager.js';
 import type { QueuePersistence } from '../lib/QueuePersistence.js';
 import type { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import type { IPBlockerConfig, SessionManagerConfig } from './SessionManager.types.js';
-import type { PlaylistManager } from '../lib/PlaylistManager.js';
-import type { RadioStationManager } from '../lib/RadioStationManager.js';
 import type { LogLevel } from './Logger.types.js';
 import type { ShardReporter } from '../lib/shard/ShardReporter.js';
 import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
@@ -42,10 +34,10 @@ declare module 'discord.js' {
         i18n: i18n;
         dashboard: DashboardManager;
         lastPlayedTracks: Map<string, Track>;
-        queuePersistence?: QueuePersistence;
-        maintenanceManager?: MaintenanceManager;
-        shutdown?: ShardShutdown;
-        shardReporter?: ShardReporter;
+        queuePersistence: QueuePersistence;
+        maintenance: MaintenanceEnforcer;
+        shutdown: ShardShutdown;
+        shardReporter: ShardReporter;
     }
 }
 
@@ -116,20 +108,8 @@ export enum LoginTypeEnum {
 export type LoginType = keyof typeof LoginTypeEnum;
 
 
-export type Bot = {
-    config: Config;
-    logger: Logger;
-    sysInfo: SystemInfo;
-    i18n: i18n;
-    lang: Language;
-    databaseManager?: DatabaseManager;
-    blacklistManager?: BlacklistManager;
-    maintenanceManager?: MaintenanceManager;
-    guildLanguageManager?: GuildLanguageManager;
-    guildVolumeManager?: GuildVolumeManager;
-    playlistManager?: PlaylistManager;
-    radioStationManager?: RadioStationManager;
-}
+export type { BaseBot } from '../lib/BaseBot.js';
+export type { Bot } from '../lib/Bot.js';
 
 /**
  * Constants variables

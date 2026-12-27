@@ -200,7 +200,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         const membersInChannel = channel.members.filter(member => !member.user.bot);
         if (membersInChannel.size === 0) return false;
         return membersInChannel.every(member =>
-            blacklist.includes(member.user.id) || (bot.blacklistManager?.has(member.user.id) ?? false)
+            blacklist.includes(member.user.id) || (bot.blacklistManager.has(member.user.id) ?? false)
         );
     }
 
@@ -215,7 +215,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
             try {
                 if (bot.config.bot.autoLeave.enabled) {
                     // Clean up queue persistence before leaving
-                    if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+                    if (bot.config.queuePersistence.enabled) {
                         client.queuePersistence.stopPeriodicSave(guildId);
                         client.queuePersistence.deleteQueue(guildId);
                     }

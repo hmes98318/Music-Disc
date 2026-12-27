@@ -7,14 +7,14 @@ import { PermissionManager } from '../lib/PermissionManager.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 /**
  * Skip command - Skips current track
  */
 export class SkipCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'skip',
             aliases: ['s'],

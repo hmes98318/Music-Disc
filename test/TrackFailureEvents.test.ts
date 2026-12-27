@@ -120,6 +120,8 @@ const setup = async () => {
     const bot = {
         logger: { child: () => log },
         i18n: { t: (key: string) => key },
+        guildLanguageManager: { get: () => undefined },
+        guildVolumeManager: { get: () => undefined },
         config: {
             bot: { autoLeave: { enabled: false }, voiceStatusEmojis: [], voiceStatusIdleText: '', embedsColors: { error: 'Red' } },
             queuePersistence: { enabled: false }

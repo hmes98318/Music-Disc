@@ -6,14 +6,14 @@ import { buildSlashCommandsWithLocalizations } from '../utils/buildSlashCommandL
 import { validateCommandConfig } from '../utils/functions/validateCommandConfig.js';
 
 import type { RESTGetCurrentApplicationResult } from 'discord.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 
 /**
  * Register the slash commands with Discord. They are global, so the controller does it once for all shards.
  * A failure is logged and the bot runs on with the commands Discord already has.
  */
-const registerSlashCommands = async (bot: Bot, token: string) => {
+const registerSlashCommands = async (bot: BaseBot, token: string) => {
     const log = bot.logger.child('Loader');
 
     if (!bot.config.bot.slashCommand) {

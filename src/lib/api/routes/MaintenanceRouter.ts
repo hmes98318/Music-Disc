@@ -30,7 +30,7 @@ export class MaintenanceRouter extends BaseRouter {
      * Response: { enabled: boolean }
      */
     #getMode(_req: Request, res: Response): Response {
-        return ok(res, { enabled: this.bot.maintenanceManager?.isEnabled() ?? false });
+        return ok(res, { enabled: this.bot.maintenanceManager.isEnabled() });
     }
 
     /**
@@ -45,8 +45,7 @@ export class MaintenanceRouter extends BaseRouter {
         const body = validateBody(maintenanceModeSchema, req, res);
         if (!body) return res as unknown as Response;
 
-        const maintenanceManager = this.bot.maintenanceManager;
-        if (!maintenanceManager?.setEnabled(body.enabled)) {
+        if (!this.bot.maintenanceManager.setEnabled(body.enabled)) {
             return problem(res, {
                 status: 503,
                 title: 'Maintenance mode not saved',
@@ -57,14 +56,14 @@ export class MaintenanceRouter extends BaseRouter {
 
         this.log.info('Maintenance mode changed', { enabled: body.enabled });
 
-        const outcome = await this.shardSupervisor.evalAll((client) => client.maintenanceManager?.apply(client));
+        const outcome = await this.shardSupervisor.evalAll((client) => client.maintenance.apply());
         const pendingShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
 
         if (pendingShardIds.length > 0) {
             this.log.warn('Maintenance mode not applied yet', { shards: pendingShardIds.join(', ') });
         }
 
-        return ok(res, { enabled: maintenanceManager.isEnabled(), pendingShardIds });
+        return ok(res, { enabled: this.bot.maintenanceManager.isEnabled(), pendingShardIds });
     }
 
     /**

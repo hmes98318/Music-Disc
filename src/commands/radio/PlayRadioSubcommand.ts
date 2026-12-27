@@ -65,7 +65,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
 
             await RadioSession.start(bot, client, player, track, PlayerSession.getVolume(bot, player));
 
-            if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            if (bot.config.queuePersistence.enabled) {
                 await client.queuePersistence.saveQueue(player);
             }
 

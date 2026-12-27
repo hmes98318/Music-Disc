@@ -17,12 +17,7 @@ export class GuildVolumeManager {
 
     public initialize(): void {
         try {
-            const db = this.bot.databaseManager?.getDatabase();
-            if (!db) {
-                this.#log.error('Database is not initialized');
-                return;
-            }
-
+            const db = this.bot.databaseManager.getDatabase();
             const rows = db
                 .prepare('SELECT guild_id, volume FROM guild_volumes')
                 .all() as GuildVolumeTableRow[];
@@ -42,11 +37,6 @@ export class GuildVolumeManager {
 
     public set(guildId: string, volume: number): void {
         try {
-            if (!this.bot.databaseManager?.getDatabase()) {
-                this.#log.error('Database is not initialized');
-                return;
-            }
-
             this.bot.databaseManager.executeTransaction((db, id: string, value: number) => {
                 db.prepare(
                     'INSERT OR REPLACE INTO guild_volumes (guild_id, volume) VALUES (?, ?)'

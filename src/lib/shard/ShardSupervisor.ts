@@ -12,7 +12,7 @@ import type { Logger } from '../logger/Logger.js';
 import type { ChildProcess } from 'child_process';
 import type { Client, RESTGetAPIGatewayBotResult, Serialized, Shard, ShardingManager } from 'discord.js';
 import type {
-    Bot,
+    BaseBot,
     TrackFailureSummary,
     GatewayInfo,
     ShardEvalResult,
@@ -23,7 +23,7 @@ import type {
     ShardOperationType,
     ShardSummary,
     ShardSummaryResponseIPCMessage,
-    ShutdownIPCMessage
+    ShutdownIPCMessage,
 } from '../../@types/index.js';
 
 
@@ -83,7 +83,7 @@ export class ShardSupervisor {
     #gatewayFailedAt: number | null;
     #gatewayRequest: Promise<GatewayInfo | null> | null;
 
-    public constructor(bot: Bot, manager: ShardingManager) {
+    public constructor(bot: BaseBot, manager: ShardingManager) {
         this.#log = bot.logger.child('Shard');
         this.#manager = manager;
         this.#records = new Map();

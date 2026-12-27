@@ -149,7 +149,7 @@ export class PlayerSession {
 
     /** Stop saving the queue of the guild and delete what was saved */
     public static forgetQueue(bot: Bot, client: Client, player: Player): void {
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             client.queuePersistence.stopPeriodicSave(player.guildId);
             client.queuePersistence.deleteQueue(player.guildId);
         }
@@ -188,7 +188,7 @@ export class PlayerSession {
      */
     public static getVolume(bot: Bot, player: Player): number {
         return player.setting.volume
-            ?? bot.guildVolumeManager?.get(player.guildId)
+            ?? bot.guildVolumeManager.get(player.guildId)
             ?? bot.config.bot.volume.default;
     }
 

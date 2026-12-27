@@ -8,7 +8,7 @@ import type { ShardingManager } from 'discord.js';
 import type { ApiServer } from '../api/ApiServer.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
 import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
-import type { Bot } from '../../@types/index.js';
+import type { BaseBot } from '../../@types/index.js';
 
 
 /**
@@ -23,7 +23,7 @@ export class ControllerShutdown {
     private static readonly TIMEOUT = 22_000;
 
     readonly #log: Logger;
-    readonly #bot: Bot;
+    readonly #bot: BaseBot;
     readonly #shardManager: ShardingManager;
     readonly #shardSupervisor: ShardSupervisor;
     readonly #localNodeController: LocalNodeController;
@@ -32,7 +32,7 @@ export class ControllerShutdown {
     #startedAt: number | null;
 
     public constructor(
-        bot: Bot,
+        bot: BaseBot,
         shardManager: ShardingManager,
         shardSupervisor: ShardSupervisor,
         localNodeController: LocalNodeController
@@ -114,7 +114,7 @@ export class ControllerShutdown {
             this.#log.error('Failed to stop the local Lavalink node', error);
         }
 
-        this.#bot.databaseManager?.close();
+        this.#bot.databaseManager.close();
         this.#log.info('Bot closed');
 
         await this.#exit(clean ? exitCode : 1);

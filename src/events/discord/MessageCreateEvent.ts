@@ -25,7 +25,7 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
         if (message.content.indexOf(prefix) !== 0) return;
 
         if (message.author.bot || message.channel.type !== ChannelType.GuildText) return;
-        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || (bot.blacklistManager?.has(message.author.id) ?? false);
+        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || (bot.blacklistManager.has(message.author.id) ?? false);
         if (isBlacklisted) return;
 
         // Parse command and arguments

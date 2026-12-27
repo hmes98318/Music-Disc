@@ -22,10 +22,10 @@ export class ShuffleButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
         player.queue.shuffle();
 
-        if (bot.config.queuePersistence.enabled && _client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await _client.queuePersistence.saveQueue(player);
         }
 

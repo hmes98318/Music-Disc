@@ -27,7 +27,7 @@ export class LoopButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
         const currentRepeatMode = player.repeatMode;
 
         const modeLabels = [
@@ -61,7 +61,7 @@ export class LoopButtonHandler extends DashboardButtonHandler {
         });
 
         collector.on('collect', async (i: StringSelectMenuInteraction) => {
-            const currentLng = bot.guildLanguageManager?.get(i.guildId!) || lng;
+            const currentLng = bot.guildLanguageManager.get(i.guildId!) || lng;
             const updatedModeLabels = [
                 bot.i18n.t('events:LOOP_MODE_OFF', { lng: currentLng }),
                 bot.i18n.t('events:LOOP_MODE_SINGLE', { lng: currentLng }),
@@ -104,7 +104,7 @@ export class LoopButtonHandler extends DashboardButtonHandler {
 
         collector.on('end', async (collected: Collection<string, StringSelectMenuInteraction>, reason: string) => {
             if (reason === 'time' && collected.size === 0) {
-                const currentLng = bot.guildLanguageManager?.get(interaction.guildId!) || lng;
+                const currentLng = bot.guildLanguageManager.get(interaction.guildId!) || lng;
                 await msg.edit({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('commands:ERROR_TIME_EXPIRED', { lng: currentLng }))],
                     components: []

@@ -2,7 +2,7 @@ import { parseCookie } from 'cookie';
 import { Router } from 'express';
 
 import type { Request } from 'express';
-import type { Bot } from '../../../@types/index.js';
+import type { BaseBot } from '../../../@types/index.js';
 import type { Logger } from '../../logger/Logger.js';
 import type { LogStore } from '../../logger/LogStore.js';
 import type { LocalNodeController } from '../../localnode/LocalNodeController.js';
@@ -14,7 +14,7 @@ import type { SessionManager } from '../../session-manager/SessionManager.js';
  * Shared dependencies injected into every router.
  */
 export interface RouterDependencies {
-    bot: Bot;
+    bot: BaseBot;
     shardSupervisor: ShardSupervisor;
     localNodeController: LocalNodeController;
     sessionManager: SessionManager;
@@ -28,7 +28,7 @@ export interface RouterDependencies {
  */
 export abstract class BaseRouter {
     protected readonly router: Router;
-    protected readonly bot: Bot;
+    protected readonly bot: BaseBot;
     protected readonly shardSupervisor: ShardSupervisor;
     protected readonly localNodeController: LocalNodeController;
     protected readonly sessionManager: SessionManager;

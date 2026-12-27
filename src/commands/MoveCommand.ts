@@ -5,11 +5,11 @@ import { CommandCategory } from '../@types/index.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class MoveCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'move',
             aliases: ['mv', 'swap', 'change'],
@@ -71,7 +71,7 @@ export class MoveCommand extends BaseCommand {
 
         const isSuccess = player.queue.swap(index1 - 1, index2 - 1);
 
-        if (isSuccess && bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (isSuccess && bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 

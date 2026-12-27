@@ -6,14 +6,14 @@ import { PermissionManager } from '../lib/PermissionManager.js';
 
 import type { Client, GuildMember } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 /**
  * Pause command - Pauses music playback
  */
 export class PauseCommand extends BaseCommand {
-    getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'pause',
             aliases: [],

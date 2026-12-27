@@ -58,6 +58,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const bot = {
     config: { command: { requesterOnly: [] }, bot: { volume: { default: 50 }, embedsColors: { message: '#ffffff' } } },
     i18n: { t: (key: string) => key },
+    guildLanguageManager: { get: () => undefined },
     logger: { child: () => ({ error: (_message: string, error: unknown) => { throw error; } }) }
 };
 

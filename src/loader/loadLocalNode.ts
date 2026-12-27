@@ -1,8 +1,8 @@
 import type { LocalNodeController } from '../lib/localnode/LocalNodeController.js';
-import type { Bot } from './../@types/index.js';
+import type { BaseBot } from './../@types/index.js';
 
 
-const loadLocalNode = (bot: Bot, localNodeController: LocalNodeController) => {
+const loadLocalNode = (bot: BaseBot, localNodeController: LocalNodeController) => {
     return new Promise<void>(async (resolve, reject) => {
         const log = bot.logger.child('LocalNode');
 

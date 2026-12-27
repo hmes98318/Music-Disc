@@ -9,14 +9,14 @@ import { RadioSession } from '../lib/RadioSession.js';
 import type { Client, GuildMember } from 'discord.js';
 import type { Track } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 /**
  * PlayLast command - Replay the current or last played song
  */
 export class PlayLastCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'playlast',
             aliases: [],

@@ -123,8 +123,8 @@ describe('TrackFailureGuard.report', () => {
         const send = mock.fn(async (_message: { embeds: { data: { description: string } }[] }) => {});
         const player = { guildId: 'guild', metadata: { channel: { send } } };
         const log = { warn: () => {}, error: () => {} };
-        const bot = { logger: { child: () => log }, i18n: { t: (key: string) => key }, config: { bot: { embedsColors: { error: 'Red' } } } };
-        const client = { guilds: { cache: new Map() } };
+        const bot = { guildLanguageManager: { get: () => undefined }, logger: { child: () => log }, i18n: { t: (key: string) => key }, config: { bot: { embedsColors: { error: 'Red' } } } };
+        const client = { guilds: { cache: new Map() }, shardReporter: { reportTrackFailure: () => {} } };
 
         await TrackFailureGuard.report(bot as never, client as never, player as never,
             { title: 't', uri: 'u', source: 's' }, { kind: 'exception', severity: null, message: 'm' }, outcome);

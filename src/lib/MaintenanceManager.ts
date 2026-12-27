@@ -1,11 +1,5 @@
-import { embeds } from '../embeds/index.js';
-import { PlayerSession } from './PlayerSession.js';
-import { setBotPresence } from '../utils/functions/setBotPresence.js';
-
 import type { Logger } from './logger/Logger.js';
-import type { Client } from 'discord.js';
-import type { Player } from 'lavashark';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 
 const SETTING_KEY = 'maintenance';
@@ -21,23 +15,19 @@ const SETTING_KEY = 'maintenance';
  */
 export class MaintenanceManager {
     readonly #log: Logger;
-    readonly #bot: Bot;
+    readonly #bot: BaseBot;
 
-    constructor(bot: Bot) {
+    constructor(bot: BaseBot) {
         this.#bot = bot;
         this.#log = bot.logger.child('Maintenance');
     }
 
     /**
-     * Whether maintenance mode is on. A closed database counts as off.
+     * Whether maintenance mode is on. A database that cannot be read counts as off.
      */
     public isEnabled(): boolean {
-        const db = this.#bot.databaseManager?.getDatabase();
-        if (!db) {
-            return false;
-        }
-
         try {
+            const db = this.#bot.databaseManager.getDatabase();
             const row = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
             return row?.value === '1';
         } catch (error) {
@@ -47,13 +37,13 @@ export class MaintenanceManager {
     }
 
     /**
-     * Turn maintenance mode on or off. This only stores the flag, shards bring themselves in line with {@link apply}.
+     * Turn maintenance mode on or off. This only stores the flag, shards bring themselves in line with `MaintenanceEnforcer`.
      *
      * @returns `false` when the flag could not be stored
      */
     public setEnabled(enabled: boolean): boolean {
         try {
-            this.#bot.databaseManager?.executeTransaction((db, value: string) => {
+            this.#bot.databaseManager.executeTransaction((db, value: string) => {
                 db.prepare('INSERT OR REPLACE INTO bot_settings (key, value) VALUES (?, ?)').run(SETTING_KEY, value);
             }, enabled ? '1' : '0');
             return this.isEnabled() === enabled;
@@ -61,44 +51,5 @@ export class MaintenanceManager {
             this.#log.error('Failed to store the maintenance flag', error);
             return false;
         }
-    }
-
-    /**
-     * Bring this shard in line with the stored flag: set the presence and,
-     * when maintenance mode is on, tell every channel with a player and end the playback,
-     * and drop the persisted queues of this shard, also those without a player.
-     * Safe to call repeatedly.
-     */
-    public async apply(client: Client): Promise<void> {
-        setBotPresence(this.#bot, client);
-
-        if (!this.isEnabled()) {
-            return;
-        }
-
-        const players = [...client.lavashark.players.values()];
-        await Promise.allSettled(players.map((player) => this.#endPlayback(client, player)));
-
-        client.queuePersistence?.clearQueues(client);
-    }
-
-    /**
-     * Tell the players' channel about the maintenance and destroy the player.
-     * The queue is not kept, like after `/stop`: it would come back hours later at the next restart.
-     */
-    async #endPlayback(client: Client, player: Player): Promise<void> {
-        const channel = PlayerSession.getNoticeChannel(client, player);
-        if (channel) {
-            const lng = this.#bot.guildLanguageManager?.get(player.guildId);
-            await channel.send({ embeds: [embeds.maintenanceStart(this.#bot, lng)] }).catch((error) => {
-                this.#log.error('Failed to notify the server', error, { guildId: player.guildId });
-            });
-        }
-
-        client.queuePersistence?.stopPeriodicSave(player.guildId);
-        client.queuePersistence?.deleteQueue(player.guildId);
-
-        // Clears the voice channel status before leaving; the playerDestroy event removes the dashboard message
-        await PlayerSession.destroy(this.#bot, client, player);
     }
 }

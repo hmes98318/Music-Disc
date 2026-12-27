@@ -18,7 +18,7 @@ import { ShardRouter } from './routes/ShardRouter.js';
 
 import type { Server } from 'http';
 import type { Application } from 'express';
-import type { Bot } from '../../@types/index.js';
+import type { BaseBot } from '../../@types/index.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
 import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
 import type { SessionManager } from '../session-manager/SessionManager.js';
@@ -46,7 +46,7 @@ import type { RouterDependencies } from './routes/BaseRouter.js';
  */
 export class ApiServer {
     readonly #app: Application;
-    readonly #bot: Bot;
+    readonly #bot: BaseBot;
     readonly #port: number;
     readonly #authMiddleware: AuthMiddleware;
     readonly #deps: RouterDependencies;
@@ -56,7 +56,7 @@ export class ApiServer {
     static readonly DASHBOARD_DIST = path.join(process.cwd(), 'dashboard', '.output', 'public');
 
     constructor(
-        bot: Bot,
+        bot: BaseBot,
         shardSupervisor: ShardSupervisor,
         localNodeController: LocalNodeController,
         sessionManager: SessionManager,

@@ -121,7 +121,7 @@ export class CommandContext {
      */
     public get language(): string {
         if (!this.guildId) return this.bot.config.bot.i18n.defaultLocale;
-        return this.bot.guildLanguageManager?.get(this.guildId) || this.bot.config.bot.i18n.defaultLocale;
+        return this.bot.guildLanguageManager.get(this.guildId) || this.bot.config.bot.i18n.defaultLocale;
     }
 
     /**

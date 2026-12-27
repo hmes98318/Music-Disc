@@ -13,7 +13,8 @@ import type { Bot, CommandConfig } from '../src/@types/index.js';
 
 const makeBot = (command: Partial<CommandConfig>) => ({
     config: { ...cst.config, command: { ...cst.config.command, ...command } },
-    i18n: { t: (key: string) => key }
+    i18n: { t: (key: string) => key },
+    guildLanguageManager: { get: () => undefined }
 }) as unknown as Bot;
 
 /** A member without any permission or role, in a guild without a player */

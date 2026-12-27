@@ -6,7 +6,7 @@ import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 
 import type { ApplicationCommandSubCommandData, Client } from 'discord.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 import type { BlacklistManager } from '../lib/BlacklistManager.js';
 import type { CommandContext } from './base/CommandContext.js';
 
@@ -24,7 +24,7 @@ export class BlacklistCommand extends BaseCommand {
     /**
      * Build blacklist command metadata and slash command options
      */
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             aliases: [],
             category: CommandCategory.UTILITY,
@@ -63,14 +63,6 @@ export class BlacklistCommand extends BaseCommand {
         context: CommandContext,
     ): Promise<void> {
         const blacklistManager = bot.blacklistManager;
-        if (!blacklistManager) {
-            await context.replyEphemeralError(
-                bot,
-                context.t('commands:ERROR_BLACKLIST_NOT_INITIALIZED'),
-            );
-            return;
-        }
-
         const action = this.getAction(context);
         if (!action) {
             await this.replyWithUsage(bot, context);

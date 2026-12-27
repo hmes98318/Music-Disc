@@ -55,15 +55,13 @@ export class PlaylistManager {
         this.#log = bot.logger.child('Playlist');
     }
 
-    private get db(): Database | null {
-        return this.bot.databaseManager?.getDatabase() || null;
+    private get db(): Database {
+        return this.bot.databaseManager.getDatabase();
     }
 
     public getPlaylist(guildId: string, name: string): Playlist | null {
-        const db = this.db;
-        if (!db) return null;
-
         try {
+            const db = this.db;
             const playlistRow = db.prepare(`
                 SELECT id, guild_id as guildId, name, created_by as createdBy, created_at as createdAt
                 FROM playlists
@@ -109,12 +107,9 @@ export class PlaylistManager {
     }
 
     public deletePlaylist(guildId: string, name: string): boolean {
-        const db = this.db;
-        if (!db) return false;
-
         try {
             // Tracks are removed by ON DELETE CASCADE
-            return db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name).changes > 0;
+            return this.db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name).changes > 0;
         } catch (error) {
             this.#log.error('Failed to delete the playlist', error, { name });
             return false;
@@ -122,11 +117,8 @@ export class PlaylistManager {
     }
 
     public getPlaylists(guildId: string): Array<{ name: string; trackCount: number; createdAt: number }> {
-        const db = this.db;
-        if (!db) return [];
-
         try {
-            const rows = db.prepare(`
+            const rows = this.db.prepare(`
                 SELECT p.name, p.created_at as createdAt, COUNT(t.id) as trackCount
                 FROM playlists p
                 LEFT JOIN playlist_tracks t ON p.id = t.playlist_id
@@ -162,7 +154,7 @@ export class PlaylistManager {
         if (tracks.length > PLAYLIST_TRACK_LIMIT) return 'LIMIT';
 
         try {
-            const result = this.bot.databaseManager?.executeTransaction((db) => {
+            const result = this.bot.databaseManager.executeTransaction((db) => {
                 const created = db
                     .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
                     .run(guildId, name, userId, Date.now());
@@ -172,7 +164,7 @@ export class PlaylistManager {
                 return 'SAVED' as const;
             });
 
-            return result ?? 'FAILED';
+            return result;
         } catch (error) {
             this.#log.error('Failed to save the playlist', error, { name });
             return 'FAILED';
@@ -193,7 +185,7 @@ export class PlaylistManager {
         userId: string,
     ): AppendTracksResult | null {
         try {
-            const result = this.bot.databaseManager?.executeTransaction((db) => {
+            const result = this.bot.databaseManager.executeTransaction((db) => {
                 const created = db
                     .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
                     .run(guildId, name, userId, Date.now())
@@ -211,7 +203,7 @@ export class PlaylistManager {
                 return { name: storedName, created, added: accepted.length, total: count + accepted.length };
             });
 
-            return result ?? null;
+            return result;
         } catch (error) {
             this.#log.error('Failed to append tracks to the playlist', error, { name });
             return null;
@@ -223,7 +215,7 @@ export class PlaylistManager {
      */
     public removeTrackFromPlaylist(playlistId: number, index: number): boolean {
         try {
-            const removed = this.bot.databaseManager?.executeTransaction((db) => {
+            const removed = this.bot.databaseManager.executeTransaction((db) => {
                 const track = db.prepare(`
                     SELECT id, position FROM playlist_tracks
                     WHERE playlist_id = ?
@@ -239,7 +231,7 @@ export class PlaylistManager {
                 return true;
             });
 
-            return removed ?? false;
+            return removed;
         } catch (error) {
             this.#log.error('Failed to remove a track from the playlist', error, { playlistId });
             return false;

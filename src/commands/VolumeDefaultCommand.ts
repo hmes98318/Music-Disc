@@ -5,10 +5,10 @@ import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 export class VolumeDefaultCommand extends BaseCommand {
-    public getMetadata(bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'volume-default',
             aliases: ['vdef', 'voldef'],
@@ -38,7 +38,7 @@ export class VolumeDefaultCommand extends BaseCommand {
             : context.getIntegerOption('volume');
 
         if (volumeInput === null) {
-            const currentDefault = bot.guildVolumeManager?.get(context.guildId!) ?? bot.config.bot.volume.default;
+            const currentDefault = bot.guildVolumeManager.get(context.guildId!) ?? bot.config.bot.volume.default;
             await context.replyEphemeralError(bot, context.t('commands:MESSAGE_VOLUME_DEFAULT_ARGS_ERROR', {
                 volume: currentDefault,
                 maxVolume
@@ -52,7 +52,7 @@ export class VolumeDefaultCommand extends BaseCommand {
         }
 
         if (context.guildId) {
-            bot.guildVolumeManager?.set(context.guildId, volumeInput);
+            bot.guildVolumeManager.set(context.guildId, volumeInput);
         }
 
         if (context.isMessage()) {

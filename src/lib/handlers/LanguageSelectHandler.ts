@@ -13,7 +13,7 @@ export class LanguageSelectHandler {
     ): Promise<void> {
         if (interaction.customId !== 'select_language') return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         if (bot.config.command.adminCommand.includes('language')) {
             const member = interaction.member as GuildMember | null;
@@ -41,7 +41,7 @@ export class LanguageSelectHandler {
         }
 
         if (interaction.guildId) {
-            bot.guildLanguageManager?.set(interaction.guildId, selectedLocale);
+            bot.guildLanguageManager.set(interaction.guildId, selectedLocale);
         }
 
         await interaction.reply({

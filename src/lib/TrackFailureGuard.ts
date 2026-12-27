@@ -196,7 +196,7 @@ export class TrackFailureGuard {
             });
         }
 
-        client.shardReporter?.reportTrackFailure({
+        client.shardReporter.reportTrackFailure({
             ...detail,
             message,
             at: new Date().toISOString(),
@@ -210,7 +210,7 @@ export class TrackFailureGuard {
 
         const channel = PlayerSession.getNoticeChannel(client, player);
         if (channel) {
-            const lng = bot.guildLanguageManager?.get(player.guildId);
+            const lng = bot.guildLanguageManager.get(player.guildId);
             const text = aborted
                 ? bot.i18n.t('events:MESSAGE_TRACK_FAILURES_ABORTED', { count: TrackFailureGuard.LIMIT, lng })
                 : bot.i18n.t('events:MESSAGE_TRACK_FAILED', { title: track.title, lng });

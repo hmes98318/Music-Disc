@@ -36,7 +36,7 @@ export class TrackStartEvent extends BaseLavaSharkEvent<'trackStart'> {
         }
 
         // Save queue state and start periodic position saving
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
             client.queuePersistence.startPeriodicSave(player);
         }

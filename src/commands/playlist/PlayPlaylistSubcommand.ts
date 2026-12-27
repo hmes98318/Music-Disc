@@ -108,8 +108,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         // nothing left to save or release
         if (!load.signal.aborted) {
             if (added > 0 &&
-                context.bot.config.queuePersistence.enabled &&
-                context.client.queuePersistence) {
+                context.bot.config.queuePersistence.enabled) {
                 await context.client.queuePersistence.saveQueue(player);
             }
             // Nothing is left when no track resolved, or none matched once it was to be played

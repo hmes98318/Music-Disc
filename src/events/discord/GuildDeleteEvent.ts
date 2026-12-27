@@ -25,9 +25,9 @@ export class GuildDeleteEvent extends BaseDiscordEvent<Events.GuildDelete> {
         await client.lavashark.getPlayer(guild.id)?.destroy();
 
         try {
-            bot.databaseManager?.deleteGuildData(guild.id);
-            bot.guildLanguageManager?.evict(guild.id);
-            bot.guildVolumeManager?.evict(guild.id);
+            bot.databaseManager.deleteGuildData(guild.id);
+            bot.guildLanguageManager.evict(guild.id);
+            bot.guildVolumeManager.evict(guild.id);
         } catch (error) {
             bot.logger.child('Guild').error('Failed to delete the data of the server', error, { guildId: guild.id });
         }

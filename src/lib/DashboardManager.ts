@@ -39,7 +39,7 @@ export class DashboardManager {
         target: DashboardTarget,
         player: Player
     ): Promise<void> {
-        if (this.#client.shutdown?.isActive) {
+        if (this.#client.shutdown.isActive) {
             return;
         }
 
@@ -81,7 +81,7 @@ export class DashboardManager {
             player.dashboardMsg = null;
         }
 
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
 
         // Remove stale dashboards from earlier sessions (e.g. after a bot
         // restart the in-memory reference is gone) so only the new one stays
@@ -115,7 +115,7 @@ export class DashboardManager {
      * Update dashboard with current track and player state (smart edit or re-send to bottom)
      */
     public async update(player: Player, track: Track): Promise<void> {
-        if (this.#client.shutdown?.isActive) {
+        if (this.#client.shutdown.isActive) {
             return;
         }
 
@@ -127,7 +127,7 @@ export class DashboardManager {
             return;
         }
 
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
         let subtitle = await this.#buildSubtitle(player, track, lng);
         const buttons = ButtonsBuilder.createDashboardButtons(player, lng);
 
@@ -233,7 +233,7 @@ export class DashboardManager {
             return;
         }
 
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
 
         try {
             await player.dashboardMsg.edit({
@@ -278,7 +278,7 @@ export class DashboardManager {
 
         const currentVolume = player.volume ??
             player.setting?.volume ??
-            this.#bot.guildVolumeManager?.get(player.guildId) ??
+            this.#bot.guildVolumeManager.get(player.guildId) ??
             this.#bot.config.bot.volume.default;
 
         let subtitle = this.#bot.i18n.t('embeds:DASHBOARD_SUBTITLE', {

@@ -1,7 +1,7 @@
 import type { Client } from 'discord.js';
 
 import type { CommandContext } from './CommandContext.js';
-import type { Bot, CommandMetadata } from '../../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../../@types/index.js';
 
 
 /**
@@ -12,7 +12,7 @@ export abstract class BaseCommand {
     /**
      * Get command metadata
      */
-    public abstract getMetadata(bot: Bot, lng?: string): CommandMetadata;
+    public abstract getMetadata(bot: BaseBot, lng?: string): CommandMetadata;
 
     /**
      * The subcommand a call names, `null` for none. Permissions are checked against it,

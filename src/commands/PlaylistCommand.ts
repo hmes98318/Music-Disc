@@ -17,7 +17,7 @@ import type {
     ApplicationCommandSubCommandData,
     Client,
 } from 'discord.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type {
     BasePlaylistSubcommand,
@@ -46,7 +46,7 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
     /**
      * Build playlist command metadata and slash command options
      */
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             aliases: ['pl'],
             category: CommandCategory.MUSIC,
@@ -136,11 +136,11 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
     public override getSuggestions(bot: Bot, guildId: string): string[] {
         if (!bot.config.playlist.enabled) return [];
 
-        return bot.playlistManager?.getPlaylists(guildId).map((playlist) => playlist.name) ?? [];
+        return bot.playlistManager.getPlaylists(guildId).map((playlist) => playlist.name);
     }
 
     /**
-     * Check that playlists are enabled and storage is available
+     * Check that playlists are enabled
      */
     protected async createSubcommandContext(
         bot: Bot,
@@ -155,16 +155,7 @@ export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext>
             return null;
         }
 
-        const playlistManager = bot.playlistManager;
-        if (!playlistManager) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('commands:ERROR_PLAYLIST_NOT_INITIALIZED'),
-            );
-            return null;
-        }
-
-        return { bot, client, command, playlistManager };
+        return { bot, client, command, playlistManager: bot.playlistManager };
     }
 
     /**

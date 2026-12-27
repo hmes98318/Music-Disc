@@ -113,7 +113,7 @@ export class ShardShutdown {
     }
 
     #stopIntake(): void {
-        this.#client.shardReporter?.stop();
+        this.#client.shardReporter.stop();
 
         this.#client.removeAllListeners(Events.ClientReady);
         this.#client.removeAllListeners(Events.InteractionCreate);
@@ -129,10 +129,6 @@ export class ShardShutdown {
 
     async #saveQueues(): Promise<void> {
         const persistence = this.#client.queuePersistence;
-        if (!persistence) {
-            return;
-        }
-
         // The writes happen before `saveQueue` returns, so nothing can change a queue
         // between the last write and the freeze
         const saves = [...this.#client.lavashark.players.values()].map((player) => persistence.saveQueue(player));
@@ -187,9 +183,9 @@ export class ShardShutdown {
     }
 
     #closeStorage(): void {
-        this.#client.queuePersistence?.close();
-        this.#bot.guildLanguageManager?.close();
-        this.#bot.guildVolumeManager?.close();
-        this.#bot.databaseManager?.close();
+        this.#client.queuePersistence.close();
+        this.#bot.guildLanguageManager.close();
+        this.#bot.guildVolumeManager.close();
+        this.#bot.databaseManager.close();
     }
 }

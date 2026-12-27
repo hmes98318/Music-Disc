@@ -36,7 +36,7 @@ describe('PlayLastCommand', () => {
             reply: mock.fn(async () => {})
         };
         const log = { error: (_message: string, error: unknown) => { throw error; } };
-        const bot = { logger: { child: () => log }, config: { bot: { volume: { default: 50 } } } };
+        const bot = { guildVolumeManager: { get: () => undefined }, logger: { child: () => log }, config: { bot: { volume: { default: 50 } } } };
         const client = { lavashark: { getPlayer: () => player }, lastPlayedTracks: new Map([['guild', { title: 'last' }]]) };
 
         await new PlayLastCommand().execute(bot as never, client as never, context as never);
@@ -71,7 +71,7 @@ describe('PlayLastCommand', () => {
 
 describe('PlayLastCommand voice channel rule', () => {
     it('is refused from another voice channel than the bot is in', async () => {
-        const bot = { config: { bot: { embedsColors: { error: '#ffffff' } } }, i18n: { t: (key: string) => key } };
+        const bot = { guildLanguageManager: { get: () => undefined }, config: { bot: { embedsColors: { error: '#ffffff' } } }, i18n: { t: (key: string) => key } };
         const client = { guilds: { fetch: async () => ({ members: { me: { voice: { channel: {}, channelId: 'bot channel' } } } }) } };
         const source = { user: { username: 'user' }, commandName: 'playlast', reply: mock.fn(async () => {}) };
         const member = { voice: { channel: { id: 'another channel' } } };

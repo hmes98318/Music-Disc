@@ -122,7 +122,7 @@ export class RadioStationManager {
         userId: string,
     ): Array<{ status: 'ADDED' | 'DUPLICATE' | 'LIMIT'; name: string }> | null {
         try {
-            const outcomes = this.bot.databaseManager?.executeTransaction((db) => {
+            const outcomes = this.bot.databaseManager.executeTransaction((db) => {
                 const rows = db
                     .prepare('SELECT name, url FROM radio_stations WHERE guild_id = ?')
                     .all(guildId) as Pick<RadioStationTableRow, 'name' | 'url'>[];
@@ -151,7 +151,7 @@ export class RadioStationManager {
                 });
             });
 
-            return outcomes ?? null;
+            return outcomes;
         } catch (error) {
             this.#log.error('Failed to add stations', error);
             return null;
@@ -177,10 +177,8 @@ export class RadioStationManager {
      * List the guild's stations ordered by name
      */
     public list(guildId: string): RadioStation[] {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!db) return [];
-
         try {
+            const db = this.bot.databaseManager.getDatabase();
             const rows = db.prepare(`
                 SELECT id, guild_id, name, url, created_by, created_at
                 FROM radio_stations
@@ -208,11 +206,8 @@ export class RadioStationManager {
      * @returns Whether a station was removed
      */
     public remove(guildId: string, name: string): boolean {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!db) return false;
-
         try {
-            return db
+            return this.bot.databaseManager.getDatabase()
                 .prepare('DELETE FROM radio_stations WHERE guild_id = ? AND name = ?')
                 .run(guildId, name)
                 .changes > 0;

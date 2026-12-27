@@ -17,12 +17,7 @@ export class GuildLanguageManager {
 
     public initialize(): void {
         try {
-            const db = this.bot.databaseManager?.getDatabase();
-            if (!db) {
-                this.#log.error('Database is not initialized');
-                return;
-            }
-
+            const db = this.bot.databaseManager.getDatabase();
             const rows = db
                 .prepare('SELECT guild_id, language FROM guild_languages')
                 .all() as GuildLanguageTableRow[];
@@ -42,11 +37,6 @@ export class GuildLanguageManager {
 
     public set(guildId: string, language: string): void {
         try {
-            if (!this.bot.databaseManager?.getDatabase()) {
-                this.#log.error('Database is not initialized');
-                return;
-            }
-
             this.bot.databaseManager.executeTransaction((db, id: string, locale: string) => {
                 db.prepare(
                     'INSERT OR REPLACE INTO guild_languages (guild_id, language) VALUES (?, ?)'

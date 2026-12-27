@@ -45,7 +45,7 @@ describe('QueuePersistence.restoreQueue', () => {
 
         const channel = { isVoiceBased: () => true, members: { filter: () => ({ size: 1 }) } };
         const guild = { channels: { cache: new Map([['voice', channel]]) } };
-        const client = { guilds: { cache: new Map([['guild', guild]]) }, lavashark: shark };
+        const client = { shutdown: { isActive: false }, guilds: { cache: new Map([['guild', guild]]) }, lavashark: shark };
         const log = { debug: () => {}, info: () => {}, warn: () => {}, error: (_message: string, error: unknown) => { throw error; } };
 
         await new QueuePersistence({ logger: { child: () => log } } as never).restoreQueue(client as never, {

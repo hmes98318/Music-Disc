@@ -1,7 +1,7 @@
 import { ApplicationCommandOptionType } from 'discord.js';
 
 import type { CommandRegistry } from '../../commands/base/CommandRegistry.js';
-import type { Bot, CommandConfig } from '../../@types/index.js';
+import type { BaseBot, CommandConfig } from '../../@types/index.js';
 
 
 /** The commands `requesterOnly` and `requesterDjBypass` can restrict */
@@ -17,7 +17,7 @@ export interface CommandConfigError {
 }
 
 /** Tell why a setting cannot act on an entry, `null` when it can */
-const findProblem = (registry: CommandRegistry, bot: Bot, setting: keyof CommandConfig, entry: string): string | null => {
+const findProblem = (registry: CommandRegistry, bot: BaseBot, setting: keyof CommandConfig, entry: string): string | null => {
     const [name = '', ...subcommands] = String(entry).split('.');
     const command = registry.get(name);
     if (!command) return 'unknown command';
@@ -51,7 +51,7 @@ const findProblem = (registry: CommandRegistry, bot: Bot, setting: keyof Command
 export function validateCommandConfig(
     config: CommandConfig,
     registry: CommandRegistry,
-    bot: Bot
+    bot: BaseBot
 ): { config: CommandConfig; errors: CommandConfigError[] } {
     const errors: CommandConfigError[] = [];
 

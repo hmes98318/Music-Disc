@@ -2,7 +2,7 @@ import i18next from 'i18next';
 import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
 
 import type { BaseCommand } from '../commands/base/BaseCommand.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 const VALID_DISCORD_LOCALES = new Set([
     'ar', 'bg', 'cs', 'da', 'de', 'el', 'en-GB', 'en-US', 'es-ES', 'es-419',
@@ -37,7 +37,7 @@ function toDiscordLocale(i18nLocale: string): string | null {
 /**
  * Builds the body that registers the slash commands, localized with the i18next resources
  */
-export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: Bot): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: BaseBot): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
     const resourceStore = (i18next.services as any)?.resourceStore?.data || (i18next as any).store?.data || {};
     const loadedLocales = Object.keys(resourceStore);
     const i18nLocales = loadedLocales.length > 0 ? loadedLocales : (i18next.languages || ['en-US', 'ko-KR']);

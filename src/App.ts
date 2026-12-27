@@ -15,20 +15,15 @@ import { ConsoleSink } from './lib/logger/ConsoleSink.js';
 import { IpcSink } from './lib/logger/IpcSink.js';
 import { Logger } from './lib/logger/Logger.js';
 import { logProcessErrors } from './lib/logger/processErrors.js';
-import { BlacklistManager } from './lib/BlacklistManager.js';
-import { GuildLanguageManager } from './lib/GuildLanguageManager.js';
-import { GuildVolumeManager } from './lib/GuildVolumeManager.js';
-import { MaintenanceManager } from './lib/MaintenanceManager.js';
+import { Bot } from './lib/Bot.js';
+import { MaintenanceEnforcer } from './lib/MaintenanceEnforcer.js';
 import { DashboardManager } from './lib/DashboardManager.js';
 import { QueuePersistence } from './lib/QueuePersistence.js';
-import { PlaylistManager } from './lib/PlaylistManager.js';
-import { RadioStationManager } from './lib/RadioStationManager.js';
 import { ShardReporter } from './lib/shard/ShardReporter.js';
 import { ShardShutdown } from './lib/shutdown/ShardShutdown.js';
 import { cst } from './utils/constants.js';
 
 import type { OutgoingDiscordPayload } from 'lavashark/typings/src/@types/LavaShark.types.js';
-import type { Bot, SystemInfo } from './@types/index.js';
 
 
 class App {
@@ -52,19 +47,14 @@ class App {
         logProcessErrors(logger, false);
         this.#log = logger.child('App');
 
-        this.bot = {
-            blacklist: cst.config.blacklist,
-            config: cst.config,
-            logger,
-            sysInfo: {} as SystemInfo
-        } as any;
+        setEnvironment(cst.config);
+        this.bot = new Bot(cst.config, logger);
 
         this.#client.shutdown = new ShardShutdown(this.bot, this.#client);
         this.#client.shutdown.listen();
 
         this.#client.shardReporter = new ShardReporter(this.#client);
 
-        setEnvironment(this.bot.config);
         logger.setLevel(this.bot.config.logger.level);
         logger.addSecrets(collectSecrets(this.bot.config));
         this.#log.debug('Configuration loaded');
@@ -104,29 +94,10 @@ class App {
         // Initialize last played tracks map
         this.#client.lastPlayedTracks = new Map();
 
-        // Initialize dynamic blacklist manager
-        this.bot.blacklistManager = new BlacklistManager(this.bot);
-
         // Maintenance mode, switched from the web dashboard
-        this.bot.maintenanceManager = new MaintenanceManager(this.bot);
-        this.#client.maintenanceManager = this.bot.maintenanceManager;
+        this.#client.maintenance = new MaintenanceEnforcer(this.bot, this.#client);
 
-        // Initialize queue persistence
-        if (this.bot.config.queuePersistence.enabled) {
-            this.#client.queuePersistence = new QueuePersistence(this.bot);
-        }
-
-        // Initialize guild language manager
-        this.bot.guildLanguageManager = new GuildLanguageManager(this.bot);
-
-        // Initialize guild volume manager
-        this.bot.guildVolumeManager = new GuildVolumeManager(this.bot);
-
-        // Initialize playlist manager
-        this.bot.playlistManager = new PlaylistManager(this.bot);
-
-        // Initialize radio station manager
-        this.bot.radioStationManager = new RadioStationManager(this.bot);
+        this.#client.queuePersistence = new QueuePersistence(this.bot);
     }
 
 
@@ -135,9 +106,9 @@ class App {
             .then(() => loadDatabase(this.bot))
             .then(() => {
                 // The managers that read the database when they start
-                this.#client.queuePersistence?.initialize();
-                this.bot.guildLanguageManager!.initialize();
-                this.bot.guildVolumeManager!.initialize();
+                this.#client.queuePersistence.initialize();
+                this.bot.guildLanguageManager.initialize();
+                this.bot.guildVolumeManager.initialize();
             })
             .then(() => loadI18Next(this.bot, this.#client))
             .then(() => loadDiscordEvents(this.bot, this.#client))
@@ -145,7 +116,7 @@ class App {
             .then(() => loadCommands(this.bot, this.#client))
             .then(() => checkNodesStats(this.bot, this.#client.lavashark))
             .then(async () => {
-                if (this.#client.shutdown?.isActive) return;
+                if (this.#client.shutdown.isActive) return;
 
                 this.#log.info('All loaded, logging in');
                 await this.#client.login(process.env.BOT_TOKEN);
@@ -160,7 +131,7 @@ class App {
      * @private
      */
     #sendVoicePayload(guildId: string, payload: OutgoingDiscordPayload): void {
-        if (this.#client.shutdown?.isActive && payload.d.channel_id !== null) return;
+        if (this.#client.shutdown.isActive && payload.d.channel_id !== null) return;
 
         this.#client.guilds.cache.get(guildId)?.shard.send(payload);
     }

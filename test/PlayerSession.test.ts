@@ -43,7 +43,8 @@ describe('PlayerSession.finishQueue', () => {
 describe('PlayerSession.startPlayback', () => {
     const makeBot = () => ({
         config: { bot: { volume: { default: 30 }, voiceStatusEmojis: [], voiceStatusIdleText: '' } },
-        logger: { child: () => ({ error: () => {}, warn: () => {} }) }
+        logger: { child: () => ({ error: () => {}, warn: () => {} }) },
+        guildVolumeManager: { get: () => undefined }
     });
 
     it('gives an idle player its volume before it starts', async () => {

@@ -8,11 +8,11 @@ import { embeds } from '../embeds/index.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class NodeStatusCommand extends BaseCommand {
-    public getMetadata(bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(bot: BaseBot, lng?: string): CommandMetadata {
         const choices = (bot.config.nodeList || []).slice(0, 25).map(node => ({
             name: node.id,
             value: node.id

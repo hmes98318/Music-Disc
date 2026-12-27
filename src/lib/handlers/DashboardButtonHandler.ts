@@ -28,7 +28,7 @@ export abstract class DashboardButtonHandler {
         commandName: string,
         player: Player
     ): Promise<boolean> {
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         // Check admin permission
         if (bot.config.command.adminCommand.includes(commandName)) {

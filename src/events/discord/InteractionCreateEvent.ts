@@ -33,7 +33,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
         // Basic validation
         if (!interaction.guild || !interaction.guild.members) return;
         if (interaction.user.bot) return;
-        const isBlacklisted = bot.config.blacklist.includes(interaction.user.id) || (bot.blacklistManager?.has(interaction.user.id) ?? false);
+        const isBlacklisted = bot.config.blacklist.includes(interaction.user.id) || (bot.blacklistManager.has(interaction.user.id) ?? false);
         if (isBlacklisted) return;
 
         if (interaction.isButton()) {
@@ -70,7 +70,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
         const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId!);
         if (!maintenanceValidation.valid) return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
         const guildMember = interaction.guild!.members.cache.get(interaction.user.id);
         const voiceChannel = guildMember?.voice.channel;
 
@@ -198,7 +198,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
     async #handleCommandInteraction(bot: Bot, client: Client, interaction: Interaction): Promise<void> {
         if (!interaction.isChatInputCommand()) return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId!);
 
         // Check if slash commands are enabled
         if (!bot.config.bot.slashCommand) {

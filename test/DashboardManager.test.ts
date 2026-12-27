@@ -10,7 +10,7 @@ describe('DashboardManager with a stopped player', () => {
         const channel = { isSendable: () => true, send };
         const error = mock.fn();
         const bot = { logger: { child: () => ({ error }) } };
-        const client = { lavashark: { getPlayer: () => null }, channels: { cache: new Map([['text', channel]]) } };
+        const client = { shutdown: { isActive: false }, lavashark: { getPlayer: () => null }, channels: { cache: new Map([['text', channel]]) } };
         const dashboard = new DashboardManager(bot as never, client as never);
         const player = { guildId: 'guild', textChannelId: 'text', dashboardMsg: null, current: null };
 

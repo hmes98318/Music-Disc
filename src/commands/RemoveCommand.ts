@@ -6,11 +6,11 @@ import { embeds } from '../embeds/index.js';
 
 import type { Client, Message, ReadonlyCollection } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class RemoveCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'remove',
             aliases: ['rm'],
@@ -88,7 +88,7 @@ export class RemoveCommand extends BaseCommand {
     ): Promise<void> {
         const SUCCESS = player.queue.remove(index - 1);
 
-        if (SUCCESS && bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (SUCCESS && bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
@@ -128,7 +128,7 @@ export class RemoveCommand extends BaseCommand {
         const isRemoved = Number.isInteger(index1) && Number.isInteger(index2)
             && player.queue.remove(index1 - 1, index2 - 1);
 
-        if (isRemoved && bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (isRemoved && bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
@@ -233,7 +233,7 @@ export class RemoveCommand extends BaseCommand {
             await query.react('👍');
             player.queue.remove(index - 1);
 
-            if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            if (bot.config.queuePersistence.enabled) {
                 await client.queuePersistence.saveQueue(player);
             }
 

@@ -1,14 +1,14 @@
 import { ApiServer } from '../lib/api/ApiServer.js';
 import { SessionManager } from '../lib/session-manager/SessionManager.js';
 
-import type { Bot } from './../@types/index.js';
+import type { BaseBot } from './../@types/index.js';
 import type { LocalNodeController } from '../lib/localnode/LocalNodeController.js';
 import type { ShardSupervisor } from '../lib/shard/ShardSupervisor.js';
 import type { LogStore } from '../lib/logger/LogStore.js';
 
 
 const loadSite = async (
-    bot: Bot,
+    bot: BaseBot,
     shardSupervisor: ShardSupervisor,
     localNodeController: LocalNodeController,
     logStore: LogStore

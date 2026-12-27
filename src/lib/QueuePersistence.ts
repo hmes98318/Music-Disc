@@ -83,11 +83,6 @@ export class QueuePersistence {
             return;
         }
 
-        if (!this.bot.databaseManager?.getDatabase()) {
-            this.#log.error('Database is not initialized');
-            return;
-        }
-
         this.#log.debug('Queue persistence initialized');
     }
 
@@ -112,7 +107,7 @@ export class QueuePersistence {
             return;
         }
 
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (!this.bot.config.queuePersistence.enabled) {
             return;
         }
 
@@ -164,7 +159,7 @@ export class QueuePersistence {
                 if (s) serializedTracks.push(s);
             }
 
-            const currentVolume = player.volume ?? (player.setting as any)?.volume ?? this.bot.guildVolumeManager?.get(player.guildId) ?? this.bot.config.bot.volume.default;
+            const currentVolume = player.volume ?? player.setting?.volume ?? this.bot.guildVolumeManager.get(player.guildId) ?? this.bot.config.bot.volume.default;
 
             const queueData: PersistedQueue = {
                 guildId: player.guildId,
@@ -222,12 +217,12 @@ export class QueuePersistence {
      * @returns Array of persisted queue data
      */
     public loadQueues(client: Client): PersistedQueue[] {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!this.bot.config.queuePersistence.enabled || !db) {
+        if (!this.bot.config.queuePersistence.enabled) {
             return [];
         }
 
         try {
+            const db = this.bot.databaseManager.getDatabase();
             const stmt = db.prepare(`
                 SELECT
                     guild_id,
@@ -283,18 +278,18 @@ export class QueuePersistence {
      * @returns Number of deleted queues
      */
     public clearQueues(client: Client): number {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !db) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
             return 0;
         }
 
         try {
+            const db = this.bot.databaseManager.getDatabase();
             const rows = db.prepare('SELECT guild_id FROM queues').all() as Pick<QueueTableRow, 'guild_id'>[];
             const guildIds = rows
                 .map((row) => row.guild_id)
                 .filter((guildId) => this.belongsToShard(client, guildId));
 
-            this.bot.databaseManager?.executeTransaction((database, ids: string[]) => {
+            this.bot.databaseManager.executeTransaction((database, ids: string[]) => {
                 const statement = database.prepare('DELETE FROM queues WHERE guild_id = ?');
                 for (const id of ids) {
                     statement.run(id);
@@ -385,7 +380,7 @@ export class QueuePersistence {
                 queueData.tracks.map(toStoredTrack),
             );
             // The player may be destroyed by now; the persisted queue stays for the next start
-            if (client.shutdown?.isActive) {
+            if (client.shutdown.isActive) {
                 return;
             }
 
@@ -436,12 +431,12 @@ export class QueuePersistence {
      * @returns true if a persisted queue exists for this channel
      */
     public hasPersistedQueueForChannel(voiceChannelId: string): boolean {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!this.bot.config.queuePersistence.enabled || !db) {
+        if (!this.bot.config.queuePersistence.enabled) {
             return false;
         }
 
         try {
+            const db = this.bot.databaseManager.getDatabase();
             const stmt = db.prepare('SELECT COUNT(*) as count FROM queues WHERE voice_channel_id = ?');
             const row = stmt.get(voiceChannelId) as { count: number };
             return row.count > 0;
@@ -455,7 +450,7 @@ export class QueuePersistence {
      * @param guildId - Guild ID
      */
     public deleteQueue(guildId: string): void {
-        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
             return;
         }
 
@@ -475,7 +470,7 @@ export class QueuePersistence {
      * @param player - Player instance to periodically save
      */
     public startPeriodicSave(player: Player): void {
-        if (this.isFrozen || !this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
             return;
         }
 

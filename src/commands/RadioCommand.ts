@@ -15,7 +15,7 @@ import type {
     ApplicationCommandSubCommandData,
     Client,
 } from 'discord.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type {
     BaseRadioSubcommand,
@@ -38,7 +38,7 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
     protected readonly unknownSubcommandKey = 'commands:ERROR_RADIO_SUBCOMMAND_UNKNOWN';
     protected readonly defaultSubcommand = 'list';
 
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'radio',
             aliases: [],
@@ -66,11 +66,11 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
     public override getSuggestions(bot: Bot, guildId: string): string[] {
         if (!bot.config.radio.enabled) return [];
 
-        return bot.radioStationManager?.list(guildId).map((station) => station.name) ?? [];
+        return bot.radioStationManager.list(guildId).map((station) => station.name);
     }
 
     /**
-     * Check that radio is enabled and station storage is available
+     * Check that radio is enabled
      */
     protected async createSubcommandContext(
         bot: Bot,
@@ -82,13 +82,7 @@ export class RadioCommand extends BaseGroupCommand<RadioSubcommandContext> {
             return null;
         }
 
-        const radioStationManager = bot.radioStationManager;
-        if (!radioStationManager) {
-            await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_NOT_INITIALIZED'));
-            return null;
-        }
-
-        return { bot, client, command, radioStationManager };
+        return { bot, client, command, radioStationManager: bot.radioStationManager };
     }
 
     private createSubcommand(

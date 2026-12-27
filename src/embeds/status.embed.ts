@@ -1,6 +1,6 @@
 import { EmbedBuilder, HexColorString } from 'discord.js';
 import { formatBytes, msToTime, timestampToTime } from '../utils/functions/unitConverter.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot, Bot } from '../@types/index.js';
 
 import type { Info, NodeStats } from 'lavashark/typings/src/@types/Node.types.js';
 import type { SystemStatus } from '../@types/index.js';
@@ -26,7 +26,7 @@ const botStatus = (bot: Bot, systemStatus: SystemStatus, lng?: string) => {
     return embed_;
 };
 
-const maintainNotice = (bot: Bot, lng?: string) => {
+const maintainNotice = (bot: BaseBot, lng?: string) => {
     const embed_ = new EmbedBuilder()
         .setColor(bot.config.bot.embedsColors.warning as HexColorString | number)
         .setTitle(bot.i18n.t('embeds:MAINTAIN_TITLE', { lng }))

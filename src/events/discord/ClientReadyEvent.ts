@@ -39,8 +39,8 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
             shard: `${(client.shard?.ids[0] ?? 0) + 1}/${client.shard?.count ?? 1}`
         });
 
-        if (!client.shutdown?.isActive) {
-            client.shardReporter?.start();
+        if (!client.shutdown.isActive) {
+            client.shardReporter.start();
         }
     }
 
@@ -50,22 +50,22 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
      */
     async #initializeLavalink(bot: Bot, client: Client): Promise<void> {
         client.lavashark.once('nodeConnect', async () => {
-            if (client.shutdown?.isActive) return;
+            if (client.shutdown.isActive) return;
 
             // No playback starts during maintenance, and the queues left by the last run are dropped
-            if (bot.maintenanceManager?.isEnabled()) {
+            if (bot.maintenanceManager.isEnabled()) {
                 bot.logger.child('App').info('Maintenance mode is on, queues are not restored and no channel is joined');
-                await bot.maintenanceManager.apply(client);
+                await client.maintenance.apply();
                 return;
             }
 
             // Every shard restores the queues of its own guilds.
             // Queue persistence restore takes priority over bare auto-join
-            if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+            if (bot.config.queuePersistence.enabled) {
                 await this.#restorePersistedQueues(bot, client);
             }
 
-            if (client.shutdown?.isActive) return;
+            if (client.shutdown.isActive) return;
 
             if (bot.config.bot.startupAutoJoin) {
                 await this.#handleAutoJoin(bot, client);
@@ -82,13 +82,12 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
     async #restorePersistedQueues(bot: Bot, client: Client): Promise<void> {
         try {
             const queuePersistence = client.queuePersistence;
-            if (!queuePersistence) return;
 
             const queues = queuePersistence.loadQueues(client);
 
             for (const queueData of queues) {
                 // The queues that are not restored yet stay persisted for the next start
-                if (client.shutdown?.isActive) return;
+                if (client.shutdown.isActive) return;
 
                 await queuePersistence.restoreQueue(client, queueData);
             }
@@ -110,7 +109,7 @@ export class ClientReadyEvent extends BaseDiscordEvent<Events.ClientReady> {
         const channel = client.channels.cache.get(bot.config.bot.specifyVoiceChannel ?? '');
         if (channel?.type !== ChannelType.GuildVoice) return;
 
-        if (client.queuePersistence?.hasPersistedQueueForChannel(channel.id)) {
+        if (client.queuePersistence.hasPersistedQueueForChannel(channel.id)) {
             bot.logger.child('App').info('Not joining the channel, its queue was restored');
             return;
         }
