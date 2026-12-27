@@ -4,6 +4,7 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
+import { PermissionManager } from '../lib/PermissionManager.js';
 
 import type { ApplicationCommandSubCommandData, Client } from 'discord.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
@@ -142,7 +143,7 @@ export class BlacklistCommand extends BaseCommand {
     }
 
     /**
-     * Add one user to the persistent blacklist
+     * Add one user to the persistent blacklist. The caller and the bot admins cannot be added.
      */
     private async addUser(
         bot: Bot,
@@ -150,6 +151,14 @@ export class BlacklistCommand extends BaseCommand {
         context: CommandContext,
         userId: string,
     ): Promise<void> {
+        if (userId === context.user.id || PermissionManager.isBotAdmin(bot, userId)) {
+            await context.replyEphemeralError(
+                bot,
+                context.t('commands:MESSAGE_BLACKLIST_PROTECTED', { userId }),
+            );
+            return;
+        }
+
         if (blacklistManager.add(userId, context.user.id)) {
             await context.replySuccess(
                 bot,

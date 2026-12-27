@@ -2,7 +2,7 @@ import { ActivityType } from 'discord.js';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { DJModeEnum, AdminModeEnum } from './../@types/index.js';
+import { DJModeEnum } from './../@types/index.js';
 import { describeConfigGap, fillMissingConfig } from '../utils/functions/fillMissingConfig.js';
 import { LOG_LEVELS } from '../lib/logger/Logger.js';
 import { isRecord } from '../utils/functions/isRecord.js';
@@ -45,9 +45,6 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
         textCommand: config.bot.textCommand ?? defaultConfig.bot.textCommand,
         slashCommand: config.bot.slashCommand ?? defaultConfig.bot.slashCommand,
 
-        adminMode: Object.values(AdminModeEnum).some((mode) => mode === config.bot.adminMode)
-            ? config.bot.adminMode
-            : defaultConfig.bot.adminMode,
         // Admin of the bot (user_id[])
         admin: (Array.isArray(config.bot.admin) && config.bot.admin.length > 0)
             ? config.bot.admin
@@ -219,9 +216,12 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
         disableCommand: Array.isArray(config.command.disableCommand)
             ? config.command.disableCommand
             : defaultConfig.command.disableCommand,
-        adminCommand: Array.isArray(config.command.adminCommand)
-            ? config.command.adminCommand
-            : defaultConfig.command.adminCommand,
+        botAdminCommand: Array.isArray(config.command.botAdminCommand)
+            ? config.command.botAdminCommand
+            : defaultConfig.command.botAdminCommand,
+        guildAdminCommand: Array.isArray(config.command.guildAdminCommand)
+            ? config.command.guildAdminCommand
+            : defaultConfig.command.guildAdminCommand,
         djCommand: Array.isArray(config.command.djCommand)
             ? config.command.djCommand
             : defaultConfig.command.djCommand,

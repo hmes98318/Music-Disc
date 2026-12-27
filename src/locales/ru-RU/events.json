@@ -6,6 +6,7 @@
   "ERROR_NOT_IN_VOICE_CHANNEL": "❌ Вы не подключены к голосовому каналу",
   "ERROR_NOT_PLAYING": "❌ Сейчас ничего не воспроизводится",
   "ERROR_REQUIRE_ADMIN": "❌ Для этой команды требуются права администратора",
+  "ERROR_REQUIRE_BOT_ADMIN": "❌ Эта команда доступна только администраторам бота",
   "ERROR_REQUIRE_DJ": "❌ Для этой команды требуются права DJ",
   "ERROR_SEND_PRIVATE_MESSAGE": "❌ Я не могу отправить вам личное сообщение",
   "ERROR_SLASH_NOT_ENABLE": "❌ Slash-команды не включены",

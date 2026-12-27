@@ -11,7 +11,7 @@ import type { Bot } from '../../@types/index.js';
  * Base class for commands made of subcommands (`/playlist save`, `/radio play`).
  * Resolves the subcommand and enforces its voice channel requirement, so subcommands
  * only contain their own logic. Who may run a subcommand is configured as
- * `command.subcommand` in `command.adminCommand` and `command.djCommand`.
+ * `command.subcommand` in `command.botAdminCommand`, `command.guildAdminCommand` and `command.djCommand`.
  */
 export abstract class BaseGroupCommand<TContext extends SubcommandContext = SubcommandContext> extends BaseCommand {
     /** Subcommands of the group */

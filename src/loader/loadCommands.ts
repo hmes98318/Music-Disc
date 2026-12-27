@@ -36,7 +36,8 @@ const loadCommands = (bot: Bot, client: Client) => {
 
             log.info('Command permissions', {
                 disabled: bot.config.command.disableCommand.join(', '),
-                admin: bot.config.command.adminCommand.join(', '),
+                botAdmin: bot.config.command.botAdminCommand.join(', '),
+                guildAdmin: bot.config.command.guildAdminCommand.join(', '),
                 dj: bot.config.command.djCommand.join(', ')
             });
 

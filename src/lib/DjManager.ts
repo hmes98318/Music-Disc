@@ -23,7 +23,7 @@ export class DJManager {
      * Check if a user has DJ permissions
      */
     public static isDJ(bot: Bot, userId: string, member: GuildMember | null, player?: Player): boolean {
-        if (PermissionManager.isAdmin(bot, userId, member)) {
+        if (PermissionManager.isGuildAdmin(bot, userId, member)) {
             return true;
         }
 

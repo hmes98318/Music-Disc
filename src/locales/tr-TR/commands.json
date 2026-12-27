@@ -8,6 +8,7 @@
   "MESSAGE_BLACKLIST_ADDED": "✅ <@{{userId}}> kara listeye eklendi",
   "MESSAGE_BLACKLIST_REMOVED": "✅ <@{{userId}}> kara listeden çıkarıldı",
   "MESSAGE_BLACKLIST_ALREADY_LISTED": "❌ <@{{userId}}> zaten kara listede",
+  "MESSAGE_BLACKLIST_PROTECTED": "❌ <@{{userId}}> kara listeye eklenemez: kendinizi veya bir bot yöneticisini engelleyemezsiniz",
   "MESSAGE_BLACKLIST_NOT_LISTED": "❌ <@{{userId}}> kara listede değil",
   "MESSAGE_BLACKLIST_LIST_TITLE": "Kara Liste",
   "MESSAGE_BLACKLIST_LIST_EMPTY": "Kara liste şu anda boş",

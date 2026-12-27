@@ -8,6 +8,7 @@
   "MESSAGE_BLACKLIST_ADDED": "✅ <@{{userId}}> добавлен в чёрный список",
   "MESSAGE_BLACKLIST_REMOVED": "✅ <@{{userId}}> удалён из чёрного списка",
   "MESSAGE_BLACKLIST_ALREADY_LISTED": "❌ <@{{userId}}> уже в чёрном списке",
+  "MESSAGE_BLACKLIST_PROTECTED": "❌ <@{{userId}}> нельзя добавить в чёрный список: нельзя заблокировать себя или администратора бота",
   "MESSAGE_BLACKLIST_NOT_LISTED": "❌ <@{{userId}}> нет в чёрном списке",
   "MESSAGE_BLACKLIST_LIST_TITLE": "Текущий чёрный список",
   "MESSAGE_BLACKLIST_LIST_EMPTY": "Сейчас чёрный список пуст",

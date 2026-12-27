@@ -67,13 +67,6 @@ export enum DJModeEnum {
 
 export type DJMode = keyof typeof DJModeEnum;
 
-export enum AdminModeEnum {
-    STATIC = 'STATIC',
-    DYNAMIC = 'DYNAMIC',
-}
-
-export type AdminMode = keyof typeof AdminModeEnum;
-
 export type DJLeaveMode = 'PLAY' | 'COOLDOWN';
 
 /**
@@ -149,7 +142,6 @@ export type RadioConfig = {
 export type BotConfig = {
     textCommand: boolean;
     slashCommand: boolean;
-    adminMode: AdminMode;
     admin: string[];
     djMode: DJMode;
     dj: string[];
@@ -223,7 +215,8 @@ export type LocalNodeConfig = {
 
 export type CommandConfig = {
     disableCommand: string[];
-    adminCommand: string[];
+    botAdminCommand: string[];
+    guildAdminCommand: string[];
     djCommand: string[];
     requesterOnly: string[];
     requesterDjBypass: string[];

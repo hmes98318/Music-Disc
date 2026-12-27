@@ -8,6 +8,7 @@
   "MESSAGE_BLACKLIST_ADDED": "✅ <@{{userId}}> 已被加入黑名單。",
   "MESSAGE_BLACKLIST_REMOVED": "✅ <@{{userId}}> 已從黑名單中移除。",
   "MESSAGE_BLACKLIST_ALREADY_LISTED": "❌ <@{{userId}}> 已在黑名單中。",
+  "MESSAGE_BLACKLIST_PROTECTED": "❌ 無法封鎖 <@{{userId}}>：不能封鎖自己或 Bot 管理員",
   "MESSAGE_BLACKLIST_NOT_LISTED": "❌ <@{{userId}}> 不在黑名單中。",
   "MESSAGE_BLACKLIST_LIST_TITLE": "黑名單",
   "MESSAGE_BLACKLIST_LIST_EMPTY": "黑名單目前是空的。",

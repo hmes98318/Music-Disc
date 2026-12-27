@@ -8,6 +8,7 @@
   "MESSAGE_BLACKLIST_ADDED": "✅ <@{{userId}}> je dodat na crnu listu",
   "MESSAGE_BLACKLIST_REMOVED": "✅ <@{{userId}}> je uklonjen sa crne liste",
   "MESSAGE_BLACKLIST_ALREADY_LISTED": "❌ <@{{userId}}> je već na crnoj listi",
+  "MESSAGE_BLACKLIST_PROTECTED": "❌ <@{{userId}}> ne može biti blokiran: ne možete blokirati sebe ili administratora bota",
   "MESSAGE_BLACKLIST_NOT_LISTED": "❌ <@{{userId}}> nije na crnoj listi",
   "MESSAGE_BLACKLIST_LIST_TITLE": "Crna lista",
   "MESSAGE_BLACKLIST_LIST_EMPTY": "Crna lista je trenutno prazna",

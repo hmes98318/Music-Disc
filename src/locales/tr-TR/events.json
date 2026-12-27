@@ -6,6 +6,7 @@
   "ERROR_NOT_IN_VOICE_CHANNEL": "❌ Herhangi bir ses kanalına bağlı değilsiniz",
   "ERROR_NOT_PLAYING": "❌ Şuan çalan bir parça bulunmuyor",
   "ERROR_REQUIRE_ADMIN": "❌ Bu komut yönetici izinleri gerektirmektedir",
+  "ERROR_REQUIRE_BOT_ADMIN": "❌ Bu komutu yalnızca bot yöneticileri kullanabilir",
   "ERROR_REQUIRE_DJ": "❌ Bu komut DJ izinleri gerektirmektedir",
   "ERROR_SEND_PRIVATE_MESSAGE": "❌ Size özel mesaj gönderemiyorum",
   "ERROR_SLASH_NOT_ENABLE": "❌ Slash ile çalışan komutlar aktif değil",

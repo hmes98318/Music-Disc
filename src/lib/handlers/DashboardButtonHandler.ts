@@ -31,15 +31,13 @@ export abstract class DashboardButtonHandler {
         const lng = bot.guildLanguageManager.get(interaction.guildId);
 
         // Check admin permission
-        if (bot.config.command.adminCommand.includes(commandName)) {
-            const member = interaction.member;
-            if (!PermissionManager.isAdmin(bot, interaction.user.id, member)) {
-                await interaction.reply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
-                    flags: MessageFlags.Ephemeral
-                });
-                return false;
-            }
+        const adminError = PermissionManager.getAdminError(bot, [commandName], interaction.user.id, interaction.member);
+        if (adminError) {
+            await interaction.reply({
+                embeds: [embeds.textErrorMsg(bot, bot.i18n.t(adminError, { lng }))],
+                flags: MessageFlags.Ephemeral
+            });
+            return false;
         }
 
 

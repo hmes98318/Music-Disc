@@ -40,7 +40,8 @@ const findProblem = (registry: CommandRegistry, bot: BaseBot, setting: keyof Com
 
 /**
  * Check the `command` settings. Only the names of commands count, not their aliases, and
- * `adminCommand` and `djCommand` also take `command.subcommand`.
+ * the permission settings also take `command.subcommand`. An entry listed in several permission
+ * settings stays only in the one that asks for the most: `botAdminCommand`, `guildAdminCommand`, `djCommand`.
  *
  * @param config - The `command` settings, left as they are
  * @param registry - Registry of every command, the disabled ones included: restricting a disabled
@@ -61,11 +62,24 @@ export function validateCommandConfig(
         return reason === null;
     });
 
+    // Where each restricted entry is listed, filled from the setting that asks for the most downwards
+    const restricted = new Map<string, keyof CommandConfig>();
+    const validatePermission = (setting: keyof CommandConfig): string[] => validate(setting).filter((entry) => {
+        const higher = restricted.get(entry);
+        if (higher && higher !== setting) {
+            errors.push({ setting, entry, reason: `already listed in ${higher}` });
+            return false;
+        }
+        restricted.set(entry, setting);
+        return true;
+    });
+
     return {
         config: {
             disableCommand: validate('disableCommand'),
-            adminCommand: validate('adminCommand'),
-            djCommand: validate('djCommand'),
+            botAdminCommand: validatePermission('botAdminCommand'),
+            guildAdminCommand: validatePermission('guildAdminCommand'),
+            djCommand: validatePermission('djCommand'),
             requesterOnly: validate('requesterOnly'),
             requesterDjBypass: validate('requesterDjBypass')
         },

@@ -8,6 +8,7 @@
   "MESSAGE_BLACKLIST_ADDED": "✅ <@{{userId}}>이(가) 블랙리스트에 추가되었습니다",
   "MESSAGE_BLACKLIST_REMOVED": "✅ <@{{userId}}>이(가) 블랙리스트에서 제거되었습니다",
   "MESSAGE_BLACKLIST_ALREADY_LISTED": "❌ <@{{userId}}>은(는) 이미 블랙리스트에 있습니다",
+  "MESSAGE_BLACKLIST_PROTECTED": "❌ <@{{userId}}> 님은 차단할 수 없습니다: 자기 자신이나 봇 관리자는 차단할 수 없습니다",
   "MESSAGE_BLACKLIST_NOT_LISTED": "❌ <@{{userId}}>은(는) 블랙리스트에 없습니다",
   "MESSAGE_BLACKLIST_LIST_TITLE": "블랙리스트",
   "MESSAGE_BLACKLIST_LIST_EMPTY": "블랙리스트가 현재 비어 있습니다",

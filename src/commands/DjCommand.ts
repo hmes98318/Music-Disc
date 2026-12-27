@@ -53,7 +53,7 @@ export class DjCommand extends BaseCommand {
         }
 
         // Check permission for adding DJ - only admins can add/remove DJs
-        if (!PermissionManager.isAdmin(bot, context.user.id, context.member)) {
+        if (!PermissionManager.isGuildAdmin(bot, context.user.id, context.member)) {
             await context.replyEphemeralError(bot, context.t('commands:MESSAGE_DJ_ADMIN_ONLY'));
             return;
         }

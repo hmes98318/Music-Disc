@@ -19,7 +19,7 @@ const registry = new CommandRegistry();
 registerAllCommands(registry, bot);
 
 const validate = (settings: Partial<CommandConfig>) => validateCommandConfig(
-    { disableCommand: [], adminCommand: [], djCommand: [], requesterOnly: [], requesterDjBypass: [], ...settings },
+    { disableCommand: [], botAdminCommand: [], guildAdminCommand: [], djCommand: [], requesterOnly: [], requesterDjBypass: [], ...settings },
     registry,
     bot
 );
@@ -33,7 +33,7 @@ describe('validateCommandConfig', () => {
     });
 
     it('drops aliases, unknown names and names in another case', () => {
-        for (const setting of ['disableCommand', 'adminCommand', 'djCommand'] as const) {
+        for (const setting of ['disableCommand', 'botAdminCommand', 'guildAdminCommand', 'djCommand'] as const) {
             const { config, errors } = validate({ [setting]: ['vdef', 'skip', 'nothing', 'Play'] });
 
             assert.deepEqual(config[setting], ['skip']);
@@ -71,9 +71,26 @@ describe('validateCommandConfig', () => {
     });
 
     it('keeps the restriction of a disabled command', () => {
-        const { config, errors } = validate({ disableCommand: ['clear'], adminCommand: ['clear'] });
+        const { config, errors } = validate({ disableCommand: ['clear'], guildAdminCommand: ['clear'] });
 
         assert.deepEqual(errors, []);
-        assert.deepEqual(config.adminCommand, ['clear']);
+        assert.deepEqual(config.guildAdminCommand, ['clear']);
+    });
+
+    it('keeps an entry of several permission settings only where it asks for the most', () => {
+        const { config, errors } = validate({
+            botAdminCommand: ['clear'],
+            guildAdminCommand: ['clear', 'stop'],
+            djCommand: ['clear', 'stop', 'playlist.delete']
+        });
+
+        assert.deepEqual(config.botAdminCommand, ['clear']);
+        assert.deepEqual(config.guildAdminCommand, ['stop']);
+        assert.deepEqual(config.djCommand, ['playlist.delete']);
+        assert.deepEqual(errors, [
+            { setting: 'guildAdminCommand', entry: 'clear', reason: 'already listed in botAdminCommand' },
+            { setting: 'djCommand', entry: 'clear', reason: 'already listed in botAdminCommand' },
+            { setting: 'djCommand', entry: 'stop', reason: 'already listed in guildAdminCommand' }
+        ]);
     });
 });

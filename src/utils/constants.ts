@@ -1,5 +1,5 @@
 import { ActivityType } from 'discord.js';
-import { DJModeEnum, AdminModeEnum } from '../@types/index.js';
+import { DJModeEnum } from '../@types/index.js';
 
 import type { Config } from '../@types/index.js';
 
@@ -60,7 +60,6 @@ const defaultConfig: Config = {
         },
 
         // ----- Admins and DJs -----
-        adminMode               : AdminModeEnum.DYNAMIC,
         admin                   : [],
         clientSecret            : '',
         djMode                  : DJModeEnum.DYNAMIC,
@@ -101,7 +100,8 @@ const defaultConfig: Config = {
     // Command permission settings
     command: {
         disableCommand      : [],
-        adminCommand        : ['blacklist', 'language', 'server', 'status', 'volume-default'],
+        botAdminCommand     : ['blacklist', 'server'],
+        guildAdminCommand   : ['language', 'status', 'volume-default'],
         djCommand           : ['dj', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'],
         requesterOnly       : ['skip'],
         requesterDjBypass   : ['skip']

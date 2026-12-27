@@ -59,16 +59,14 @@ const config = {
         // ----- Admins and DJs -----
 
         /**
-         * How admins are chosen. The users in `admin` are always admins.
-         *   'STATIC'  : only those users
-         *   'DYNAMIC' : also members with the Discord Administrator or Manage Guild permission
+         * Bot admin user IDs (string[]), only they may use `command.botAdminCommand`.
+         * A member with the Discord Administrator or Manage Guild permission is an admin of that server only.
          */
-        adminMode               : 'DYNAMIC',
-        admin                   : [],                   // Admin user IDs (string[])
+        admin                   : [],
         clientSecret            : '',                   // Discord client secret, needed by the OAUTH2 login of the web dashboard
 
         /**
-         * How DJs are chosen. Admins, the users in `dj` and members with `djRoleId` are always DJs.
+         * How DJs are chosen. Bot and server admins, the users in `dj` and members with `djRoleId` are always DJs.
          *   'STATIC'  : only those users
          *   'DYNAMIC' : also the first user to execute a command
          */
@@ -150,18 +148,24 @@ const config = {
          * 'playlist', 'radio',
          * 'ping', 'help', 'language', 'volume-default', 'dj', 'server', 'status', 'nodestatus', 'blacklist'
          *
-         * Subcommands, for adminCommand and djCommand:
+         * Subcommands, for botAdminCommand, guildAdminCommand and djCommand:
          *
          * 'playlist.save', 'playlist.add', 'playlist.play', 'playlist.list', 'playlist.info', 'playlist.delete', 'playlist.remove-track',
          * 'radio.play', 'radio.list', 'radio.add', 'radio.import', 'radio.remove'
          */
 
         disableCommand      : [],                       // Turned off, all commands are on by default
-        adminCommand        : ['blacklist', 'language', 'server', 'status', 'volume-default'],               // Only admins can use these
-        djCommand           : ['dj', 'filter', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'], // Only DJs can use these
 
         /**
-         * Only the user who requested the current song may use these. Admins always can.
+         * Who may use a command. List each one once; a command in several lists asks for the highest of them:
+         * botAdminCommand, then guildAdminCommand, then djCommand.
+         */
+        botAdminCommand     : ['blacklist', 'server'],                          // Only the users in `bot.admin`
+        guildAdminCommand   : ['language', 'status', 'volume-default'],         // Admins of the server, and bot admins
+        djCommand           : ['dj', 'filter', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'], // DJs and admins
+
+        /**
+         * Only the user who requested the current song may use these. The users in `bot.admin` always can.
          * Supported: 'skip', 'seek', 'pause'
          */
         requesterOnly       : ['skip', 'seek', 'pause'],

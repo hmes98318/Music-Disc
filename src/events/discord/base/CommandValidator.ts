@@ -116,22 +116,21 @@ export class CommandValidator {
     ): Promise<ValidationResult> {
         const permissionNames = this.getPermissionCommandNames(bot, source, command);
 
-        if (permissionNames.some((name) =>
-            bot.config.command.adminCommand.includes(name))) {
-            if (!PermissionManager.isAdmin(bot, userId, source.member)) {
-                const username = source instanceof Message ? source.author.username : source.user.username;
-                const content = source instanceof Message ? source.content : `/${source.commandName}`;
-                const lng = bot.guildLanguageManager.get(source.guildId);
+        const adminError = PermissionManager.getAdminError(bot, permissionNames, userId, source.member);
 
-                await source.reply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
-                    allowedMentions: { repliedUser: false }
-                }).catch((error) => {
-                    bot.logger.child('Command').error('Failed to reply', error, { command: content.split(' ')[0], user: username });
-                });
+        if (adminError) {
+            const username = source instanceof Message ? source.author.username : source.user.username;
+            const content = source instanceof Message ? source.content : `/${source.commandName}`;
+            const lng = bot.guildLanguageManager.get(source.guildId);
 
-                return { valid: false, errorSent: true };
-            }
+            await source.reply({
+                embeds: [embeds.textErrorMsg(bot, bot.i18n.t(adminError, { lng }))],
+                allowedMentions: { repliedUser: false }
+            }).catch((error) => {
+                bot.logger.child('Command').error('Failed to reply', error, { command: content.split(' ')[0], user: username });
+            });
+
+            return { valid: false, errorSent: true };
         }
 
         return { valid: true };

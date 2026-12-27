@@ -6,6 +6,7 @@
   "ERROR_NOT_IN_VOICE_CHANNEL": "❌ Nisi povezan na govorni kanal",
   "ERROR_NOT_PLAYING": "❌ Trenutno se ne pušta muzika",
   "ERROR_REQUIRE_ADMIN": "❌ Ova komanda zahteva administratorske privilegije",
+  "ERROR_REQUIRE_BOT_ADMIN": "❌ Ovu komandu mogu koristiti samo administratori bota",
   "ERROR_REQUIRE_DJ": "❌ Ova komanda zahteva DJ privilegije",
   "ERROR_SEND_PRIVATE_MESSAGE": "❌ Ne mogu da ti pošaljem privatnu poruku",
   "ERROR_SLASH_NOT_ENABLE": "❌ Slash komanda nije omogućena",
