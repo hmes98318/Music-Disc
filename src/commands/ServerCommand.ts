@@ -7,11 +7,11 @@ import { DJManager } from '../lib/DjManager.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class ServerCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'server',
             aliases: [],
@@ -31,8 +31,8 @@ export class ServerCommand extends BaseCommand {
             .join('\n\n');
 
         // Get DJ information
-        const player = client.lavashark.getPlayer(context.guild!.id);
-        const djInfo = await DJManager.getDJInfo(bot, client, context.guild!, player || undefined);
+        const player = client.lavashark.getPlayer(context.guildId);
+        const djInfo = await DJManager.getDJInfo(bot, client, context.guild, player || undefined);
         
         // Format DJ role
         const djRoleText = bot.config.bot.djRoleId 

@@ -20,6 +20,7 @@ export enum DashboardButtonId {
 export enum QueueButtonId {
     Previous = 'queue-prev',
     Next = 'queue-next',
+    Refresh = 'queue-refresh',
     Delete = 'queue-delete',
     Clear = 'queue-clear',
 }
@@ -52,13 +53,9 @@ export enum SelectButtonId {
 }
 
 /**
- * Playlist interaction button IDs
+ * Page navigation button IDs for paginated messages
  */
-export enum PlaylistButtonId {
-    ImportCancel = 'playlist-import-cancel',
-    ImportConfirm = 'playlist-import-confirm',
-    InfoNext = 'playlist-info-next',
-    InfoPrevious = 'playlist-info-previous',
-    SaveCancel = 'playlist-save-cancel',
-    SaveConfirm = 'playlist-save-confirm',
+export enum PageButtonId {
+    Next = 'page-next',
+    Previous = 'page-previous',
 }

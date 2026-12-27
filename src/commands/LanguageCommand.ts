@@ -8,10 +8,10 @@ import { getLanguageDisplayName } from '../utils/languageUtils.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 export class LanguageCommand extends BaseCommand {
-    public getMetadata(bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(bot: BaseBot, lng?: string): CommandMetadata {
         const choices = bot.lang.languages.slice(0, 25).map(lang => ({
             name: getLanguageDisplayName(lang),
             value: lang
@@ -45,7 +45,7 @@ export class LanguageCommand extends BaseCommand {
 
         if (!locale) {
             const currentLocale = context.guildId
-                ? (bot.guildLanguageManager?.get(context.guildId) || bot.config.bot.i18n.defaultLocale)
+                ? (bot.guildLanguageManager.get(context.guildId) || bot.config.bot.i18n.defaultLocale)
                 : bot.config.bot.i18n.defaultLocale;
 
             const selectOptions = bot.lang.languages.map(lang => ({
@@ -78,7 +78,7 @@ export class LanguageCommand extends BaseCommand {
         }
 
         if (context.guildId) {
-            bot.guildLanguageManager?.set(context.guildId, locale);
+            bot.guildLanguageManager.set(context.guildId, locale);
         }
 
         if (context.isMessage()) {

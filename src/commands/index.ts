@@ -32,7 +32,7 @@ import { PlaylistCommand } from './PlaylistCommand.js';
 import { RadioCommand } from './RadioCommand.js';
 
 import type { CommandRegistry } from './base/CommandRegistry.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 
 /**
@@ -41,7 +41,7 @@ import type { Bot } from '../@types/index.js';
  * @param registry - Command registry instance
  * @param bot - Bot instance
  */
-export function registerAllCommands(registry: CommandRegistry, bot: Bot): void {
+export function registerAllCommands(registry: CommandRegistry, bot: BaseBot): void {
     // Utility commands
     registry.register(new PingCommand(), bot);
     registry.register(new HelpCommand(), bot);

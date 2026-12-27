@@ -1,8 +1,8 @@
 import i18next from 'i18next';
-import type { ApplicationCommandDataResolvable } from 'discord.js';
+import type { ApplicationCommandOptionData } from 'discord.js';
 
 import type { BaseCommand } from '../commands/base/BaseCommand.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot } from '../@types/index.js';
 
 const VALID_DISCORD_LOCALES = new Set([
     'ar', 'bg', 'cs', 'da', 'de', 'el', 'en-GB', 'en-US', 'es-ES', 'es-419',
@@ -34,11 +34,15 @@ function toDiscordLocale(i18nLocale: string): string | null {
     return VALID_DISCORD_LOCALES.has(targetLocale) ? targetLocale : null;
 }
 
+/** A command or one of its options, in the shape Discord's REST API reads */
+type SlashCommandBody = Record<string, unknown>;
+
 /**
- * Builds clean localized Discord slash command payload using i18next resources automatically
+ * Builds the body that registers the slash commands, localized with the i18next resources
  */
-export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: Bot): ApplicationCommandDataResolvable[] {
-    const resourceStore = (i18next.services as any)?.resourceStore?.data || (i18next as any).store?.data || {};
+export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: BaseBot): SlashCommandBody[] {
+    // Absent until i18next is initialized
+    const resourceStore = i18next.store?.data ?? {};
     const loadedLocales = Object.keys(resourceStore);
     const i18nLocales = loadedLocales.length > 0 ? loadedLocales : (i18next.languages || ['en-US', 'ko-KR']);
 
@@ -67,7 +71,7 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
 
         const localizations: Record<string, string> = {};
         for (const [i18nLocale, discordLocale] of Object.entries(localeMap)) {
-            const localizedValue: string = i18next.t(`commands:${key}`, { lng: i18nLocale }) as unknown as string;
+            const localizedValue: string = String(i18next.t(`commands:${key}`, { lng: i18nLocale }));
             if (localizedValue && localizedValue !== key) {
                 localizations[discordLocale] = localizedValue;
             }
@@ -75,37 +79,37 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
         return Object.keys(localizations).length > 0 ? localizations : undefined;
     };
 
-    const processOption = (opt: any): Record<string, any> => {
+    const processOption = (opt: ApplicationCommandOptionData): SlashCommandBody => {
         const optDescLocalizations = opt.description ? getLocalizations(opt.description) : undefined;
-        const cleanedOpt: Record<string, any> = {
+        const cleanedOpt: SlashCommandBody = {
             name: opt.name,
             description: opt.description,
             type: opt.type,
         };
 
-        if (opt.required !== undefined) cleanedOpt.required = opt.required;
-        if (opt.autocomplete !== undefined) cleanedOpt.autocomplete = opt.autocomplete;
-        if (opt.channelTypes || opt.channel_types) cleanedOpt.channelTypes = opt.channelTypes || opt.channel_types;
-        if (opt.minValue !== undefined || opt.min_value !== undefined) cleanedOpt.minValue = opt.minValue ?? opt.min_value;
-        if (opt.maxValue !== undefined || opt.max_value !== undefined) cleanedOpt.maxValue = opt.maxValue ?? opt.max_value;
-        if (opt.minLength !== undefined || opt.min_length !== undefined) cleanedOpt.minLength = opt.minLength ?? opt.min_length;
-        if (opt.maxLength !== undefined || opt.max_length !== undefined) cleanedOpt.maxLength = opt.maxLength ?? opt.max_length;
+        if ('required' in opt && opt.required !== undefined) cleanedOpt.required = opt.required;
+        if ('autocomplete' in opt && opt.autocomplete !== undefined) cleanedOpt.autocomplete = opt.autocomplete;
+        if ('channel_types' in opt && opt.channel_types) cleanedOpt.channel_types = opt.channel_types;
+        if ('min_value' in opt && opt.min_value !== undefined) cleanedOpt.min_value = opt.min_value;
+        if ('max_value' in opt && opt.max_value !== undefined) cleanedOpt.max_value = opt.max_value;
+        if ('min_length' in opt && opt.min_length !== undefined) cleanedOpt.min_length = opt.min_length;
+        if ('max_length' in opt && opt.max_length !== undefined) cleanedOpt.max_length = opt.max_length;
 
-        if (opt.choices && Array.isArray(opt.choices)) {
-            cleanedOpt.choices = opt.choices.map((choice: any) => {
+        if ('choices' in opt && opt.choices) {
+            cleanedOpt.choices = opt.choices.map((choice) => {
                 const choiceNameLocalizations = choice.name ? getLocalizations(choice.name) : undefined;
                 return choiceNameLocalizations
-                    ? { ...choice, nameLocalizations: choiceNameLocalizations }
+                    ? { ...choice, name_localizations: choiceNameLocalizations }
                     : choice;
             });
         }
 
-        if (opt.options && Array.isArray(opt.options)) {
-            cleanedOpt.options = opt.options.map((subOpt: any) => processOption(subOpt));
+        if ('options' in opt && opt.options) {
+            cleanedOpt.options = opt.options.map((subOpt) => processOption(subOpt));
         }
 
         if (optDescLocalizations) {
-            cleanedOpt.descriptionLocalizations = optDescLocalizations;
+            cleanedOpt.description_localizations = optDescLocalizations;
         }
 
         return cleanedOpt;
@@ -115,21 +119,21 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
         const metadata = cmd.getMetadata(bot);
         const descriptionLocalizations = getLocalizations(metadata.description);
 
-        const options = metadata.options?.map((opt: any) => processOption(opt));
+        const options = metadata.options.map((opt) => processOption(opt));
 
-        const cleanedCommand: Record<string, any> = {
+        const cleanedCommand: SlashCommandBody = {
             name: metadata.name,
             description: metadata.description,
         };
 
         if (descriptionLocalizations) {
-            cleanedCommand.descriptionLocalizations = descriptionLocalizations;
+            cleanedCommand.description_localizations = descriptionLocalizations;
         }
 
-        if (options && options.length > 0) {
+        if (options.length > 0) {
             cleanedCommand.options = options;
         }
 
-        return cleanedCommand as ApplicationCommandDataResolvable;
+        return cleanedCommand;
     });
 }

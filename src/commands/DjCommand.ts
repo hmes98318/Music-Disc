@@ -9,11 +9,11 @@ import { PermissionManager } from '../lib/PermissionManager.js';
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class DjCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'dj',
             aliases: ['adddj'],
@@ -35,7 +35,7 @@ export class DjCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         // Get target user
         let targetUser;
@@ -53,7 +53,7 @@ export class DjCommand extends BaseCommand {
         }
 
         // Check permission for adding DJ - only admins can add/remove DJs
-        if (!PermissionManager.isAdmin(bot, context.user.id, context.member)) {
+        if (!PermissionManager.isGuildAdmin(bot, context.user.id, context.member)) {
             await context.replyEphemeralError(bot, context.t('commands:MESSAGE_DJ_ADMIN_ONLY'));
             return;
         }
@@ -94,7 +94,7 @@ export class DjCommand extends BaseCommand {
 
     private async showDJList(bot: Bot, client: Client, context: CommandContext, player: Player | null): Promise<void> {
         try {
-            const djInfo = await DJManager.getDJInfo(bot, client, context.guild!, player || undefined);
+            const djInfo = await DJManager.getDJInfo(bot, client, context.guild, player || undefined);
             
             let description = context.t('commands:MESSAGE_DJ_LIST_TITLE') + '\n\n';
             
@@ -129,7 +129,7 @@ export class DjCommand extends BaseCommand {
             
             await context.replySuccess(bot, description);
         } catch (error) {
-            bot.logger.error( bot.shardId, `Error showing DJ list: ${error}`);
+            bot.logger.child('Command').error('Failed to show the DJ list', error);
             await context.replyError(bot, context.t('commands:MESSAGE_DJ_LIST_ERROR'));
         }
     }

@@ -1,7 +1,6 @@
-import { Events, GuildMember, Interaction, MessageFlags } from 'discord.js';
+import { Events, MessageFlags } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { embeds } from '../../embeds/index.js';
 import { CommandContext } from '../../commands/base/CommandContext.js';
 import { CommandValidator } from './base/CommandValidator.js';
@@ -15,9 +14,10 @@ import { QueueButtonHandler } from '../../lib/handlers/QueueButtonHandler.js';
 import { LanguageSelectHandler } from '../../lib/handlers/LanguageSelectHandler.js';
 import { NodeSelectHandler } from '../../lib/handlers/NodeSelectHandler.js';
 import { DashboardButtonId, QueueButtonId, MusicButtonId } from '../../@types/index.js';
+import { toAutocompleteChoices } from '../../utils/functions/toAutocompleteChoices.js';
 
-import type { Client } from 'discord.js';
-import type { Bot } from '../../@types/index.js';
+import type { AutocompleteInteraction, ButtonInteraction, Client, Interaction } from 'discord.js';
+import type { Bot, GuildCommandInteraction } from '../../@types/index.js';
 
 
 /**
@@ -30,20 +30,26 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
     }
 
     public async execute(bot: Bot, client: Client, interaction: Interaction): Promise<void> {
-        // Basic validation
-        if (!interaction.guild || !interaction.guild.members) return;
+        // Only interactions in servers are served
+        if (!interaction.inCachedGuild()) return;
         if (interaction.user.bot) return;
-        const isBlacklisted = bot.config.blacklist.includes(interaction.user.id) || (bot.blacklistManager?.has(interaction.user.id) ?? false);
+        const isBlacklisted = bot.config.blacklist.includes(interaction.user.id) || bot.blacklistManager.has(interaction.user.id);
         if (isBlacklisted) return;
 
         if (interaction.isButton()) {
             await this.#handleButtonInteraction(bot, client, interaction);
         }
+        else if (interaction.isAutocomplete()) {
+            await this.#handleAutocomplete(bot, client, interaction);
+        }
         else if (interaction.isStringSelectMenu()) {
+            const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId);
+            if (!maintenanceValidation.valid) return;
+
             await LanguageSelectHandler.handle(bot, client, interaction);
             await NodeSelectHandler.handle(bot, client, interaction);
         }
-        else if (interaction.isCommand() && interaction.inGuild() && interaction.isChatInputCommand()) {
+        else if (interaction.isChatInputCommand()) {
             await this.#handleCommandInteraction(bot, client, interaction);
         }
     }
@@ -52,18 +58,18 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
      * Handle button interactions (dashboard, queue, etc.)
      * @private
      */
-    async #handleButtonInteraction(bot: Bot, client: Client, interaction: Interaction): Promise<void> {
-        if (!interaction.isButton()) return;
-
+    async #handleButtonInteraction(bot: Bot, client: Client, interaction: ButtonInteraction<'cached'>): Promise<void> {
         const isMusicPlayerButton = (Object.values(DashboardButtonId) as string[]).includes(interaction.customId)
             || (Object.values(QueueButtonId) as string[]).includes(interaction.customId)
             || (Object.values(MusicButtonId) as string[]).includes(interaction.customId);
 
         if (!isMusicPlayerButton) return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        const guildMember = interaction.guild!.members.cache.get(interaction.user.id);
-        const voiceChannel = guildMember?.voice.channel;
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guildId);
+        if (!maintenanceValidation.valid) return;
+
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
+        const voiceChannel = interaction.member.voice.channel;
 
         // Validate voice channel
         if (!voiceChannel) {
@@ -72,31 +78,31 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 flags: MessageFlags.Ephemeral,
                 components: []
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
 
-        if (interaction.guild?.members.me?.voice.channel && voiceChannel.id !== interaction.guild.members.me.voice.channelId) {
+        if (interaction.guild.members.me?.voice.channel && voiceChannel.id !== interaction.guild.members.me.voice.channelId) {
             await interaction.reply({
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_NOT_IN_SAME_VOICE_CHANNEL', { lng }))],
                 flags: MessageFlags.Ephemeral,
                 components: []
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
 
         // Get player
-        const player = client.lavashark.getPlayer(interaction.guild!.id);
+        const player = client.lavashark.getPlayer(interaction.guild.id);
 
         if (!player) {
             await interaction.reply({
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_NOT_PLAYING', { lng }))],
                 allowedMentions: { repliedUser: false }
             }).catch((error) => {
-                bot.logger.error( bot.shardId, '[interactionCreate] Error reply: ' + error);
+                bot.logger.child('Command').error('Failed to reply', error);
             });
             return;
         }
@@ -144,6 +150,11 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                     break;
                 }
 
+                case QueueButtonId.Refresh: {
+                    await QueueButtonHandler.handleRefresh(bot, client, interaction, player);
+                    break;
+                }
+
                 case QueueButtonId.Delete: {
                     await QueueButtonHandler.handleDelete(bot, client, interaction, player);
                     break;
@@ -156,7 +167,24 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             }
         }
         catch (error) {
-            bot.logger.error( bot.shardId, '[interactionCreate] Dashboard error: ' + error);
+            bot.logger.child('Command').error('Dashboard button failed', error);
+        }
+    }
+
+    /**
+     * Suggest values for the option the user is typing
+     * @private
+     */
+    async #handleAutocomplete(bot: Bot, client: Client, interaction: AutocompleteInteraction<'cached'>): Promise<void> {
+        const cmd = client.commands.get(interaction.commandName);
+        if (!cmd) return;
+
+        try {
+            const values = cmd.getSuggestions(bot, interaction.guildId);
+            await interaction.respond(toAutocompleteChoices(values, interaction.options.getFocused()));
+        } catch (error) {
+            // Discord drops the request after 3 seconds, the user just types the name
+            bot.logger.child('Command').warn('Failed to suggest values', { command: interaction.commandName, reason: String(error) });
         }
     }
 
@@ -164,10 +192,8 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
      * Handle slash command interactions
      * @private
      */
-    async #handleCommandInteraction(bot: Bot, client: Client, interaction: Interaction): Promise<void> {
-        if (!interaction.isChatInputCommand()) return;
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+    async #handleCommandInteraction(bot: Bot, client: Client, interaction: GuildCommandInteraction): Promise<void> {
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
 
         // Check if slash commands are enabled
         if (!bot.config.bot.slashCommand) {
@@ -175,7 +201,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_SLASH_NOT_ENABLE', { lng }))],
                 allowedMentions: { repliedUser: false }
             }).catch((error) => {
-                bot.logger.error( bot.shardId, `[interactionCreate] Error reply: (${interaction.user.username} : /${interaction.commandName}) ${error}`);
+                bot.logger.child('Command').error('Failed to reply', error, { command: interaction.commandName, userId: interaction.user.id });
             });
             return;
         }
@@ -191,6 +217,10 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             interaction.channelId
         );
         if (!channelValidation.valid) return;
+
+        // Nothing runs during maintenance, whoever asks
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, interaction, interaction.guild.id);
+        if (!maintenanceValidation.valid) return;
 
         // Validate admin permission
         const adminValidation = await CommandValidator.validateAdminPermission(
@@ -209,8 +239,8 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             interaction,
             cmd,
             interaction.user.id,
-            interaction.member as GuildMember,
-            interaction.guild!.id
+            interaction.member,
+            interaction.guild.id
         );
         if (!djValidation.valid) return;
 
@@ -220,24 +250,26 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             client,
             interaction,
             cmd,
-            interaction.member as GuildMember,
-            interaction.guild!.id
+            interaction.member,
+            interaction.guild.id
         );
         if (!voiceValidation.valid) return;
 
         // Log command execution
-        const guildMember = interaction.guild!.members.cache.get(interaction.user.id);
-        bot.logger.discord(
-            bot.shardId,
-            `[interactionCreate] (${cst.color.grey}${guildMember?.guild.name}${cst.color.white}) ${interaction.user.username} : /${interaction.commandName}`
-        );
+        bot.logger.child('Command').info('Slash command', {
+            command: interaction.commandName,
+            guild: interaction.guild.name,
+            guildId: interaction.guildId,
+            user: interaction.user.username,
+            userId: interaction.user.id
+        });
 
         // Ensure guild cache
         const cacheValidation = await CommandValidator.ensureGuildCache(
             bot,
             client,
             interaction,
-            interaction.guildId!,
+            interaction.guildId,
             interaction.user.id
         );
         if (!cacheValidation.valid) return;
@@ -246,7 +278,7 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
         try {
             await interaction.deferReply();
         } catch (error) {
-            bot.logger.error( bot.shardId, '[interactionCreate] Error deferReply: ' + error);
+            bot.logger.child('Command').error('Failed to defer the reply', error);
             return;
         }
 
@@ -255,10 +287,10 @@ export class InteractionCreateEvent extends BaseDiscordEvent<Events.InteractionC
             const context = new CommandContext(bot, interaction);
             await cmd.execute(bot, client, context);
         } catch (error) {
-            bot.logger.error( bot.shardId, `[interactionCreate] Error executing command /${interaction.commandName}: ${error}`);
+            bot.logger.child('Command').error('Command failed', error, { command: interaction.commandName });
             if (interaction.deferred) {
                 await interaction.editReply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_PLAY_MUSIC', { lng, reason: 'Command Execution Error' }))],
+                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_COMMAND_EXECUTION', { lng }))],
                 }).catch(() => {});
             }
         }

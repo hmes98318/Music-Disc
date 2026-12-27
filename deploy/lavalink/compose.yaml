@@ -1,0 +1,45 @@
+# A Lavalink node with yt-cipher, without the bot, see README.md.
+
+name: lavalink
+
+services:
+  yt-cipher:
+    image: ghcr.io/kikkia/yt-cipher:master
+    pull_policy: always   # Pull the newest image on every `docker compose up`
+    container_name: yt-cipher
+    restart: unless-stopped
+    environment:
+      API_TOKEN: "yt-cipher-token"
+    networks:
+      - lavalink
+    ports:
+      - "8001:8001"
+
+  lavalink:
+    image: fredboat/lavalink:4.3.0
+    container_name: lavalink_1
+    restart: unless-stopped
+    environment:
+      _JAVA_OPTIONS: "-Xmx6G"                          # Java options
+      SERVER_PORT: "2333"                              # Lavalink server port
+      LAVALINK_SERVER_PASSWORD: "youshallnotpass"      # Lavalink password
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml   # mount application.yml for lavalink
+      - ./plugins/:/opt/Lavalink/plugins/                 # plugins for lavalink
+    networks:
+      - lavalink
+    ports:
+      - "2333:2333"
+    depends_on:
+      - yt-cipher
+    healthcheck:
+      # `GET /version` answers 200 once Lavalink is ready, and needs the password (`$$` reads it in the container)
+      test: ["CMD-SHELL", 'curl -fsS --max-time 4 -o /dev/null -H "Authorization: $$LAVALINK_SERVER_PASSWORD" http://localhost:$$SERVER_PORT/version']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m        # The first start downloads the plugins, a slow one is not a failure
+
+networks:
+  lavalink:
+    name: lavalink

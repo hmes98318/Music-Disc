@@ -5,6 +5,7 @@ import path from 'path';
 import { LoginTypeEnum } from '../../@types/index.js';
 import { problem } from './http.js';
 import { AuthMiddleware } from './middleware/AuthMiddleware.js';
+import { ErrorMiddleware } from './middleware/ErrorMiddleware.js';
 import { AuthRouter } from './routes/AuthRouter.js';
 import { BotInfoRouter } from './routes/BotInfoRouter.js';
 import { LocalNodeRouter } from './routes/LocalNodeRouter.js';
@@ -13,12 +14,15 @@ import { MaintenanceRouter } from './routes/MaintenanceRouter.js';
 import { MediaRouter } from './routes/MediaRouter.js';
 import { NodeRouter } from './routes/NodeRouter.js';
 import { ServerRouter } from './routes/ServerRouter.js';
+import { ShardRouter } from './routes/ShardRouter.js';
 
+import type { Server } from 'http';
 import type { Application } from 'express';
-import type { ShardingManager } from 'discord.js';
-import type { Bot } from '../../@types/index.js';
+import type { BaseBot } from '../../@types/index.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
+import type { ShardSupervisor } from '../shard/ShardSupervisor.js';
 import type { SessionManager } from '../session-manager/SessionManager.js';
+import type { LogStore } from '../logger/LogStore.js';
 import type { RouterDependencies } from './routes/BaseRouter.js';
 
 
@@ -42,29 +46,32 @@ import type { RouterDependencies } from './routes/BaseRouter.js';
  */
 export class ApiServer {
     readonly #app: Application;
-    readonly #bot: Bot;
+    readonly #bot: BaseBot;
     readonly #port: number;
     readonly #authMiddleware: AuthMiddleware;
     readonly #deps: RouterDependencies;
+    #server: Server | null = null;
 
     /** Absolute path to the compiled Nuxt dashboard static output. */
     static readonly DASHBOARD_DIST = path.join(process.cwd(), 'dashboard', '.output', 'public');
 
     constructor(
-        bot: Bot,
-        shardManager: ShardingManager,
+        bot: BaseBot,
+        shardSupervisor: ShardSupervisor,
         localNodeController: LocalNodeController,
         sessionManager: SessionManager,
+        logStore: LogStore,
     ) {
         this.#app = express();
         this.#bot = bot;
         this.#port = bot.config.webDashboard.port || 33333;
         this.#authMiddleware = new AuthMiddleware(sessionManager);
-        this.#deps = { bot, shardManager, localNodeController, sessionManager };
+        this.#deps = { bot, shardSupervisor, localNodeController, sessionManager, logStore };
 
         this.#setupMiddleware();
         this.#registerRoutes();
         this.#setupStaticFallback();
+        this.#setupErrorHandler();
     }
 
     // -------------------------------------------------------------------------
@@ -76,12 +83,26 @@ export class ApiServer {
      * Returns a Promise that resolves once the server is ready.
      */
     public listen(): Promise<void> {
-        return new Promise((resolve) => {
-            this.#app.listen(this.#port, () => {
-                this.#bot.logger.api( `Server start listening port on ${this.#port}`);
+        return new Promise((resolve, reject) => {
+            // Express reports a port that cannot be opened to this callback
+            this.#server = this.#app.listen(this.#port, (error) => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
+
+                this.#bot.logger.child('Api').info('Listening', { port: this.#port });
                 resolve();
             });
         });
+    }
+
+    /**
+     * Stop listening and drop the open connections
+     */
+    public close(): void {
+        this.#server?.close();
+        this.#server?.closeAllConnections();
     }
 
     // -------------------------------------------------------------------------
@@ -116,9 +137,8 @@ export class ApiServer {
         // and forward them to the actual API callback handler.
         if (this.#bot.config.webDashboard.loginType === LoginTypeEnum.OAUTH2) {
             this.#app.get('/login', (req, res, next) => {
-                if (req.query['code'] && req.query['state']) {
-                    const code = req.query['code'] as string;
-                    const state = req.query['state'] as string;
+                const { code, state } = req.query;
+                if (typeof code === 'string' && typeof state === 'string' && code && state) {
                     res.redirect(
                         `/api/auth/oauth2/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
                     );
@@ -132,10 +152,19 @@ export class ApiServer {
         this.#app.use('/api/bot', auth, new BotInfoRouter(this.#deps).getRouter());
         this.#app.use('/api/nodes', auth, new NodeRouter(this.#deps).getRouter());
         this.#app.use('/api/servers', auth, new ServerRouter(this.#deps).getRouter());
+        this.#app.use('/api/shards', auth, new ShardRouter(this.#deps).getRouter());
         this.#app.use('/api/localnode', auth, new LocalNodeRouter(this.#deps).getRouter());
         this.#app.use('/api/logs', auth, new LoggerRouter(this.#deps).getRouter());
         this.#app.use('/api/maintenance', auth, new MaintenanceRouter(this.#deps).getRouter());
         this.#app.use('/api/media', auth, new MediaRouter(this.#deps).getRouter());
+    }
+
+    /**
+     * Answer the errors of every handler above. Has to be registered last.
+     * @private
+     */
+    #setupErrorHandler(): void {
+        this.#app.use(new ErrorMiddleware(this.#deps.bot.logger.child('Api')).handle());
     }
 
     /**

@@ -26,12 +26,14 @@ export const useServersStore = defineStore('servers', () => {
         totalItems: 0,
         totalPages: 0,
     });
+    const offlineShardIds = ref<number[]>([]);
     const loading = ref(false);
     const error = ref('');
     const page = ref(1);
     const pageSize = ref(24);
     const guildIdFilter = ref('');
     const playingFilter = ref<boolean | undefined>(undefined);
+    const shardIdFilter = ref<number | undefined>(undefined);
     /** Unix timestamp (ms) of the last successful fetch, or null if never fetched. */
     const fetchedAt = ref<number | null>(null);
 
@@ -50,9 +52,11 @@ export const useServersStore = defineStore('servers', () => {
                 pageSize: pageSize.value,
                 guildId: guildIdFilter.value || undefined,
                 playing: playingFilter.value,
+                shardId: shardIdFilter.value,
             });
             items.value = result.items;
             pagination.value = result.pagination;
+            offlineShardIds.value = result.offlineShardIds;
             fetchedAt.value = Date.now();
             error.value = '';
         } catch {
@@ -66,9 +70,10 @@ export const useServersStore = defineStore('servers', () => {
         page.value = p;
     }
 
-    function setFilters(options: { guildId?: string; playing?: boolean | undefined }): void {
+    function setFilters(options: { guildId?: string; playing?: boolean | undefined; shardId?: number | undefined }): void {
         guildIdFilter.value = options.guildId ?? '';
         playingFilter.value = options.playing;
+        shardIdFilter.value = options.shardId;
         // Reset to page 1 when filters change
         page.value = 1;
     }
@@ -76,12 +81,14 @@ export const useServersStore = defineStore('servers', () => {
     return {
         items,
         pagination,
+        offlineShardIds,
         loading,
         error,
         page,
         pageSize,
         guildIdFilter,
         playingFilter,
+        shardIdFilter,
         fetchedAt,
         isStale,
         fetch,

@@ -6,11 +6,11 @@ import { CommandCategory } from '../@types/index.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class LoopCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'loop',
             aliases: ['lp'],
@@ -46,7 +46,7 @@ export class LoopCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
         const metadata = this.getMetadata(bot);
 
         if (!player || !player.playing) {

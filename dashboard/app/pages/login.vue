@@ -1,21 +1,21 @@
 <template>
-    <div class="w-full max-w-[400px] rounded-2xl bg-panel p-12 shadow-xl">
+    <div class="w-full max-w-[400px] rounded-xl bg-bg p-10 shadow-2xl">
         <!-- Brand -->
         <div class="mb-8 flex flex-col items-center gap-3 text-center">
-            <img src="/imgs/logo/logo2.svg" alt="Music Disc Logo" class="size-16 rounded-lg" />
-            <h1 class="font-display text-3xl font-extrabold tracking-tight text-snow">Music Disc</h1>
+            <img src="/imgs/logo/logo2.svg" alt="" class="size-16 rounded-lg" />
+            <h1 class="text-3xl font-bold text-header">Music Disc</h1>
         </div>
 
         <!-- Page loading -->
         <div v-if="pageLoading" class="flex min-h-[180px] items-center justify-center">
-            <span class="inline-block size-8 animate-spin rounded-full border-[3px] border-line border-t-blurple" />
+            <span class="spinner" />
         </div>
 
         <!-- OAuth2 login -->
         <template v-else-if="loginMode === 'oauth2'">
             <button
                 type="button"
-                class="flex w-full items-center justify-center gap-3 rounded-xl bg-blurple px-4 py-3.5 text-[15px] font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
+                class="btn btn-primary !h-12 !text-[15px] w-full"
                 :disabled="loading"
                 @click="handleOAuth2Login"
             >
@@ -30,43 +30,38 @@
                 />
                 <span v-else>{{ $t('login.loginWithDiscord') }}</span>
             </button>
-            <p v-if="errorMsg" class="mt-3 text-center text-sm text-danger">{{ errorMsg }}</p>
         </template>
 
         <!-- Credentials login -->
         <template v-else>
             <form class="flex flex-col gap-4" @submit.prevent="handleLogin">
                 <div class="flex flex-col gap-2">
-                    <label class="text-[13px] font-medium text-sub" for="username">{{ $t('login.username') }}</label>
+                    <label class="text-[13px] font-semibold text-sub" for="username">{{ $t('login.username') }}</label>
                     <input
                         id="username"
                         v-model="username"
                         type="text"
-                        class="w-full rounded-lg border border-line bg-input-bg px-4 py-2.5 text-base text-snow outline-none placeholder:text-muted focus:border-blurple"
-                        :placeholder="$t('login.username')"
+                        class="field !h-11 w-full"
                         autocomplete="username"
                         required
                     />
                 </div>
 
                 <div class="flex flex-col gap-2">
-                    <label class="text-[13px] font-medium text-sub" for="password">{{ $t('login.password') }}</label>
+                    <label class="text-[13px] font-semibold text-sub" for="password">{{ $t('login.password') }}</label>
                     <input
                         id="password"
                         v-model="password"
                         type="password"
-                        class="w-full rounded-lg border border-line bg-input-bg px-4 py-2.5 text-base text-snow outline-none placeholder:text-muted focus:border-blurple"
-                        :placeholder="$t('login.password')"
+                        class="field !h-11 w-full"
                         autocomplete="current-password"
                         required
                     />
                 </div>
 
-                <p v-if="errorMsg" class="text-center text-sm text-danger">{{ errorMsg }}</p>
-
                 <button
                     type="submit"
-                    class="mt-2 flex w-full items-center justify-center rounded-xl bg-blurple px-4 py-3.5 text-[15px] font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
+                    class="btn btn-primary mt-2 !h-12 !text-[15px] w-full"
                     :disabled="loading"
                 >
                     <span
@@ -96,8 +91,15 @@ const pageLoading = ref(true);
 const loginMode = ref<'credentials' | 'oauth2'>('credentials');
 const username = ref('');
 const password = ref('');
-const errorMsg = ref('');
+const toast = useToast();
 const loading = ref(false);
+
+/** One toast for signing in: a new attempt takes away what the last one said */
+const TOAST_KEY = 'login';
+
+function reportError(message: string): void {
+    toast.show({ key: TOAST_KEY, tone: 'danger', message });
+}
 
 onMounted(async () => {
     try {
@@ -112,20 +114,22 @@ onMounted(async () => {
     }
 
     const oauth2Error = Array.isArray(route.query.oauth2Error) ? route.query.oauth2Error[0] : route.query.oauth2Error;
-    if (oauth2Error) errorMsg.value = oauth2ErrorMessage(oauth2Error ?? '');
+    if (oauth2Error) reportError(oauth2ErrorMessage(oauth2Error));
+    // Discord itself comes back with `error` when the user does not authorize
+    else if (route.query.error) reportError(t('login.oauth2.code_missing'));
 
     try {
         const config = await api.getAuthConfig();
         loginMode.value = config.loginMode;
     } catch {
-        errorMsg.value = t('login.configLoadFailed');
+        reportError(t('login.configLoadFailed'));
     } finally {
         pageLoading.value = false;
     }
 });
 
 async function handleLogin() {
-    errorMsg.value = '';
+    toast.dismiss(TOAST_KEY);
     loading.value = true;
     try {
         await api.createSession(username.value, password.value);
@@ -133,11 +137,11 @@ async function handleLogin() {
         router.replace('/');
     } catch (error) {
         if (error instanceof ApiError && error.status === 429) {
-            errorMsg.value = t('login.ipBlocked');
+            reportError(t('login.ipBlocked'));
         } else if (error instanceof ApiError && error.isUnauthorized) {
-            errorMsg.value = t('login.invalidCredentials');
+            reportError(t('login.invalidCredentials'));
         } else {
-            errorMsg.value = t('login.loginFailed');
+            reportError(t('login.loginFailed'));
         }
     } finally {
         loading.value = false;
@@ -145,14 +149,13 @@ async function handleLogin() {
 }
 
 async function handleOAuth2Login() {
-    errorMsg.value = '';
+    toast.dismiss(TOAST_KEY);
     loading.value = true;
     try {
         const authorization = await api.createOAuth2AuthorizationUrl();
         window.location.assign(authorization.oauth2AuthorizationUrl);
     } catch (error) {
-        errorMsg.value =
-            error instanceof ApiError && error.detail ? error.detail : t('login.discordLoginUnable');
+        reportError(error instanceof ApiError && error.detail ? error.detail : t('login.discordLoginUnable'));
     } finally {
         loading.value = false;
     }

@@ -64,6 +64,11 @@ export class ButtonsBuilder {
             .setEmoji(cst.button.emoji.next)
             .setStyle(ButtonStyle.Secondary);
 
+        const refreshButton = new ButtonBuilder()
+            .setCustomId(QueueButtonId.Refresh)
+            .setEmoji(cst.button.emoji.refresh)
+            .setStyle(ButtonStyle.Secondary);
+
         const delButton = new ButtonBuilder()
             .setCustomId(QueueButtonId.Delete)
             .setLabel(i18next.t(cst.button.label.delete, { lng }))
@@ -75,6 +80,6 @@ export class ButtonsBuilder {
             .setStyle(ButtonStyle.Danger);
 
         return new ActionRowBuilder<ButtonBuilder>()
-            .addComponents(prevButton, nextButton, delButton, clsButton);
+            .addComponents(prevButton, nextButton, refreshButton, delButton, clsButton);
     }
 }

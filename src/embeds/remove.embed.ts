@@ -1,10 +1,10 @@
-import { EmbedBuilder, HexColorString } from 'discord.js';
+import { EmbedBuilder } from 'discord.js';
 import type { Bot } from '../@types/index.js';
 
 
 const removeList = (bot: Bot, nowPlaying: string, queueList: string, repeatMode: string, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(bot.i18n.t('embeds:REMOVE_LIST_TITLE', { lng }))
         .addFields({ name: nowPlaying, value: queueList })
         .setTimestamp()
@@ -15,7 +15,7 @@ const removeList = (bot: Bot, nowPlaying: string, queueList: string, repeatMode:
 
 const removeTrack = (bot: Bot, musicTitle: string, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.success as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.success)
         .setTitle(bot.i18n.t('embeds:REMOVE_TRACK_TITLE', { lng }))
         .setDescription(musicTitle)
         .setTimestamp();

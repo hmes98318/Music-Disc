@@ -1,36 +1,37 @@
 <template>
-    <div>
-        <h1 class="mb-6 font-display text-xl font-extrabold tracking-wide text-snow">{{ $t('common.maintenance') }}</h1>
+    <AppPage :title="$t('common.maintenance')">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <PageSection :title="$t('maintenance.modeTitle')">
+                <template #meta>
+                    <StatusDot
+                        v-if="modeEnabled !== null"
+                        class="font-normal"
+                        :tone="modeEnabled ? 'warning' : 'offline'"
+                        :label="modeEnabled ? $t('maintenance.modeOn') : $t('maintenance.modeOff')"
+                    />
+                </template>
+                <p class="mb-4 text-sm text-sub">{{ $t('maintenance.modeDesc') }}</p>
+                <button
+                    type="button"
+                    class="btn"
+                    :class="modeEnabled ? 'btn-secondary' : 'btn-warning'"
+                    :disabled="modeLoading || modeEnabled === null"
+                    @click="toggleMode"
+                >
+                    <ButtonLabel :loading="modeLoading">
+                        {{ modeEnabled ? $t('maintenance.disableMode') : $t('maintenance.enableMode') }}
+                    </ButtonLabel>
+                </button>
+            </PageSection>
 
-        <div class="max-w-140 rounded-2xl bg-panel p-8 shadow">
-            <h2 class="mb-1 text-[13px] font-semibold tracking-wide text-muted">{{ $t('maintenance.noticeTitle') }}</h2>
-            <p class="mb-6 text-sm leading-relaxed text-sub">
-                {{ $t('maintenance.noticeDesc') }}
-            </p>
-
-            <button
-                class="flex items-center gap-2 rounded-xl bg-blurple px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blurple-dark disabled:opacity-50"
-                :disabled="loading"
-                @click="sendNotice"
-            >
-                <span
-                    v-if="loading"
-                    class="inline-block size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                />
-                <Icon v-else name="lucide:megaphone" class="size-4" />
-                {{ $t('maintenance.sendNotice') }}
-            </button>
-
-            <p
-                v-if="resultMsg"
-                class="mt-4 flex items-center gap-2 text-sm"
-                :class="resultSuccess ? 'text-online' : 'text-danger'"
-            >
-                <Icon :name="resultSuccess ? 'lucide:check-circle' : 'lucide:alert-circle'" class="size-4 shrink-0" />
-                {{ resultMsg }}
-            </p>
+            <PageSection :title="$t('maintenance.noticeTitle')">
+                <p class="mb-4 text-sm text-sub">{{ $t('maintenance.noticeDesc') }}</p>
+                <button type="button" class="btn btn-primary" :disabled="loading" @click="sendNotice">
+                    <ButtonLabel :loading="loading">{{ $t('maintenance.sendNotice') }}</ButtonLabel>
+                </button>
+            </PageSection>
         </div>
-    </div>
+    </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -40,10 +41,53 @@ import { useConfirm } from '~/composables/useConfirm';
 const api = useApi();
 const { confirm } = useConfirm();
 const { t } = useI18n();
+const toast = useToast();
 
 const loading = ref(false);
-const resultMsg = ref('');
-const resultSuccess = ref(true);
+
+// null until the state is known, so the button never offers the wrong action
+const modeEnabled = ref<boolean | null>(null);
+const modeLoading = ref(false);
+
+async function loadMode() {
+    try {
+        modeEnabled.value = (await api.getMaintenanceMode()).enabled;
+    } catch {
+        toast.danger(t('maintenance.modeLoadFailed'));
+    }
+}
+
+async function toggleMode() {
+    const enable = !modeEnabled.value;
+    const confirmed = await confirm({
+        title: t(enable ? 'maintenance.enableConfirmTitle' : 'maintenance.disableConfirmTitle'),
+        message: t(enable ? 'maintenance.enableConfirmMessage' : 'maintenance.disableConfirmMessage'),
+        confirmLabel: t('common.apply'),
+        cancelLabel: t('common.cancel'),
+    });
+    if (!confirmed) return;
+
+    modeLoading.value = true;
+
+    try {
+        const result = await api.setMaintenanceMode(enable);
+        modeEnabled.value = result.enabled;
+        // The shards that are not running apply the saved mode when they start
+        if (result.pendingShardIds.length > 0) {
+            toast.warning(t('maintenance.modeNotApplied', { shards: result.pendingShardIds.join(', ') }));
+        } else {
+            toast.success(t(enable ? 'maintenance.modeEnabled' : 'maintenance.modeDisabled'));
+        }
+    } catch {
+        // The mode is only saved when the request succeeds: show what is stored
+        await loadMode();
+        toast.danger(t('maintenance.modeFailed'));
+    } finally {
+        modeLoading.value = false;
+    }
+}
+
+onMounted(loadMode);
 
 async function sendNotice() {
     const confirmed = await confirm({
@@ -55,15 +99,16 @@ async function sendNotice() {
     if (!confirmed) return;
 
     loading.value = true;
-    resultMsg.value = '';
 
     try {
         const res = await api.createMaintenanceNotice();
-        resultMsg.value = t('maintenance.noticeSent', { count: res.sentGuildCount });
-        resultSuccess.value = true;
+        if (res.offlineShardIds.length > 0) {
+            toast.warning(t('maintenance.noticeSentPartial', { count: res.sentGuildCount, shards: res.offlineShardIds.join(', ') }));
+        } else {
+            toast.success(t('maintenance.noticeSent', { count: res.sentGuildCount }));
+        }
     } catch {
-        resultMsg.value = t('maintenance.noticeFailed');
-        resultSuccess.value = false;
+        toast.danger(t('maintenance.noticeFailed'));
     } finally {
         loading.value = false;
     }

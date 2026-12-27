@@ -14,8 +14,23 @@ export async function setIdleVoiceStatus(bot: Bot, client: Client, voiceChannelI
 
 
 /**
+ * Clear the voice channel status set by the bot.
+ * Does nothing when voice statuses are not configured, so a status set by
+ * someone else is left alone.
+ *
+ * Discord rejects the change (50013 Missing Permissions) once the bot has left
+ * the channel, so call this while the player is still connected.
+ */
+export async function clearVoiceStatus(bot: Bot, client: Client, voiceChannelId: string): Promise<void> {
+    const { voiceStatusEmojis, voiceStatusIdleText } = bot.config.bot;
+    if (voiceStatusEmojis.length === 0 && !voiceStatusIdleText) return;
+    await setVoiceChannelStatus(bot, client, voiceChannelId, null);
+}
+
+
+/**
  * Set or clear voice channel status
- * Uses discord.js VoiceChannel.setStatus() if available, falls back to REST API
+ * discord.js has no method for it, so this calls the REST API
  */
 export async function setVoiceChannelStatus(
     bot: Bot,
@@ -24,17 +39,10 @@ export async function setVoiceChannelStatus(
     status: string | null
 ): Promise<void> {
     try {
-        const channel = client.channels.cache.get(voiceChannelId);
-
-        if (channel?.isVoiceBased() && 'setStatus' in channel) {
-            await (channel as any).setStatus(status ?? '');
-        } else {
-            // Fallback to REST API
-            await (client.rest as any).put(`/channels/${voiceChannelId}/voice-status`, {
-                body: { status: status ?? '' }
-            });
-        }
+        await client.rest.put(`/channels/${voiceChannelId}/voice-status`, {
+            body: { status: status ?? '' }
+        });
     } catch (error) {
-        bot.logger.log( bot.shardId, `[VoiceStatus] Failed to set status: ${error}`);
+        bot.logger.child('VoiceStatus').warn('Failed to set the status', { reason: String(error) });
     }
 }

@@ -4,16 +4,16 @@ import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { PermissionManager } from '../lib/PermissionManager.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 /**
  * Pause command - Pauses music playback
  */
 export class PauseCommand extends BaseCommand {
-    getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'pause',
             aliases: [],
@@ -28,7 +28,7 @@ export class PauseCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guildId!);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.playing) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
@@ -46,9 +46,7 @@ export class PauseCommand extends BaseCommand {
             const userId = context.isMessage() ? context.getMessage().author.id : context.getInteraction().user.id;
             const isRequester = currentTrack?.requester?.id === userId;
             const isAdmin = bot.config.bot.admin.includes(userId);
-            const member = context.isMessage()
-                ? context.getMessage().member as GuildMember | null
-                : context.getInteraction().member as GuildMember | null;
+            const member = context.member;
             const isDJ = PermissionManager.hasDJCommandPermission(bot, userId, member, player);
             const canDJBypass = bot.config.command.requesterDjBypass.includes('pause') && isDJ;
             if (!isRequester && !isAdmin && !canDJBypass) {

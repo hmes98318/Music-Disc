@@ -5,6 +5,7 @@ import { DJManager } from './DjManager.js';
 import { DJModeEnum } from '../@types/index.js';
 import { ButtonsBuilder } from './builders/ButtonsBuilder.js';
 
+import type { Logger } from './logger/Logger.js';
 import type { Player, Track } from 'lavashark';
 import type { Bot } from '../@types/index.js';
 import type { Client, SendableChannels } from 'discord.js';
@@ -18,12 +19,14 @@ type DashboardTarget = ChatInputCommandInteraction | Message | SendableChannels;
  * Handles initialization, updates, and cleanup of dashboard messages
  */
 export class DashboardManager {
+    readonly #log: Logger;
     readonly #bot: Bot;
     readonly #client: Client;
     readonly #updatePromises = new Map<string, Promise<void>>();
 
     constructor(bot: Bot, client: Client) {
         this.#bot = bot;
+        this.#log = bot.logger.child('Dashboard');
         this.#client = client;
     }
 
@@ -36,6 +39,10 @@ export class DashboardManager {
         target: DashboardTarget,
         player: Player
     ): Promise<void> {
+        if (this.#client.shutdown.isActive) {
+            return;
+        }
+
         return this.#enqueue(
             player,
             () => this.#performInitialize(target, player),
@@ -46,6 +53,11 @@ export class DashboardManager {
         target: DashboardTarget,
         player: Player
     ): Promise<void> {
+        // The player may be stopped while this waited for its turn
+        if (this.#isStopped(player)) {
+            return;
+        }
+
         let channel: SendableChannels | null;
 
         if (target instanceof Message) {
@@ -69,7 +81,7 @@ export class DashboardManager {
             player.dashboardMsg = null;
         }
 
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
 
         // Remove stale dashboards from earlier sessions (e.g. after a bot
         // restart the in-memory reference is gone) so only the new one stays
@@ -93,14 +105,29 @@ export class DashboardManager {
     }
 
     /**
+     * Whether the player was stopped, which can happen while an operation waits for its turn
+     */
+    #isStopped(player: Player): boolean {
+        return this.#client.lavashark.getPlayer(player.guildId) !== player;
+    }
+
+    /**
      * Update dashboard with current track and player state (smart edit or re-send to bottom)
      */
     public async update(player: Player, track: Track): Promise<void> {
+        if (this.#client.shutdown.isActive) {
+            return;
+        }
+
         return this.#enqueue(player, () => this.#performUpdate(player, track));
     }
 
     async #performUpdate(player: Player, track: Track): Promise<void> {
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        if (this.#isStopped(player)) {
+            return;
+        }
+
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
         let subtitle = await this.#buildSubtitle(player, track, lng);
         const buttons = ButtonsBuilder.createDashboardButtons(player, lng);
 
@@ -120,7 +147,7 @@ export class DashboardManager {
             (cachedChannel?.isSendable() ? cachedChannel : null);
 
         if (!channel) {
-            this.#bot.logger.error(this.#bot.shardId, 'Dashboard update called but channel is missing or invalid');
+            this.#log.error('The channel of the dashboard is missing or invalid');
             return;
         }
 
@@ -131,7 +158,7 @@ export class DashboardManager {
                 safeTitle,
                 subtitle,
                 track.uri,
-                track.thumbnail!
+                track.thumbnail
             )],
             components: [buttons]
         };
@@ -174,8 +201,21 @@ export class DashboardManager {
         try {
             player.dashboardMsg = await channel.send(embedPayload);
         } catch (error) {
-            this.#bot.logger.error(this.#bot.shardId, 'Dashboard update error: ' + error);
+            this.#log.error('Failed to update the dashboard', error);
         }
+    }
+
+    /**
+     * Delete the dashboard message and wait until it is gone.
+     * Serialized with updates, so a queued update cannot bring it back.
+     */
+    public async remove(player: Player): Promise<void> {
+        return this.#enqueue(player, async () => {
+            const message = player.dashboardMsg;
+            player.dashboardMsg = null;
+            // It may already be deleted by someone else
+            await message?.delete().catch(() => {});
+        });
     }
 
     /**
@@ -193,7 +233,7 @@ export class DashboardManager {
             return;
         }
 
-        const lng = this.#bot.guildLanguageManager?.get(player.guildId);
+        const lng = this.#bot.guildLanguageManager.get(player.guildId);
 
         try {
             await player.dashboardMsg.edit({
@@ -201,7 +241,7 @@ export class DashboardManager {
                 components: []
             });
         } catch (error) {
-            this.#bot.logger.error( this.#bot.shardId, 'Dashboard destroy error: ' + error);
+            this.#log.error('Failed to delete the dashboard', error);
         }
     }
 
@@ -217,10 +257,7 @@ export class DashboardManager {
         const previous = this.#updatePromises.get(guildId) ?? Promise.resolve();
         const current = previous.then(operation);
         const queueTail = current.catch((error) => {
-            this.#bot.logger.error(
-                this.#bot.shardId,
-                `[DashboardManager] Operation failed for guild ${guildId}: ${error}`,
-            );
+            this.#log.error('Dashboard operation failed', error, { guildId });
         });
         this.#updatePromises.set(guildId, queueTail);
 
@@ -241,7 +278,7 @@ export class DashboardManager {
 
         const currentVolume = player.volume ??
             player.setting?.volume ??
-            this.#bot.guildVolumeManager?.get(player.guildId) ??
+            this.#bot.guildVolumeManager.get(player.guildId) ??
             this.#bot.config.bot.volume.default;
 
         let subtitle = this.#bot.i18n.t('embeds:DASHBOARD_SUBTITLE', {

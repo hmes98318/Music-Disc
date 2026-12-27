@@ -17,6 +17,11 @@ export default defineNuxtConfig({
 
     modules: ['@pinia/nuxt', '@nuxt/icon', '@nuxtjs/i18n'],
 
+    // Without a layer, the style of an icon outranks the Tailwind utilities that set its size
+    icon: {
+        cssLayer: 'base',
+    },
+
     i18n: {
         locales: [
             { code: 'en-US', file: 'en-US.json', name: 'English' },
@@ -47,12 +52,12 @@ export default defineNuxtConfig({
                     type: 'image/x-icon',
                     href: '/favicon.ico',
                 },
-                // Google Fonts — Nunito (headline substitute) + Inter (body)
+                // Google Fonts — Noto Sans, the closest free font to the one of Discord
                 { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
                 { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
                 {
                     rel: 'stylesheet',
-                    href: 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;700;800&family=Inter:wght@400;500&display=swap',
+                    href: 'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap',
                 },
             ],
         },

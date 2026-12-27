@@ -1,6 +1,5 @@
 import { LavaSharkEventRegistry } from '../events/lavashark/base/LavaSharkEventRegistry.js';
 import { registerAllLavaSharkEvents } from '../events/lavashark/index.js';
-import { cst } from '../utils/constants.js';
 
 import type { Client } from 'discord.js';
 import type { Bot } from '../@types/index.js';
@@ -16,7 +15,7 @@ import type { Bot } from '../@types/index.js';
 const loadLavaSharkEvents = (bot: Bot, client: Client): Promise<void> => {
     return new Promise<void>((resolve, reject) => {
         try {
-            bot.logger.log( bot.shardId, `-> loading LavaShark Events ......`);
+            const log = bot.logger.child('Loader');
 
             // Create registry and register all events
             const registry = new LavaSharkEventRegistry();
@@ -25,24 +24,18 @@ const loadLavaSharkEvents = (bot: Bot, client: Client): Promise<void> => {
             // Get all events and register listeners
             const events = registry.getAll();
 
-            bot.logger.log( bot.shardId, `+--------------------------------+`);
-
             // Register each event with LavaShark
             for (const event of events) {
-                const eventName = event.getEventName();
-
                 // Bind the event handler to LavaShark
-                client.lavashark.on(eventName, event.execute.bind(event, bot, client));
-
-                bot.logger.log( bot.shardId, `| Loaded event ${eventName.padEnd(17, ' ')} |`);
+                client.lavashark.on(event.getEventName(), event.execute.bind(event, bot, client));
             }
 
-            bot.logger.log( bot.shardId, `+--------------------------------+`);
-            bot.logger.log( bot.shardId, `${cst.color.grey}-- loading LavaShark Events finished --${cst.color.white}`);
+            log.info('Loaded LavaShark events', { count: events.length });
+            log.debug('LavaShark event names', { events: events.map((event) => event.getEventName()).join(', ') });
 
             resolve();
         } catch (error) {
-            bot.logger.error( bot.shardId, `Failed to load LavaShark events: ${error}`);
+            bot.logger.child('Loader').error('Failed to load the LavaShark events', error);
             reject(error);
         }
     });

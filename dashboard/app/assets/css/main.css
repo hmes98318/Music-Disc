@@ -1,88 +1,307 @@
 @import 'tailwindcss';
 
 /* ============================================================
- * Design Tokens — Discord Style Reference (DESIGN.md)
- * Tailwind v4 @theme block registers custom CSS properties as
- * first-class utility classes (bg-*, text-*, border-*, etc.)
+ * Design tokens and shared styles — see DESIGN.md
  * ============================================================ */
 
 @theme {
-    /* Brand */
-    --color-blurple: #5865f2;
-    --color-blurple-dark: #3442d9;
-    --color-blurple-light: #8891f2;
+    /* Surfaces, from the darkest */
+    --color-float: #111214;
+    --color-deep: #1e1f22;
+    --color-surface: #2b2d31;
+    --color-bg: #313338;
+    --color-hover: #35373c;
+    --color-selected: #404249;
 
-    /* Status */
-    --color-online: #57f287;
-    --color-warning: #fda220;
-    --color-danger: #de2761;
-    --color-info: #00b0f4;
-
-    /* Surfaces */
-    --color-bg: #1e2124;
-    --color-surface: #23272a;
-    --color-panel: #2c2f33;
-    --color-hover: #32353b;
-    --color-input-bg: #1a1d20;
+    /* Lines */
+    --color-line: #3f4147;
+    --color-line-strong: #6d6f78;
 
     /* Text */
-    --color-snow: #ffffff;
-    --color-fog: #babcd9;
-    --color-sub: #b9bbbe;
-    --color-muted: #72767d;
+    --color-header: #f2f3f5;
+    --color-text: #dbdee1;
+    --color-sub: #b5bac1;
+    /* Not on selected rows: too faint there */
+    --color-muted: #9aa1aa;
 
-    /* Border */
-    --color-line: #40444b;
+    /* Brand and links */
+    --color-blurple: #5865f2;
+    --color-blurple-hover: #4752c4;
+    --color-link: #00a8fc;
 
-    /* Typography */
-    --font-display: 'Nunito', 'Poppins', sans-serif;
-    --font-body: 'Inter', 'DM Sans', sans-serif;
+    /* State: the plain name is for dots and bars, `-text` for text */
+    --color-online: #23a55a;
+    --color-online-text: #3ccb7f;
+    --color-warning: #f0b232;
+    --color-danger: #f23f43;
+    --color-danger-text: #fa777c;
+    --color-danger-fill: #da373c;
+    --color-danger-fill-hover: #a12828;
+    --color-offline: #80848e;
+
+    /* Secondary buttons */
+    --color-button: #4e5058;
+    --color-button-hover: #6d6f78;
+
+    --font-body: 'Noto Sans', system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-/* ============================================================
- * Base styles
- * ============================================================ */
+@layer base {
+    html,
+    body {
+        height: 100%;
+    }
 
-html,
-body {
-    height: 100%;
-    background-color: var(--color-bg);
-    color: var(--color-snow);
-    font-family: var(--font-body);
-    font-size: 16px;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
+    /* The root keeps its 16px: every rem of spacing and type is measured against it */
+    body {
+        background-color: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-body);
+        font-size: 14px;
+        line-height: 20px;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--color-selected);
+        border-radius: 4px;
+    }
 }
 
-a {
-    color: var(--color-blurple-light);
-    text-decoration: none;
-}
+@layer components {
+    /* ---------- Text ---------- */
 
-a:hover {
-    text-decoration: none;
-}
+    .link {
+        color: var(--color-link);
+    }
 
-/* ============================================================
- * Custom scrollbar
- * ============================================================ */
+    .link:hover {
+        text-decoration: underline;
+    }
 
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
+    /* ---------- Buttons and fields ---------- */
 
-::-webkit-scrollbar-track {
-    background: transparent;
-}
+    .btn {
+        display: inline-flex;
+        height: 40px;
+        flex-shrink: 0;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        padding: 0 16px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background-color 0.15s;
+    }
 
-::-webkit-scrollbar-thumb {
-    background: var(--color-line);
-    border-radius: 999px;
-}
+    .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
 
-::-webkit-scrollbar-thumb:hover {
-    background: var(--color-muted);
+    .btn-primary {
+        background-color: var(--color-blurple);
+        color: #fff;
+    }
+
+    .btn-primary:not(:disabled):hover {
+        background-color: var(--color-blurple-hover);
+    }
+
+    .btn-secondary {
+        background-color: var(--color-button);
+        color: #fff;
+    }
+
+    .btn-secondary:not(:disabled):hover {
+        background-color: var(--color-button-hover);
+    }
+
+    /* An action that interrupts the service but destroys nothing. Dark text: white is too faint on this yellow. */
+    .btn-warning {
+        border-color: var(--color-warning);
+        color: var(--color-warning);
+    }
+
+    .btn-warning:not(:disabled):hover {
+        background-color: var(--color-warning);
+        color: var(--color-deep);
+    }
+
+    /* A destructive action on a page: filled red is left to the dialog that confirms it */
+    .btn-danger {
+        border-color: var(--color-danger-fill);
+        color: var(--color-danger-text);
+    }
+
+    .btn-danger:not(:disabled):hover {
+        background-color: var(--color-danger-fill);
+        color: #fff;
+    }
+
+    .btn-danger-fill {
+        background-color: var(--color-danger-fill);
+        color: #fff;
+    }
+
+    .btn-danger-fill:not(:disabled):hover {
+        background-color: var(--color-danger-fill-hover);
+    }
+
+    .field {
+        height: 40px;
+        min-width: 0;
+        border: 1px solid var(--color-line);
+        border-radius: 4px;
+        background-color: var(--color-deep);
+        padding: 0 14px;
+        color: var(--color-text);
+        font-size: 14px;
+    }
+
+    .field::placeholder {
+        color: var(--color-muted);
+    }
+
+    /* ---------- Cards ---------- */
+
+    /* One card for one subject of a page. Cards are never nested, and never repeat figures shown elsewhere. */
+    .card {
+        min-width: 0;
+        border-radius: 12px;
+        background-color: var(--color-surface);
+        padding: 20px;
+    }
+
+    @media (min-width: 48rem) {
+        .card {
+            padding: 24px;
+        }
+    }
+
+    /* The last row already ends at the edge of the card */
+    .card tbody tr:last-child > td,
+    .card ul > li:last-child {
+        border-bottom: 0;
+    }
+
+    /* ---------- Tables ---------- */
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .data-table th {
+        height: 44px;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--color-line);
+        padding: 0 12px;
+        color: var(--color-sub);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .data-table td {
+        height: 56px;
+        border-bottom: 1px solid var(--color-line);
+        padding: 8px 12px;
+    }
+
+    .data-table tbody tr:hover {
+        background-color: var(--color-hover);
+    }
+
+    .data-table th.num,
+    .data-table td.num {
+        text-align: right;
+    }
+
+    /* The whole row opens what it shows; the link in it serves the keyboard */
+    .data-table tr.clickable {
+        cursor: pointer;
+    }
+
+    /* A row that needs attention */
+    .data-table tr.row-warning > td:first-child {
+        box-shadow: inset 2px 0 0 var(--color-warning);
+    }
+
+    .data-table tr.row-danger > td:first-child {
+        box-shadow: inset 2px 0 0 var(--color-danger);
+    }
+
+    /* ---------- Notices ---------- */
+
+    .notice {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-left: 3px solid;
+        border-radius: 4px;
+        padding: 12px 16px;
+        font-size: 14px;
+    }
+
+    .notice-warning {
+        border-color: var(--color-warning);
+        background-color: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    }
+
+    .notice-danger {
+        border-color: var(--color-danger);
+        background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    }
+
+    .notice-success {
+        border-color: var(--color-online);
+        background-color: color-mix(in srgb, var(--color-online) 10%, transparent);
+    }
+
+    /* ---------- Loading ---------- */
+
+    .spinner {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        border: 3px solid var(--color-line);
+        border-top-color: var(--color-blurple);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    .spinner-sm {
+        width: 14px;
+        height: 14px;
+        border-width: 2px;
+    }
 }
 
 /* ============================================================
@@ -93,29 +312,48 @@ a:hover {
     color: inherit;
 }
 .ansi-30 {
-    color: #72767d;
+    color: var(--color-muted);
 }
 .ansi-31 {
-    color: #de2761;
+    color: var(--color-danger-text);
 }
 .ansi-32 {
-    color: #57f287;
+    color: var(--color-online-text);
 }
 .ansi-33 {
-    color: #fda220;
+    color: var(--color-warning);
 }
 .ansi-34 {
-    color: #00b0f4;
+    color: var(--color-link);
 }
 .ansi-35 {
     color: #eb459e;
 }
 .ansi-36 {
-    color: #00b0f4;
+    color: var(--color-link);
 }
 .ansi-37 {
-    color: #b9bbbe;
+    color: var(--color-sub);
 }
 .ansi-bold {
     font-weight: 700;
+}
+
+/* ============================================================
+ * Tooltip — the text `v-tooltip` shows on hover
+ * ============================================================ */
+
+.app-tooltip {
+    position: fixed;
+    z-index: 1100;
+    pointer-events: none;
+    white-space: nowrap;
+    border-radius: 4px;
+    background-color: var(--color-float);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--color-header);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }

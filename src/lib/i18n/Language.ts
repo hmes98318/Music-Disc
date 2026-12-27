@@ -5,7 +5,8 @@ import { fileURLToPath } from 'url';
 import i18next from 'i18next';
 import I18NexFsBackend from "i18next-fs-backend";
 
-import type { Logger } from '../Logger.js';
+import type { Logger } from '../logger/Logger.js';
+import { isRecord } from '../../utils/functions/isRecord.js';
 
 
 export class Language {
@@ -17,7 +18,7 @@ export class Language {
 
     #defaultLocale: string;
     #templateLocale: string;
-    #defaultTemplate: Record<string, any>;
+    #defaultTemplate: Record<string, Record<string, unknown>>;
 
 
     constructor(logger: Logger, localePath: string = '../../locales', defaultLocale: string = 'en-US', templateLocale: string = 'en-US') {
@@ -51,13 +52,25 @@ export class Language {
                     this.namespaces.push(namespace);
 
                     const filePath = path.join(templateLocalePath, file.name);
-                    const content = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
-                    this.#defaultTemplate[namespace] = content;
+                    this.#defaultTemplate[namespace] = await this.#readNamespace(filePath);
                 }
             }
         } catch (error) {
             throw new Error(`Error loading default locale (${this.#templateLocale}) files from path "${templateLocalePath}": ` + JSON.stringify(error), { cause: error });
         }
+    }
+
+    /**
+     * Read a namespace file
+     * @private
+     * @throws When the file is not a JSON object
+     */
+    async #readNamespace(filePath: string): Promise<Record<string, unknown>> {
+        const content: unknown = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
+        if (!isRecord(content) || Array.isArray(content)) {
+            throw new TypeError(`Not a JSON object: ${filePath}`);
+        }
+        return content;
     }
 
     /**
@@ -69,7 +82,7 @@ export class Language {
         for (const localeDir of localeDirs) {
             if (!localeDir.isDirectory()) {
                 if (localeDir.name !== 'README.md') {
-                    this.logger.i18n( `[warn] ${localeDir.name} is not a language directory`);
+                    this.logger.warn('Not a language directory', { name: localeDir.name });
                 }
 
                 continue;
@@ -77,7 +90,7 @@ export class Language {
 
             const language = localeDir.name;
             if (!/^[a-z]{2}-[A-Z]{2}$/.test(language)) {
-                this.logger.i18n( `[error] Invalid language directory format: ${language}`);
+                this.logger.error('Invalid language directory name', undefined, { language });
                 continue;
             }
 
@@ -88,24 +101,25 @@ export class Language {
 
             for (const file of files) {
                 if (!file.isFile() || !file.name.endsWith('.json')) {
-                    this.logger.i18n( `[warn] wrong language file ${file.name}`);
+                    this.logger.warn('Not a language file', { name: file.name });
                     continue;
                 }
 
                 const namespace = file.name.replace(/\.json$/, '');
                 const filePath = path.join(languagePath, file.name);
 
-                let content: Record<string, any>;
+                let content: Record<string, unknown>;
                 try {
-                    content = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
+                    content = await this.#readNamespace(filePath);
                 } catch (error) {
-                    console.error(`Error parsing JSON file: ${filePath}`, error);
+                    this.logger.error('Failed to parse a language file', error, { file: filePath });
                     continue;
                 }
 
-                // Validate and merge with default template
-                const validatedContent = this.#validateAndMerge(language, namespace, content);
-                await fs.promises.writeFile(filePath, JSON.stringify(validatedContent, null, 2), 'utf-8');
+                // Fill missing keys from the default template; only a changed file is written back
+                if (this.#fillMissingKeys(language, namespace, content)) {
+                    await fs.promises.writeFile(filePath, JSON.stringify(content, null, 2) + '\n', 'utf-8');
+                }
             }
         }
     }
@@ -131,23 +145,25 @@ export class Language {
     }
 
     /**
-     * Validate and merge a namespace file against the default template
+     * Fill the keys a namespace file is missing with the default template's values
      * @private
      * @param {string} language - Language name
      * @param {string} namespace - Namespace being validated
-     * @param {Record<string, any>} content - Current content of the namespace
-     * @returns {Record<string, any>} - Validated and completed content
+     * @param {Record<string, unknown>} content - Current content of the namespace, completed in place
+     * @returns {boolean} - Whether any key was added
      */
-    #validateAndMerge(language: string, namespace: string, content: Record<string, any>): Record<string, any> {
+    #fillMissingKeys(language: string, namespace: string, content: Record<string, unknown>): boolean {
         const template = this.#defaultTemplate[namespace] || {};
+        let changed = false;
 
         for (const key in template) {
             if (!(key in content)) {
-                this.logger.i18n( `[warn] Local ${language} is missing the ${namespace}:${key} key, using default template key.`);
+                this.logger.warn('Missing translation key, using the default', { language, key: `${namespace}:${key}` });
                 content[key] = template[key];
+                changed = true;
             }
         }
 
-        return content;
+        return changed;
     }
 }

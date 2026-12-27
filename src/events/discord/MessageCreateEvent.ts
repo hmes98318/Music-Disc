@@ -1,9 +1,9 @@
 import { ChannelType, Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { CommandContext } from '../../commands/base/CommandContext.js';
 import { CommandValidator } from './base/CommandValidator.js';
+import { isGuildMessage } from '../../utils/functions/isGuildMessage.js';
 
 import type { Client, Message } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
@@ -19,14 +19,14 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
     }
 
     public async execute(bot: Bot, client: Client, message: Message): Promise<void> {
-        if (!message.guild || !message.member) return;
+        if (!isGuildMessage(message)) return;
 
         // Check if message starts with prefix
         const prefix = bot.config.bot.prefix;
         if (message.content.indexOf(prefix) !== 0) return;
 
         if (message.author.bot || message.channel.type !== ChannelType.GuildText) return;
-        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || (bot.blacklistManager?.has(message.author.id) ?? false);
+        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || bot.blacklistManager.has(message.author.id);
         if (isBlacklisted) return;
 
         // Parse command and arguments
@@ -44,6 +44,10 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
             message.channelId
         );
         if (!channelValidation.valid) return;
+
+        // Nothing runs during maintenance, whoever asks
+        const maintenanceValidation = await CommandValidator.validateMaintenance(bot, message, message.guild.id);
+        if (!maintenanceValidation.valid) return;
 
         // Validate admin permission
         const adminValidation = await CommandValidator.validateAdminPermission(
@@ -79,17 +83,21 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
         if (!voiceValidation.valid) return;
 
         // Log command execution
-        bot.logger.discord(
-            bot.shardId,
-            `[messageCreate] (${cst.color.grey}${message.guild.name}${cst.color.white}) ${message.author.username} : ${message.content}`
-        );
+        bot.logger.child('Command').info('Text command', {
+            command: commandName,
+            guild: message.guild.name,
+            guildId: message.guild.id,
+            user: message.author.username,
+            userId: message.author.id
+        });
+        bot.logger.child('Command').debug('Text command content', { content: message.content, userId: message.author.id });
 
         // Ensure guild cache
         const cacheValidation = await CommandValidator.ensureGuildCache(
             bot,
             client,
             message,
-            message.guildId!,
+            message.guildId,
             message.author.id
         );
         if (!cacheValidation.valid) return;

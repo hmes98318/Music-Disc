@@ -1,15 +1,16 @@
-import { ChannelType } from 'discord.js';
+import { ChannelType, ShardClientUtil } from 'discord.js';
+import { Track } from 'lavashark';
 
+import { RadioSession } from './RadioSession.js';
+import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
+import { isRecord } from '../utils/functions/isRecord.js';
+import { toRestoredRequester } from '../utils/functions/toRequester.js';
+
+import type { Logger } from './logger/Logger.js';
 import type { Client } from 'discord.js';
-import type { Player, Track } from 'lavashark';
+import type { Player } from 'lavashark';
 import type { Bot, QueueTableRow } from '../@types/index.js';
-import {
-    decodeTracksWithRetry,
-    decodeTrackWithRetry,
-    searchWithRetry,
-    sleep,
-} from '../utils/functions/lavasharkRequest.js';
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
+import type { StoredTrack } from '../utils/functions/trackResolver.js';
 
 
 /**
@@ -20,12 +21,10 @@ interface PersistedQueue {
     voiceChannelId: string;
     textChannelId: string;
     tracks: SerializedTrack[];
-    currentTrackIndex: number;
     volume: number;
     repeatMode: number;
     paused: boolean;
     position: number;
-    timestamp: number;
 }
 
 /**
@@ -47,26 +46,45 @@ interface SerializedTrack {
     requesterTag: string;
 }
 
+/** A track of a player, resolved or not */
+type QueuedTrack = Player['queue']['tracks'][number];
+
 /**
- * Format milliseconds as a duration label (mirrors lavashark's formatTime)
+ * Whether a saved entry has everything that restoring it reads
  */
-const formatDurationLabel = (milliseconds: number): string => {
-    const seconds = Math.floor(milliseconds / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
+const isSerializedTrack = (value: unknown): value is SerializedTrack => {
+    if (!isRecord(value) || !isRecord(value.info)) return false;
 
-    let timeString = '';
-    if (days > 0) {
-        timeString += `${days}d `;
-    }
-    if (hours % 24 > 0) {
-        timeString += `${(hours % 24).toString().padStart(2, '0')}:`;
-    }
-    timeString += `${(minutes % 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
-
-    return timeString;
+    const { info } = value;
+    return ['track', 'requesterId', 'requesterTag'].every((key) => typeof value[key] === 'string')
+        && ['identifier', 'title', 'author', 'uri'].every((key) => typeof info[key] === 'string')
+        && typeof info.length === 'number';
 };
+
+/**
+ * Read the saved track list of a queue
+ *
+ * @throws When it is not a list of tracks
+ */
+const parseTracks = (json: string): SerializedTrack[] => {
+    const tracks: unknown = JSON.parse(json);
+    if (!Array.isArray(tracks) || !tracks.every(isSerializedTrack)) {
+        throw new TypeError('The saved track list has an unknown shape');
+    }
+    return tracks;
+};
+
+/**
+ * Convert a serialized track into the shape the track resolver understands
+ */
+const toStoredTrack = (track: SerializedTrack): StoredTrack => ({
+    encoded: track.track,
+    url: track.info.uri,
+    title: track.info.title,
+    author: track.info.author,
+    identifier: track.info.identifier,
+    durationMs: track.info.length,
+});
 
 /**
  * Manager for persisting queue state to SQLite database
@@ -75,10 +93,15 @@ export class QueuePersistence {
     private static readonly PERIODIC_SAVE_INTERVAL = 30_000; // 30 seconds
 
     private bot: Bot;
+    readonly #log: Logger;
     private periodicSaveTimers: Map<string, ReturnType<typeof setInterval>> = new Map();
+    /** Guilds whose queue is being restored: their player does not hold the persisted state yet */
+    private readonly restoringGuilds: Set<string> = new Set();
+    private isFrozen: boolean = false;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Queue');
     }
 
     /**
@@ -86,34 +109,43 @@ export class QueuePersistence {
      */
     public initialize(): void {
         if (!this.bot.config.queuePersistence.enabled) {
-            this.bot.logger.log(this.bot.shardId, '[QueuePersistence] Queue persistence is disabled.');
+            this.#log.info('Queue persistence is disabled');
             return;
         }
 
-        if (!this.bot.databaseManager?.getDatabase()) {
-            this.bot.logger.error(this.bot.shardId, '[QueuePersistence] Database is not initialized.');
-            return;
-        }
-
-        this.bot.logger.log(this.bot.shardId, '[QueuePersistence] Queue persistence initialized.');
+        this.#log.debug('Queue persistence initialized');
     }
 
     /**
-     * Save a player's queue state to the database
+     * Keep the persisted queues as they are for the rest of the process: nothing is saved
+     * or deleted anymore. The shutdown calls this after its last save, so that the players
+     * it destroys cannot change what is restored at the next start.
+     */
+    public freeze(): void {
+        this.stopAllPeriodicSaves();
+        this.isFrozen = true;
+    }
+
+    /**
+     * Save a player's queue state to the database.
+     * Does nothing while the guild's queue is still being restored.
+     * The database is written before the returned promise is handed out.
      * @param player - Player instance to save
      */
     public async saveQueue(player: Player): Promise<void> {
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || this.restoringGuilds.has(player.guildId)) {
+            return;
+        }
+
+        if (!this.bot.config.queuePersistence.enabled) {
             return;
         }
 
         try {
-            const currentTrack = isRadioTrack(player.current)
+            const currentTrack = RadioSession.isActive(player)
                 ? null
                 : player.current;
-            const queuedTracks = player.queue.tracks.filter(
-                (track) => !isRadioTrack(track),
-            );
+            const queuedTracks = player.queue.tracks;
 
             // Radio is an ephemeral request rather than persisted queue state.
             if (!currentTrack && queuedTracks.length === 0) {
@@ -121,20 +153,19 @@ export class QueuePersistence {
                 return;
             }
 
-            const serializeTrack = (track: Track): SerializedTrack | null => {
-                if (!track) return null;
-                const encodedTrack = ('encoded' in track && typeof track.encoded === 'string') ? track.encoded : ((track as any).track ?? '');
+            const serializeTrack = (track: QueuedTrack): SerializedTrack => {
+                const encodedTrack = 'encoded' in track ? track.encoded : '';
                 return {
                     track: encodedTrack,
                     info: {
-                        identifier: track.identifier || '',
+                        identifier: 'identifier' in track ? track.identifier : '',
                         title: track.title || '',
                         author: track.author || '',
                         length: typeof track.duration === 'number' ? track.duration : (track.duration?.value ?? 0),
                         uri: track.uri || '',
-                        sourceName: (track as any).sourceName || 'youtube',
-                        isSeekable: track.isSeekable ?? true,
-                        isStream: track.isStream ?? false
+                        sourceName: track.source || 'youtube',
+                        isSeekable: 'isSeekable' in track ? track.isSeekable : true,
+                        isStream: 'isStream' in track ? track.isStream : false
                     },
                     requesterId: track.requester?.id || '',
                     requesterTag: track.requester?.tag || ''
@@ -144,130 +175,169 @@ export class QueuePersistence {
             // Include current track at front of saved tracks list
             const serializedTracks: SerializedTrack[] = [];
 
-            const currentSerialized = currentTrack
-                ? serializeTrack(currentTrack)
-                : null;
-            if (currentSerialized) {
-                serializedTracks.push(currentSerialized);
+            if (currentTrack) {
+                serializedTracks.push(serializeTrack(currentTrack));
             }
 
             // Append queue tracks
             for (const track of queuedTracks) {
-                const s = serializeTrack(track as Track);
-                if (s) serializedTracks.push(s);
+                serializedTracks.push(serializeTrack(track));
             }
 
-            const currentVolume = player.volume ?? (player.setting as any)?.volume ?? this.bot.guildVolumeManager?.get(player.guildId) ?? this.bot.config.bot.volume.default;
+            const currentVolume = player.volume ?? player.setting?.volume ?? this.bot.guildVolumeManager.get(player.guildId) ?? this.bot.config.bot.volume.default;
 
             const queueData: PersistedQueue = {
                 guildId: player.guildId,
                 voiceChannelId: player.voiceChannelId || '',
                 textChannelId: player.textChannelId || '',
                 tracks: serializedTracks,
-                currentTrackIndex: 0,
                 volume: currentVolume,
                 repeatMode: player.repeatMode,
                 paused: currentTrack ? player.paused : false,
-                position: currentTrack ? player.position : 0,
-                timestamp: Date.now()
+                position: currentTrack ? player.position : 0
             };
 
             this.bot.databaseManager.executeTransaction(
                 (db, data: PersistedQueue) => {
+                    // The tracks change rarely: the row is left alone when nothing in it differs
                     db.prepare(`
-                        INSERT OR REPLACE INTO queues
-                        (
-                            guild_id,
-                            voice_channel_id,
-                            text_channel_id,
-                            tracks,
-                            current_track_index,
-                            volume,
-                            repeat_mode,
-                            paused,
-                            position,
-                            timestamp
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO queues (guild_id, voice_channel_id, text_channel_id, tracks)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(guild_id) DO UPDATE SET
+                            voice_channel_id = excluded.voice_channel_id,
+                            text_channel_id = excluded.text_channel_id,
+                            tracks = excluded.tracks
+                        WHERE (voice_channel_id, text_channel_id, tracks)
+                            IS NOT (excluded.voice_channel_id, excluded.text_channel_id, excluded.tracks)
                     `).run(
                         data.guildId,
                         data.voiceChannelId,
                         data.textChannelId,
-                        JSON.stringify(data.tracks),
-                        data.currentTrackIndex,
+                        JSON.stringify(data.tracks)
+                    );
+                    db.prepare(`
+                        INSERT OR REPLACE INTO queue_playback (guild_id, volume, repeat_mode, paused, position)
+                        VALUES (?, ?, ?, ?, ?)
+                    `).run(
+                        data.guildId,
                         data.volume,
                         data.repeatMode,
                         data.paused ? 1 : 0,
-                        data.position,
-                        data.timestamp
+                        data.position
                     );
                 },
                 queueData
             );
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Saved queue for guild ${player.guildId} (${serializedTracks.length} tracks)`);
+            this.#log.debug('Queue saved', { guildId: player.guildId, tracks: serializedTracks.length });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to save queue for guild ${player.guildId}: ${error}`);
+            this.#log.error('Failed to save the queue', error, { guildId: player.guildId });
         }
     }
 
     /**
-     * Load all persisted queues from the database
+     * Load the persisted queues of the guilds that belong to this shard.
+     * Guilds of other shards are not in this shard's cache and are restored by their own shard.
      * @param client - Discord client instance
      * @returns Array of persisted queue data
      */
-    public loadQueues(_client: Client): PersistedQueue[] {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!this.bot.config.queuePersistence.enabled || !db) {
+    public loadQueues(client: Client): PersistedQueue[] {
+        if (!this.bot.config.queuePersistence.enabled) {
             return [];
         }
 
         try {
-            const stmt = db.prepare(`
+            const db = this.bot.databaseManager.getDatabase();
+            const stmt = db.prepare<[], QueueTableRow>(`
                 SELECT
                     guild_id,
                     voice_channel_id,
                     text_channel_id,
                     tracks,
-                    current_track_index,
                     volume,
                     repeat_mode,
                     paused,
-                    position,
-                    timestamp
+                    position
                 FROM queues
+                JOIN queue_playback USING (guild_id)
             `);
-            const rows = stmt.all() as QueueTableRow[];
+            const rows = stmt.all();
 
             const queues: PersistedQueue[] = [];
 
             for (const row of rows) {
+                if (!this.belongsToShard(client, row.guild_id)) {
+                    continue;
+                }
+
                 try {
                     queues.push({
                         guildId: row.guild_id,
                         voiceChannelId: row.voice_channel_id,
                         textChannelId: row.text_channel_id,
-                        tracks: JSON.parse(row.tracks),
-                        currentTrackIndex: row.current_track_index,
+                        tracks: parseTracks(row.tracks),
                         volume: row.volume,
                         repeatMode: row.repeat_mode,
                         paused: row.paused === 1,
-                        position: row.position,
-                        timestamp: row.timestamp
+                        position: row.position
                     });
                 } catch (parseError) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Corrupted queue data for guild ${row.guild_id}, skipping: ${parseError}`);
+                    this.#log.error('Corrupted queue data, skipping it', parseError, { guildId: row.guild_id });
                     this.deleteQueue(row.guild_id);
                 }
             }
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Loaded ${queues.length} persisted queue(s)`);
+            this.#log.info('Loaded saved queues', { count: queues.length });
 
             return queues;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to load queues: ${error}`);
+            this.#log.error('Failed to load the saved queues', error);
             return [];
         }
+    }
+
+    /**
+     * Delete the persisted queues of the guilds that belong to this shard.
+     * Queues of other shards are left to their own shard.
+     * @param client - Discord client instance
+     * @returns Number of deleted queues
+     */
+    public clearQueues(client: Client): number {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
+            return 0;
+        }
+
+        try {
+            const db = this.bot.databaseManager.getDatabase();
+            const rows = db.prepare<[], Pick<QueueTableRow, 'guild_id'>>('SELECT guild_id FROM queues').all();
+            const guildIds = rows
+                .map((row) => row.guild_id)
+                .filter((guildId) => this.belongsToShard(client, guildId));
+
+            this.bot.databaseManager.executeTransaction((database, ids: string[]) => {
+                const statement = database.prepare('DELETE FROM queues WHERE guild_id = ?');
+                for (const id of ids) {
+                    statement.run(id);
+                }
+            }, guildIds);
+
+            if (guildIds.length > 0) {
+                this.#log.info('Deleted saved queues', { count: guildIds.length });
+            }
+            return guildIds.length;
+        } catch (error) {
+            this.#log.error('Failed to delete saved queues', error);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether a guild is served by this shard
+     */
+    private belongsToShard(client: Client, guildId: string): boolean {
+        const shardId = client.shard?.ids[0] ?? 0;
+        const shardCount = client.shard?.count ?? 1;
+        return shardCount <= 1 || ShardClientUtil.shardIdForGuildId(guildId, shardCount) === shardId;
     }
 
     /**
@@ -276,17 +346,19 @@ export class QueuePersistence {
      * @param queueData - Persisted queue data
      */
     public async restoreQueue(client: Client, queueData: PersistedQueue): Promise<void> {
+        this.restoringGuilds.add(queueData.guildId);
+
         try {
             const guild = client.guilds.cache.get(queueData.guildId);
             if (!guild) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Guild ${queueData.guildId} not found, skipping queue restore`);
+                this.#log.warn('Server not found, queue not restored', { guildId: queueData.guildId });
                 this.deleteQueue(queueData.guildId);
                 return;
             }
 
             const voiceChannel = guild.channels.cache.get(queueData.voiceChannelId);
             if (!voiceChannel || !voiceChannel.isVoiceBased()) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Voice channel ${queueData.voiceChannelId} not found or not voice-based, skipping queue restore`);
+                this.#log.warn('Voice channel not usable, queue not restored', { channelId: queueData.voiceChannelId });
                 this.deleteQueue(queueData.guildId);
                 return;
             }
@@ -294,7 +366,7 @@ export class QueuePersistence {
             // Check if there are any members in the voice channel (excluding bots)
             const hasMembers = voiceChannel.members.filter(m => !m.user.bot).size > 0;
             if (!hasMembers) {
-                this.bot.logger.log(this.bot.shardId, `[QueuePersistence] No members in voice channel ${queueData.voiceChannelId}, skipping queue restore`);
+                this.#log.info('Nobody in the voice channel, queue not restored', { channelId: queueData.voiceChannelId });
                 return;
             }
 
@@ -324,54 +396,22 @@ export class QueuePersistence {
                 try {
                     await client.dashboard.initialize(textChannel, player);
                 } catch (error) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to initialize dashboard for guild ${queueData.guildId}: ${error}`);
+                    this.#log.error('Failed to initialize the dashboard', error, { guildId: queueData.guildId });
                 }
             }
 
-            // Bulk-decode saved encoded tracks in a single request — Lavalink
-            // nodes rate-limit REST calls (HTTP 429), so per-track requests
-            // would exhaust the node budget. Fall back to paced per-track
-            // restore for anything the bulk decode did not cover.
-            const serializedEntries = queueData.tracks.map((track, index) => ({ track, index }));
-            const restoredByIndex: Map<number, any> = new Map();
-            const TRACK_REQUEST_DELAY_MS = 400;
-
-            const encodedEntries = serializedEntries.filter(({ track }) =>
-                track.track && track.track.trim() !== '',
+            const { resolved } = await resolveStoredTracks(
+                client.lavashark,
+                queueData.tracks.map(toStoredTrack),
             );
-            if (encodedEntries.length > 0) {
-                const decoded = await decodeTracksWithRetry(
-                    client.lavashark,
-                    encodedEntries.map(({ track }) => track.track.trim()),
-                );
-                if (decoded && decoded.length === encodedEntries.length) {
-                    encodedEntries.forEach(({ track, index }, i) => {
-                        if (decoded[i]) {
-                            restoredByIndex.set(
-                                index,
-                                this.applySerializedMetadata(decoded[i], track),
-                            );
-                        }
-                    });
-                }
+            // The player may be destroyed by now; the persisted queue stays for the next start
+            if (client.shutdown.isActive) {
+                return;
             }
 
-            const allRestoredTracks: any[] = [];
-            for (const { track, index } of serializedEntries) {
-                const restored = restoredByIndex.get(index);
-                if (restored) {
-                    allRestoredTracks.push(restored);
-                    continue;
-                }
-
-                const fallback = await this.restoreTrack(client, track);
-                if (fallback) {
-                    allRestoredTracks.push(fallback);
-                }
-                await sleep(TRACK_REQUEST_DELAY_MS);
-            }
-
-            for (const track of allRestoredTracks) {
+            for (const { index, track } of resolved) {
+                const { requesterId, requesterTag } = queueData.tracks[index];
+                track.setRequester(toRestoredRequester(requesterId, requesterTag));
                 player.queue.add(track);
             }
 
@@ -380,115 +420,32 @@ export class QueuePersistence {
 
             // Connect and play
             await player.connect();
-            if (!player.playing && !player.paused && player.queue.tracks.length > 0) {
-                await player.play();
-            }
 
-            if (queueData.paused && player.playing) {
-                await player.pause();
-            }
-
-            // Set volume after playback starts
+            // Set before playback starts, or it begins at the player's default volume
             if (!player.setting) {
                 player.setting = { queuePage: null, volume: queueData.volume, fairQueueRotation: [] };
             } else {
                 player.setting.volume = queueData.volume;
             }
-            player.filters.setVolume(queueData.volume);
+            await player.setVolume(queueData.volume);
 
-            // Seek to saved position after playback starts
-            if (queueData.position > 0) {
-                // Wait briefly for the player to initialize playback before seeking
-                await new Promise(resolve => setTimeout(resolve, 2000));
-
-                try {
-                    if (player.playing || player.paused) {
-                        await player.seek(queueData.position);
-                        this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Seeked to position ${queueData.position}ms for guild ${queueData.guildId}`);
-                    }
-                } catch (error) {
-                    this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to seek to position for guild ${queueData.guildId}: ${error}`);
-                }
+            if (!player.playing && !player.paused && player.queue.tracks.length > 0) {
+                // The saved position belongs to the first saved track, and a live stream has none.
+                // LavaShark keeps it for the next track when one cannot be resolved, so it is
+                // given for a resolved track only.
+                const first = resolved[0]?.index === 0 ? resolved[0].track : null;
+                await player.play({
+                    startTime: first instanceof Track && !first.isStream ? queueData.position : 0,
+                    paused: queueData.paused
+                });
             }
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Restored queue for guild ${queueData.guildId} (${queueData.tracks.length} tracks)`);
+            this.#log.info('Queue restored', { guildId: queueData.guildId, tracks: queueData.tracks.length });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to restore queue for guild ${queueData.guildId}: ${error}`);
+            this.#log.error('Failed to restore the queue', error, { guildId: queueData.guildId });
+        } finally {
+            this.restoringGuilds.delete(queueData.guildId);
         }
-    }
-
-    /**
-     * Resolve a single serialized track back into a playable track.
-     * Decodes the saved encoded string first (exact restore), then falls back
-     * to searching by URI, then by title + author. Requests are retried once
-     * each because Lavalink nodes rate-limit REST calls (HTTP 429).
-     */
-    private async restoreTrack(
-        client: Client,
-        serializedTrack: SerializedTrack,
-    ): Promise<any | null> {
-        try {
-            let resolvedTrack: any = null;
-
-            // 1) Decode the saved encoded track exactly (preserves the original track data)
-            if (serializedTrack.track && serializedTrack.track.trim() !== '') {
-                resolvedTrack = await decodeTrackWithRetry(
-                    client.lavashark,
-                    serializedTrack.track,
-                );
-            }
-
-            // 2) Fallback: search by URI
-            if (!resolvedTrack && serializedTrack.info?.uri && serializedTrack.info.uri.trim() !== '') {
-                const result = await searchWithRetry(client.lavashark, serializedTrack.info.uri);
-                if (result && Array.isArray(result.tracks) && result.tracks.length > 0) {
-                    resolvedTrack = result.tracks[0];
-                }
-            }
-
-            // 3) Final fallback: search by title + author
-            if (!resolvedTrack && serializedTrack.info?.title && serializedTrack.info.title.trim() !== '') {
-                const query = serializedTrack.info.author
-                    ? `${serializedTrack.info.title} ${serializedTrack.info.author}`.trim()
-                    : serializedTrack.info.title.trim();
-                const result = await searchWithRetry(client.lavashark, `ytsearch:${query}`);
-                if (result && Array.isArray(result.tracks) && result.tracks.length > 0) {
-                    resolvedTrack = result.tracks[0];
-                }
-            }
-
-            if (resolvedTrack) {
-                return this.applySerializedMetadata(resolvedTrack, serializedTrack);
-            }
-
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Could not restore track "${serializedTrack.info.title}", skipping`);
-        } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to restore track ${serializedTrack.info.title}: ${error}`);
-        }
-        return null;
-    }
-
-    /**
-     * Restore the originally saved metadata so names are never replaced by
-     * whatever the fallback search returned
-     */
-    private applySerializedMetadata(track: any, serializedTrack: SerializedTrack): any {
-        const info = serializedTrack.info ?? {};
-        if (info.title) track.title = info.title;
-        if (info.author) track.author = info.author;
-        if (info.uri) track.uri = info.uri;
-        if (info.identifier) track.identifier = info.identifier;
-        if (typeof info.length === 'number' && info.length > 0) {
-            track.duration = {
-                label: formatDurationLabel(info.length),
-                value: info.length,
-            };
-        }
-        track.requester = {
-            id: serializedTrack.requesterId,
-            tag: serializedTrack.requesterTag
-        } as any;
-        return track;
     }
 
     /**
@@ -497,15 +454,14 @@ export class QueuePersistence {
      * @returns true if a persisted queue exists for this channel
      */
     public hasPersistedQueueForChannel(voiceChannelId: string): boolean {
-        const db = this.bot.databaseManager?.getDatabase();
-        if (!this.bot.config.queuePersistence.enabled || !db) {
+        if (!this.bot.config.queuePersistence.enabled) {
             return false;
         }
 
         try {
-            const stmt = db.prepare('SELECT COUNT(*) as count FROM queues WHERE voice_channel_id = ?');
-            const row = stmt.get(voiceChannelId) as { count: number };
-            return row.count > 0;
+            const db = this.bot.databaseManager.getDatabase();
+            const stmt = db.prepare<[string], { count: number }>('SELECT COUNT(*) as count FROM queues WHERE voice_channel_id = ?');
+            return (stmt.get(voiceChannelId)?.count ?? 0) > 0;
         } catch {
             return false;
         }
@@ -516,7 +472,7 @@ export class QueuePersistence {
      * @param guildId - Guild ID
      */
     public deleteQueue(guildId: string): void {
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
             return;
         }
 
@@ -525,9 +481,9 @@ export class QueuePersistence {
                 db.prepare('DELETE FROM queues WHERE guild_id = ?').run(id);
             }, guildId);
 
-            this.bot.logger.log(this.bot.shardId, `[QueuePersistence] Deleted queue for guild ${guildId}`);
+            this.#log.debug('Deleted the saved queue', { guildId });
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Failed to delete queue for guild ${guildId}: ${error}`);
+            this.#log.error('Failed to delete the saved queue', error, { guildId });
         }
     }
 
@@ -536,7 +492,7 @@ export class QueuePersistence {
      * @param player - Player instance to periodically save
      */
     public startPeriodicSave(player: Player): void {
-        if (!this.bot.config.queuePersistence.enabled || !this.bot.databaseManager?.getDatabase()) {
+        if (this.isFrozen || !this.bot.config.queuePersistence.enabled) {
             return;
         }
 
@@ -549,7 +505,7 @@ export class QueuePersistence {
                     await this.saveQueue(player);
                 }
             } catch (error) {
-                this.bot.logger.error(this.bot.shardId, `[QueuePersistence] Periodic save failed for guild ${player.guildId}: ${error}`);
+                this.#log.error('Periodic queue save failed', error, { guildId: player.guildId });
             }
         }, QueuePersistence.PERIODIC_SAVE_INTERVAL);
 

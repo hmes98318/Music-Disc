@@ -26,7 +26,7 @@ export class RemovePlaylistTrackSubcommand extends BasePlaylistSubcommand {
         }
 
         const playlist = context.playlistManager.getPlaylist(
-            context.command.guild!.id,
+            context.command.guildId,
             args.name,
         );
         if (!playlist) {

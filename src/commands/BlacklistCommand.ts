@@ -4,9 +4,10 @@ import { ApplicationCommandOptionType } from 'discord.js';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
+import { PermissionManager } from '../lib/PermissionManager.js';
 
 import type { ApplicationCommandSubCommandData, Client } from 'discord.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 import type { BlacklistManager } from '../lib/BlacklistManager.js';
 import type { CommandContext } from './base/CommandContext.js';
 
@@ -14,7 +15,11 @@ import type { CommandContext } from './base/CommandContext.js';
 type BlacklistAction = 'add' | 'list' | 'remove';
 type BlacklistMutationAction = Exclude<BlacklistAction, 'list'>;
 
-const BLACKLIST_ACTIONS = new Set<BlacklistAction>(['add', 'list', 'remove']);
+const BLACKLIST_ACTIONS: ReadonlySet<string> = new Set<BlacklistAction>(['add', 'list', 'remove']);
+
+const isBlacklistAction = (value: string | null | undefined): value is BlacklistAction => {
+    return typeof value === 'string' && BLACKLIST_ACTIONS.has(value);
+};
 const DISCORD_USER_ID_PATTERN = /^[1-9]\d{16,18}$/;
 
 /**
@@ -24,7 +29,7 @@ export class BlacklistCommand extends BaseCommand {
     /**
      * Build blacklist command metadata and slash command options
      */
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             aliases: [],
             category: CommandCategory.UTILITY,
@@ -63,14 +68,6 @@ export class BlacklistCommand extends BaseCommand {
         context: CommandContext,
     ): Promise<void> {
         const blacklistManager = bot.blacklistManager;
-        if (!blacklistManager) {
-            await context.replyEphemeralError(
-                bot,
-                context.t('commands:ERROR_BLACKLIST_NOT_INITIALIZED'),
-            );
-            return;
-        }
-
         const action = this.getAction(context);
         if (!action) {
             await this.replyWithUsage(bot, context);
@@ -125,9 +122,7 @@ export class BlacklistCommand extends BaseCommand {
         const value = context.isMessage()
             ? context.args[0]?.toLowerCase()
             : context.getInteraction().options.getSubcommand(false);
-        return BLACKLIST_ACTIONS.has(value as BlacklistAction)
-            ? value as BlacklistAction
-            : null;
+        return isBlacklistAction(value) ? value : null;
     }
 
     /**
@@ -148,7 +143,7 @@ export class BlacklistCommand extends BaseCommand {
     }
 
     /**
-     * Add one user to the persistent blacklist
+     * Add one user to the persistent blacklist. The caller and the bot admins cannot be added.
      */
     private async addUser(
         bot: Bot,
@@ -156,7 +151,15 @@ export class BlacklistCommand extends BaseCommand {
         context: CommandContext,
         userId: string,
     ): Promise<void> {
-        if (blacklistManager.add(userId)) {
+        if (userId === context.user.id || PermissionManager.isBotAdmin(bot, userId)) {
+            await context.replyEphemeralError(
+                bot,
+                context.t('commands:MESSAGE_BLACKLIST_PROTECTED', { userId }),
+            );
+            return;
+        }
+
+        if (blacklistManager.add(userId, context.user.id)) {
             await context.replySuccess(
                 bot,
                 context.t('commands:MESSAGE_BLACKLIST_ADDED', { userId }),

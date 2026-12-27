@@ -15,6 +15,6 @@ export class NodeResumeEvent extends BaseLavaSharkEvent<'nodeResume'> {
     }
 
     public execute(bot: Bot, _client: Client, node: Node): void {
-        bot.logger.lavashark( bot.shardId, `[nodeResume] Node "${node.identifier}" resumed!`);
+        bot.logger.child('Lavalink').info('Node resumed', { node: node.identifier });
     }
 }

@@ -1,6 +1,6 @@
-import { cst } from './../utils/constants.js';
 import { CommandRegistry } from '../commands/base/CommandRegistry.js';
 import { registerAllCommands } from '../commands/index.js';
+import { validateCommandConfig } from '../utils/functions/validateCommandConfig.js';
 
 import type { Client } from 'discord.js';
 import type { Bot } from './../@types/index.js';
@@ -9,7 +9,7 @@ import type { Bot } from './../@types/index.js';
 const loadCommands = (bot: Bot, client: Client) => {
     return new Promise<void>(async (resolve, reject) => {
         try {
-            bot.logger.log( bot.shardId, `-> loading Commands ......`);
+            const log = bot.logger.child('Loader');
 
             // Create command registry
             const registry = new CommandRegistry();
@@ -17,54 +17,29 @@ const loadCommands = (bot: Bot, client: Client) => {
             // Register all commands
             registerAllCommands(registry, bot);
 
+            // Check the command settings while every command is still registered, and drop the wrong entries
+            const { config, errors } = validateCommandConfig(bot.config.command, registry, bot);
+            for (const { setting, entry, reason } of errors) {
+                log.error('Wrong command in the config, ignored', undefined, { setting: `command.${setting}`, command: entry, reason });
+            }
+            bot.config.command = config;
+
+            // Remove disabled commands before anything else looks them up
+            config.disableCommand.forEach((commandName) => registry.unregister(commandName));
+
             // Assign registry to client
             client.commands = registry;
 
-            // Log registered commands
             const commandNames = registry.getAllNames();
-            bot.logger.log( bot.shardId, `+--------------------------------+`);
-            for (const commandName of commandNames) {
-                bot.logger.log( bot.shardId, `| Loaded Command ${commandName.padEnd(15, ' ')} |`);
-            }
-            bot.logger.log( bot.shardId, `+--------------------------------+`);
-            bot.logger.log( bot.shardId, `${cst.color.grey}-- loading Commands finished --${cst.color.white}`);
+            log.info('Loaded commands', { count: commandNames.length });
+            log.debug('Command names', { commands: commandNames.join(', ') });
 
-            // Validate admin commands
-            bot.config.command.adminCommand = bot.config.command.adminCommand.filter((commandName) => {
-                const exists = registry.has(commandName);
-                if (!exists) {
-                    bot.logger.log( bot.shardId, `Admin command not found: ${commandName}`);
-                }
-                return exists;
+            log.info('Command permissions', {
+                disabled: bot.config.command.disableCommand.join(', '),
+                botAdmin: bot.config.command.botAdminCommand.join(', '),
+                guildAdmin: bot.config.command.guildAdminCommand.join(', '),
+                dj: bot.config.command.djCommand.join(', ')
             });
-
-            // Validate DJ commands
-            bot.config.command.djCommand = bot.config.command.djCommand.filter((commandName) => {
-                const exists = registry.has(commandName);
-                if (!exists) {
-                    bot.logger.log( bot.shardId, `DJ command not found: ${commandName}`);
-                }
-                return exists;
-            });
-
-            // Log configuration
-            if (bot.config.command.disableCommand.length > 0) {
-                bot.logger.log( bot.shardId, `Disabled commands: ${bot.config.command.disableCommand.join(', ')}`);
-            } else {
-                bot.logger.log( bot.shardId, `Disabled commands: NOT SET`);
-            }
-
-            if (bot.config.command.adminCommand.length > 0) {
-                bot.logger.log( bot.shardId, `Admin commands: ${bot.config.command.adminCommand.join(', ')}`);
-            } else {
-                bot.logger.log( bot.shardId, `Admin commands: NOT SET`);
-            }
-
-            if (bot.config.command.djCommand.length > 0) {
-                bot.logger.log( bot.shardId, `DJ commands: ${bot.config.command.djCommand.join(', ')}`);
-            } else {
-                bot.logger.log( bot.shardId, `DJ commands: NOT SET`);
-            }
 
             resolve();
         } catch (error) {

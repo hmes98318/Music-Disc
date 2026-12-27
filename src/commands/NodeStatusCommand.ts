@@ -8,15 +8,16 @@ import { embeds } from '../embeds/index.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class NodeStatusCommand extends BaseCommand {
-    public getMetadata(bot: Bot, lng?: string): CommandMetadata {
-        const choices = (bot.config.nodeList || []).slice(0, 25).map(node => ({
-            name: node.id,
-            value: node.id
-        }));
+    public getMetadata(bot: BaseBot, lng?: string): CommandMetadata {
+        const choices = (bot.config.nodeList || []).slice(0, 25).map(node => {
+            // How LavaShark names a node
+            const identifier = node.id ?? node.hostname;
+            return { name: identifier, value: identifier };
+        });
 
         return {
             name: 'nodestatus',
@@ -70,14 +71,14 @@ export class NodeStatusCommand extends BaseCommand {
 
             if (ping === -1) {
                 unhealthValue++;
-                nodesStatus.push({ name: `❌ ${node.identifier}`, value: `**${context.t('embeds:NODE_DISCONNECTED')}**` });
+                nodesStatus.push({ name: `❌ ${node.identifier}`, value: context.t('embeds:NODE_DISCONNECTED') });
             }
             else {
                 nodesStatus.push({ name: `✅ ${node.identifier}`, value: `${context.t('embeds:NODE_STATUS_PING')}: **${ping}ms**` });
             }
         }
 
-        bot.logger.log( bot.shardId, 'nodesStatus: ' + JSON.stringify(nodesStatus));
+        bot.logger.child('Command').debug('Node status', { nodes: JSON.stringify(nodesStatus) });
 
         const components = [];
         if (nodes.length > 0) {
@@ -136,9 +137,9 @@ export class NodeStatusCommand extends BaseCommand {
                 ]);
                 const nodePing = pingList[nodes.indexOf(node)] ?? -1;
 
-                bot.logger.log( bot.shardId, 'nodeInfo: ' + JSON.stringify(nodeInfo));
-                bot.logger.log( bot.shardId, 'nodeStats: ' + JSON.stringify(nodeStats));
-                bot.logger.log( bot.shardId, 'nodePing: ' + nodePing + 'ms');
+                bot.logger.child('Command').debug('Node info', { info: JSON.stringify(nodeInfo) });
+                bot.logger.child('Command').debug('Node stats', { stats: JSON.stringify(nodeStats) });
+                bot.logger.child('Command').debug('Node ping', { ping: nodePing });
 
                 const components = [];
                 if (nodes.length > 0) {

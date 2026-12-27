@@ -1,18 +1,18 @@
-import { EmbedBuilder, HexColorString } from 'discord.js';
+import { EmbedBuilder } from 'discord.js';
 import { formatBytes, msToTime, timestampToTime } from '../utils/functions/unitConverter.js';
-import type { Bot } from '../@types/index.js';
+import type { BaseBot, Bot } from '../@types/index.js';
 
 import type { Info, NodeStats } from 'lavashark/typings/src/@types/Node.types.js';
 import type { SystemStatus } from '../@types/index.js';
 
 
 const botStatus = (bot: Bot, systemStatus: SystemStatus, lng?: string) => {
-    const cpuUsage = `${systemStatus.load.percent}  \`${systemStatus.load.detail}\``;
-    const ramUsage = `${systemStatus.memory.percent}  \`${systemStatus.memory.detail}\``;
-    const heapUsage = `${systemStatus.heap.percent}  \`${systemStatus.heap.detail}\``;
+    const cpuUsage = `${systemStatus.load.percent}%  \`${systemStatus.load.detail}\``;
+    const ramUsage = `${systemStatus.memory.percent}%  \`${systemStatus.memory.detail}\``;
+    const heapUsage = `${systemStatus.heap.percent}%  \`${systemStatus.heap.detail}\``;
 
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(`${bot.config.bot.name} ${bot.sysInfo.bot_version}`)
         .setURL('https://github.com/hmes98318/Music-Disc')
         .setDescription(bot.i18n.t('embeds:STATUS_DESCRIPTION', { serverCount: systemStatus.serverCount, playingCount: systemStatus.playing, lng }))
@@ -26,11 +26,21 @@ const botStatus = (bot: Bot, systemStatus: SystemStatus, lng?: string) => {
     return embed_;
 };
 
-const maintainNotice = (bot: Bot, lng?: string) => {
+const maintainNotice = (bot: BaseBot, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.warning as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.warning)
         .setTitle(bot.i18n.t('embeds:MAINTAIN_TITLE', { lng }))
         .setDescription(bot.i18n.t('embeds:MAINTAIN_DESCRIPTION', { lng }))
+        .setTimestamp();
+
+    return embed_;
+};
+
+const maintenanceStart = (bot: Bot, lng?: string) => {
+    const embed_ = new EmbedBuilder()
+        .setColor(bot.config.bot.embedsColors.warning)
+        .setTitle(bot.i18n.t('embeds:MAINTENANCE_START_TITLE', { lng }))
+        .setDescription(bot.i18n.t('embeds:MAINTENANCE_START_DESCRIPTION', { lng }))
         .setTimestamp();
 
     return embed_;
@@ -41,7 +51,7 @@ const nodesStatus = (bot: Bot, unhealthValue: number, nodesStatus: { name: strin
     const embedColor = unhealthValue > 0 ? bot.config.bot.embedsColors.warning : bot.config.bot.embedsColors.success;
 
     const embed_ = new EmbedBuilder()
-        .setColor(embedColor as HexColorString | number)
+        .setColor(embedColor)
         .setTitle(bot.i18n.t('embeds:NODE_STATUS_TITLE', { lng }))
         .setDescription(`**${healthString}**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
         .addFields(nodesStatus)
@@ -52,7 +62,7 @@ const nodesStatus = (bot: Bot, unhealthValue: number, nodesStatus: { name: strin
 
 const nodeStatus = (bot: Bot, nodeName: string, nodeInfo: Info, nodeStats: NodeStats, nodePing: number, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.success as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.success)
         .setTitle(bot.i18n.t('embeds:NODE_STATUS_TITLE_2', { nodeName: nodeName, lng }))
         .setDescription(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
         .addFields(
@@ -67,7 +77,7 @@ const nodeStatus = (bot: Bot, nodeName: string, nodeInfo: Info, nodeStats: NodeS
 
 const nodeDisconnected = (bot: Bot, nodeName: string, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.error as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.error)
         .setTitle(bot.i18n.t('embeds:NODE_STATUS_TITLE_2', { nodeName: nodeName, lng }))
         .setDescription(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n❌ㅣ${bot.i18n.t('embeds:NODE_DISCONNECTED', { lng })}`)
         .setTimestamp();
@@ -77,7 +87,7 @@ const nodeDisconnected = (bot: Bot, nodeName: string, lng?: string) => {
 
 const validNodeName = (bot: Bot, nodesName: string, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.error as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.error)
         .setTitle(bot.i18n.t('embeds:NODE_STATUS_ARGS_ERROR', { lng }))
         .setDescription(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${nodesName}`)
         .setTimestamp();
@@ -85,4 +95,4 @@ const validNodeName = (bot: Bot, nodesName: string, lng?: string) => {
     return embed_;
 };
 
-export { botStatus, maintainNotice, nodeDisconnected, nodesStatus, nodeStatus, validNodeName };
+export { botStatus, maintainNotice, maintenanceStart, nodeDisconnected, nodesStatus, nodeStatus, validNodeName };

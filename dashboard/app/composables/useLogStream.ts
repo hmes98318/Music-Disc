@@ -1,9 +1,11 @@
-import { nextTick, ref } from 'vue';
-import type { LogEntry, LogQuery, LogsPage } from './useApi';
+import { nextTick, ref, shallowRef } from 'vue';
+import type { LogQuery, LogsPage } from './useApi';
 
 export type LogScrollSnapshot = { scrollHeight: number; scrollTop: number };
 
 const PAGE_SIZE = 100;
+/** The server keeps this many entries, the page does not keep more */
+const MAX_ENTRIES = 5_000;
 
 /**
  * Log streaming composable.
@@ -20,17 +22,23 @@ const PAGE_SIZE = 100;
  *
  * @param fetcher - Async function that maps a LogQuery to a LogsPage response.
  */
-export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
-    const logs = ref<LogEntry[]>([]);
+export function useLogStream<T extends { cursor: number }>(fetcher: (query: LogQuery) => Promise<LogsPage<T>>) {
+    // Entries are only replaced, never changed in place
+    const logs = shallowRef<T[]>([]);
     const loading = ref(true);
     const loadingOlder = ref(false);
     const refreshing = ref(false);
+    /** The last refresh got no answer */
+    const failed = ref(false);
     const hasOlder = ref(false);
     const totalItems = ref(0);
     const sourceId = ref('');
 
+    /** Grows with every reload of the list; the answer of an earlier request is then dropped */
+    let generation = 0;
+
     // Convert descending API order (newest-first) to ascending display order
-    function toAscending(entries: LogEntry[]): LogEntry[] {
+    function toAscending(entries: T[]): T[] {
         return [...entries].reverse();
     }
 
@@ -43,9 +51,15 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
      * `scrollToBottom()` measures scrollHeight.
      */
     async function fetchInitial(onReady?: () => void): Promise<void> {
+        const current = ++generation;
         loading.value = true;
+        // What is shown may belong to another query
+        logs.value = [];
+        hasOlder.value = false;
         try {
             const page = await fetcher({ limit: PAGE_SIZE });
+            if (current !== generation) return;
+
             logs.value = toAscending(page.items);
             hasOlder.value = page.pagination.hasOlder;
             totalItems.value = page.pagination.totalItems;
@@ -53,8 +67,9 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
         } catch {
             // Keep the empty state; next auto-refresh may succeed
         } finally {
-            loading.value = false;
+            if (current === generation) loading.value = false;
         }
+        if (current !== generation) return;
         // Logs are now visible in DOM — wait one tick then invoke the callback
         await nextTick();
         onReady?.();
@@ -74,9 +89,11 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
         if (oldestCursor == null) return;
 
         const snapshot = captureSnapshot();
+        const current = generation;
         loadingOlder.value = true;
         try {
             const page = await fetcher({ before: oldestCursor, limit: PAGE_SIZE });
+            if (current !== generation) return;
 
             if (sourceId.value && page.sourceId !== sourceId.value) {
                 await reset();
@@ -100,17 +117,25 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
 
     /**
      * Polls for new entries since the current tail cursor.
-     * Appends genuinely new entries and optionally scrolls to the bottom if
-     * `isNearBottom()` returns true at the time of the call.
+     * Appends genuinely new entries, removing the oldest ones over MAX_ENTRIES,
+     * and scrolls to the bottom if `isNearBottom()` returns true at the time of the call.
      */
-    async function refreshLatest(isNearBottom: () => boolean, scrollToBottom: () => void): Promise<void> {
+    async function refreshLatest(
+        isNearBottom: () => boolean,
+        scrollToBottom: () => void,
+        captureSnapshot: () => LogScrollSnapshot,
+        restoreSnapshot: (s: LogScrollSnapshot) => void,
+    ): Promise<void> {
         if (loading.value || refreshing.value) return;
 
         const latestCursor = logs.value.at(-1)?.cursor ?? 0;
         const shouldScroll = isNearBottom();
+        const current = generation;
         refreshing.value = true;
         try {
             const result = await collectLatestEntries(latestCursor);
+            failed.value = false;
+            if (current !== generation) return;
 
             // Source changed — full reset
             if (sourceId.value && result.sourceId !== sourceId.value) {
@@ -124,21 +149,20 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
 
             totalItems.value = result.totalItems;
 
-            // Total items decreased — log file was rotated or truncated
-            if (result.totalItems < latestCursor) {
-                await reset();
-                if (shouldScroll) {
-                    await nextTick();
-                    scrollToBottom();
-                }
-                return;
-            }
-
             if (result.items.length === 0) return;
 
             const existingCursors = new Set(logs.value.map((e) => e.cursor));
             const newEntries = toAscending(result.items).filter((e) => !existingCursors.has(e.cursor));
             if (newEntries.length === 0) return;
+
+            const excess = logs.value.length + newEntries.length - MAX_ENTRIES;
+            if (excess > 0) {
+                // Removed on its own, so that the lines being read stay where they are
+                const snapshot = captureSnapshot();
+                logs.value = logs.value.slice(excess);
+                restoreSnapshot(snapshot);
+                await nextTick();
+            }
 
             logs.value = [...logs.value, ...newEntries];
             if (shouldScroll) {
@@ -146,7 +170,8 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
                 scrollToBottom();
             }
         } catch {
-            // Ignore transient refresh failures; the next tick will retry
+            // The next tick tries again
+            failed.value = true;
         } finally {
             refreshing.value = false;
         }
@@ -174,9 +199,9 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
      */
     async function collectLatestEntries(
         latestCursor: number,
-    ): Promise<{ items: LogEntry[]; totalItems: number; sourceId: string }> {
+    ): Promise<{ items: T[]; totalItems: number; sourceId: string }> {
         const MAX_REFRESH_PAGES = 10;
-        const items: LogEntry[] = [];
+        const items: T[] = [];
         let beforeCursor: number | null = null;
         let collectedTotal = logs.value.length;
         let collectedSourceId = sourceId.value;
@@ -193,6 +218,8 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
             if (sourceId.value && page.sourceId !== sourceId.value) break;
             if (page.items.length > 0) items.push(...page.items);
             if (!page.pagination.hasOlder || page.pagination.oldestCursor == null) break;
+            // The page reached what is already shown
+            if (page.pagination.oldestCursor <= latestCursor) break;
 
             beforeCursor = page.pagination.oldestCursor;
         }
@@ -205,6 +232,7 @@ export function useLogStream(fetcher: (query: LogQuery) => Promise<LogsPage>) {
         loading,
         loadingOlder,
         refreshing,
+        failed,
         hasOlder,
         totalItems,
         fetchInitial,

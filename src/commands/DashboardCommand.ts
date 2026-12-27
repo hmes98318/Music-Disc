@@ -4,11 +4,11 @@ import { CommandCategory } from '../@types/index.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class DashboardCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'dashboard',
             aliases: ['db'],
@@ -23,7 +23,7 @@ export class DashboardCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.dashboardMsg) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
@@ -34,7 +34,7 @@ export class DashboardCommand extends BaseCommand {
         try {
             await player.dashboardMsg.delete();
         } catch (error) {
-            bot.logger.error( bot.shardId, 'Dashboard delete error:' + error);
+            bot.logger.child('Command').error('Failed to delete the dashboard', error);
         }
 
         // Initialize new dashboard

@@ -1,17 +1,17 @@
 import i18next from 'i18next';
-import { RepeatMode } from 'lavashark';
 
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
-import { isRadioTrack } from '../utils/functions/isRadioTrack.js';
+import { PlaylistSession } from '../lib/PlaylistSession.js';
+import { RadioSession } from '../lib/RadioSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class ClearCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'clear',
             aliases: ['cls'],
@@ -26,26 +26,19 @@ export class ClearCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.playing) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
             return;
         }
 
-        const isRadioPlaying = isRadioTrack(player.current);
-
+        PlaylistSession.cancel(player);
         player.queue.clear();
-
-        if (isRadioPlaying) {
-            if (player.repeatMode !== RepeatMode.OFF) {
-                player.setRepeatMode(RepeatMode.OFF);
-            }
-            await player.skip();
-        }
+        const wasRadioPlaying = await RadioSession.stop(player);
 
         // Update persisted queue to reflect cleared queue
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
@@ -53,7 +46,7 @@ export class ClearCommand extends BaseCommand {
             await context.react('👍');
         }
         else {
-            await context.replySuccess(bot, isRadioPlaying
+            await context.replySuccess(bot, wasRadioPlaying
                 ? context.t('commands:MESSAGE_CLEAR_RADIO_SUCCESS')
                 : context.t('commands:MESSAGE_CLEAR_SUCCESS'));
         }

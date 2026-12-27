@@ -18,7 +18,7 @@ export class ListPlaylistsSubcommand extends BasePlaylistSubcommand {
      */
     public async execute(context: PlaylistSubcommandContext): Promise<void> {
         const playlists = context.playlistManager.getPlaylists(
-            context.command.guild!.id,
+            context.command.guildId,
         );
         if (playlists.length === 0) {
             await context.command.replySuccess(

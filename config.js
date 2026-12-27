@@ -5,186 +5,234 @@ const config = {
     // Lavalink node list
     nodeList: [
         {
-            id: 'Node 1',
-            hostname: 'localhost',
-            port: 2333,
-            password: 'youshallnotpass'
+            id       : 'Node 1',
+            hostname : 'localhost',
+            port     : 2333,
+            password : 'youshallnotpass'
         }
     ],
 
-    spotify: {
-        clientId: '',               // If you want to use Spotify to play songs, you need to set up Spotify credentials.
-        clientSecret: ''            // https://developer.spotify.com/documentation/web-api
+    // Local Lavalink node, downloaded and run by the bot
+    localNode: {
+        enabled      : false,
+        autoRestart  : true,
+        downloadLink : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink.jar'
     },
 
+    /**
+     * Spotify credentials, needed to play songs from Spotify.
+     * https://developer.spotify.com/documentation/web-api
+     */
+    spotify: {
+        clientId     : '',
+        clientSecret : ''
+    },
+
+    // Bot settings
     bot: {
-        textCommand             : true,                 // Whether to enable text command
-        slashCommand            : true,                 // Whether to enable slash command
-
-        /**
-         * DYNAMIC mode: Server Administrator or Manage Guild permissions are checked dynamically
-         * STATIC mode: Admin is determined by the config file (admin array)
-         */
-        adminMode               : 'DYNAMIC',            // Admin mode: 'STATIC' (config.js based) or 'DYNAMIC' (Discord Administrator/Manage Guild permission based)
-        // OAUTH2 mode requires setting 'admin', 'clientSecret' value
-        admin                   : [],                   // Admin users, It must be the user ID (string[])
-
-
-        /**
-         * DYNAMIC mode: The first user to execute a command becomes the DJ
-         * STATIC mode: The DJ is determined by the config file
-         */
-        djMode                  : 'DYNAMIC',            // DJ mode: 'STATIC' (config.js based) or 'DYNAMIC' (first user to execute command based)
-        dj                      : [],                   // DJ users, It must be the user ID (string[])
-        djRoleId                : '',                   // DJ role ID, members with this role have DJ permissions (string)
-        djLeave: {
-            mode: 'PLAY',       // 'PLAY' = next DJ on successful /play; 'COOLDOWN' = auto-assign after cooldown
-            cooldown: 5000,     // Cooldown in ms, only used in COOLDOWN mode (default: 5000ms)
-        },
-
-        clientSecret            : '',
-
+        // ----- General -----
         name                    : 'Music Disc',
         prefix                  : '+',                  // Text command prefix
-        status                  : 'online',             // 'online' | 'idle' | 'dnd'
+        textCommand             : true,                 // Whether to enable text command
+        slashCommand            : true,                 // Whether to enable slash command
+        status: {
+            online              : 'online',             // Status while running normally: 'online' | 'idle' | 'dnd'
+            maintenance         : 'idle'                // Status while in maintenance mode (switched on in the web dashboard)
+        },
         activity: {
             type                : 0,                    // https://discord.com/developers/docs/topics/gateway-events#activity-object-activity-types
             name                : '+help | music',
-            // state               : '',
-            // url                 : '',                // The streaming type currently only supports Twitch and YouTube. Only https://twitch.tv/ and https://youtube.com/ urls will work.
+            state               : '',                   // Text shown under the name, '' for none
+            url                 : ''                    // Streaming type only, a https://twitch.tv/ or https://youtube.com/ URL
         },
         embedsColors: {
             message             : '#FFFFFF',            // Message embed color
             success             : '#FFFFFF',            // Success embed color
             error               : '#FF0000',            // Error embed color
-            warning             : '#FFFF00',            // Warning embed color
+            warning             : '#FFFF00'             // Warning embed color
         },
+        i18n: {
+            defaultLocale       : 'en-US',
+            localePath          : '../../locales'
+        },
+
+        // ----- Admins and DJs -----
+
+        /**
+         * Bot admin user IDs (string[]), only they may use `command.botAdminCommand`.
+         * A member with the Discord Administrator or Manage Guild permission is an admin of that server only.
+         */
+        admin                   : [],
+        clientSecret            : '',                   // Discord client secret, needed by the OAUTH2 login of the web dashboard
+
+        /**
+         * How DJs are chosen. Bot and server admins, the users in `dj` and members with `djRoleId` are always DJs.
+         *   'STATIC'  : only those users
+         *   'DYNAMIC' : also the first user to execute a command
+         */
+        djMode                  : 'DYNAMIC',
+        dj                      : [],                   // DJ user IDs (string[])
+        djRoleId                : '',                   // Members with this role are DJs
+        djLeave: {
+            mode                : 'PLAY',               // 'PLAY' = next DJ on successful /play; 'COOLDOWN' = auto-assign after cooldown
+            cooldown            : 5000                  // ms, only used in COOLDOWN mode
+        },
+
+        // ----- Playback -----
         volume: {
             default             : 50,
-            max                 : 100,
+            max                 : 100
         },
-        // Auto leave channel settings
-        autoLeave: {
+        fairQueue               : false,                // Rotate the queue between the users who added songs
+
+        // Max queued songs per user
+        maxQueuedSongs: {
             enabled             : true,
-            cooldown            : 5000,         // ms
+            global              : 100,                  // Absolute limit of the queue
+            default             : 5,                    // Limit for users without special roles
+            djs                 : 10,                   // Limit for DJ role users
+            roles               : {}                    // Limits per role ID, for example { '123456789012345678': 10 }
         },
 
-        // Show voice channel updates
-        displayVoiceState       : true,
+        // ----- Channels -----
 
-        // Specify the text channel for receiving commands.
-        // If this value is set, text messages from other channels will not be processed.
-        specifyMessageChannel   : '',           // Text channel ID
+        /**
+         * Only take text commands from this text channel.
+         * Leave empty to take them from every channel.
+         */
+        specifyMessageChannel   : '',                   // Text channel ID
 
-        // Specify the voice channel to join.
-        // If this value is set, other voice channels will not be joined.
-        specifyVoiceChannel     : '',           // Vioce channel ID
+        /**
+         * Only join this voice channel.
+         * Leave empty to join any voice channel.
+         */
+        specifyVoiceChannel     : '',                   // Voice channel ID
 
-        // After starting the Bot, it will automatically join the specified voice channel and wait.
-        // The specifyVoiceChannel value needs to be set, otherwise it will be invalid.
+        /**
+         * Join `specifyVoiceChannel` and wait there once the bot has started.
+         * Has no effect while `specifyVoiceChannel` is empty.
+         */
         startupAutoJoin         : false,
 
-        // Language settings
-        i18n: {
-            localePath          : '../../locales',
-            defaultLocale       : 'en-US'
+        // Leave the voice channel when nobody is listening
+        autoLeave: {
+            enabled             : true,
+            cooldown            : 5000                  // ms
         },
 
-        // Max queued songs per user settings
-        maxQueuedSongs: {
-            enabled             : true,         // Enable/disable this feature
-            global              : 100,          // Global maximum queue size for the bot (absolute limit)
-            default             : 5,            // Default limit for users without special roles
-            djs                 : 10,           // Limit for DJ role users
-            roles: {                            // Custom limits per role ID
-                // "123456789012345678": 10,
-                // "987654321098765432": 20,
-            }
-        },
+        displayVoiceState       : true,                 // Show voice channel updates
 
-        // Fair queue rotation (round-robin)
-        fairQueue               : false,        // When enabled, rotates queue to play songs from different users in turn
-
-        // Voice channel status emojis (standard or custom Discord emojis)
-        // Set to [] to disable emoji. If multiple provided, a random one is picked each time.
-        // Custom emojis: use format '<:name:id>' or '<a:name:id>' for animated
+        /**
+         * Emojis of the voice channel status, one is picked at random each time. Set to [] for none.
+         * Custom emojis: '<:name:id>', or '<a:name:id>' for animated ones.
+         */
         voiceStatusEmojis       : ['🎵'],
 
-        // Voice channel status idle text (shown when bot is in channel but nothing is playing)
-        // Set to '' to disable idle status. Supports standard or custom Discord emojis in the text.
-        // Example: '🎵 Use /play to jam!'
+        /**
+         * Voice channel status while nothing is playing. Set to '' to turn it off.
+         * Standard and custom Discord emojis work in the text.
+         */
         voiceStatusIdleText     : '🎵 Use /play to jam!'
-    },
-
-    blacklist                   : [],           // It must be the user ID (string[])
-
-    // Web dashboard settings
-    webDashboard: {
-        enabled                 : true,
-        port                    : 33333,
-        loginType               : 'USER',       // 'USER' | 'OAUTH2'
-
-        // USER mode settings
-        user: {
-            username            : 'admin',
-            password            : 'password',
-        },
-
-        // OAUTH2 mode settings
-        oauth2: {
-            link                : '',
-            redirectUri         : 'http://localhost:33333/login',
-        },
-
-        // SessionManager config
-        sessionManager: {
-            validTime           : 10 * 60 * 1000,           // Session validity time (ms) (default: 10 minutes)
-            cleanupInterval     : 5 * 60 * 1000             // Timing cleaner time (ms) (default: 5 minutes)
-        },
-        // IPBlocker config
-        ipBlocker: {
-            retryLimit              : 5,                    // Maximum number of retries (default: 5)
-            unlockTimeoutDuration   : 5 * 60 * 1000,        // Blocking time (ms) (default: 5 minutes)
-            cleanupInterval         : 5 * 60 * 1000         // Timing cleaner time (ms) (default: 5 minutes)
-        }
-    },
-
-    // Local Lavalink node
-    localNode: {
-        enabled             : false,
-        autoRestart         : true,
-        // downloadLink        : 'https://github.com/lavalink-devs/Lavalink/releases/download/4.1.1/Lavalink.jar'
     },
 
     // Command permission settings
     command: {
-        disableCommand: [],                                 // Disabled commands, all enabled by default
-        adminCommand: ['blacklist', 'language', 'server', 'status', 'volume-default'], // Admin commands, only Admin role user can use
-        djCommand: ['dj', 'filter'],                        // DJ commands, only DJ role user can use
-        // Supported commands: 'skip', 'seek', 'pause'
-        // When a command name is listed here, only the requester of the currently playing song may use it.
-        // Admins can always bypass this restriction regardless.
-        requesterOnly: ['skip', 'seek', 'pause'],
+        /**
+         * All commands, ready to copy into the lists below. Only these names count, not the aliases:
+         * anything else is reported in the log when the bot starts, and ignored.
+         *
+         * 'play', 'playfirst', 'playlast', 'search',
+         * 'pause', 'resume', 'skip', 'seek', 'stop', 'loop', 'filter', 'volume', 'nowplaying',
+         * 'queue', 'move', 'remove', 'shuffle', 'clear',
+         * 'join', 'leave', 'dashboard',
+         * 'playlist', 'radio',
+         * 'ping', 'help', 'language', 'volume-default', 'dj', 'server', 'status', 'nodestatus', 'blacklist'
+         *
+         * Subcommands, for botAdminCommand, guildAdminCommand and djCommand:
+         *
+         * 'playlist.save', 'playlist.add', 'playlist.play', 'playlist.list', 'playlist.info', 'playlist.delete', 'playlist.remove-track',
+         * 'radio.play', 'radio.list', 'radio.add', 'radio.import', 'radio.remove'
+         */
 
-        // DJs (both role-based and dynamic) can bypass 'requesterOnly' for commands listed here.
-        // Only effective for commands that are also listed in requesterOnly.
-        // Supported commands: 'skip', 'seek', 'pause'
-        requesterDjBypass: ['skip', 'seek', 'pause']
+        disableCommand      : [],                       // Turned off, all commands are on by default
+
+        /**
+         * Who may use a command. List each one once; a command in several lists asks for the highest of them:
+         * botAdminCommand, then guildAdminCommand, then djCommand.
+         */
+        botAdminCommand     : ['blacklist', 'server'],                          // Only the users in `bot.admin`
+        guildAdminCommand   : ['language', 'status', 'volume-default'],         // Admins of the server, and bot admins
+        djCommand           : ['dj', 'filter', 'playlist.delete', 'playlist.remove-track', 'radio.import', 'radio.remove'], // DJs and admins
+
+        /**
+         * Only the user who requested the current song may use these. The users in `bot.admin` always can.
+         * Supported: 'skip', 'seek', 'pause'
+         */
+        requesterOnly       : ['skip', 'seek', 'pause'],
+
+        /**
+         * DJs may use these as well, although they are listed in `requesterOnly`.
+         * Supported: 'skip', 'seek', 'pause'
+         */
+        requesterDjBypass   : ['skip', 'seek', 'pause']
     },
 
-    // Queue persistence settings
-    queuePersistence: {
-        enabled             : false             // Enable/disable persistent queue storage
-    },
+    blacklist: [],                                      // User IDs that may not use the bot (string[])
 
-    // Playlist settings
-    playlist: {
-        enabled             : true              // Enable/disable playlist feature
+    // Web dashboard settings
+    webDashboard: {
+        enabled     : true,
+        port        : 33333,
+        loginType   : 'USER',                           // 'USER' | 'OAUTH2'
+
+        // USER mode settings
+        user: {
+            username    : 'admin',
+            password    : 'password'
+        },
+
+        // OAUTH2 mode settings, which also need `bot.clientSecret` and `bot.admin`
+        oauth2: {
+            link        : '',
+            redirectUri : 'http://localhost:33333/login'
+        },
+
+        sessionManager: {
+            validTime       : 10 * 60 * 1000,           // Session validity time (ms), 10 minutes
+            cleanupInterval : 5 * 60 * 1000             // Timing cleaner time (ms), 5 minutes
+        },
+
+        ipBlocker: {
+            retryLimit              : 5,                // Maximum number of retries
+            unlockTimeoutDuration   : 5 * 60 * 1000,    // Blocking time (ms), 5 minutes
+            cleanupInterval         : 5 * 60 * 1000     // Timing cleaner time (ms), 5 minutes
+        }
     },
 
     // SQLite database settings
     database: {
-        path                : './data/database.db' // Path to SQLite database file
+        path    : './data/database.db'                  // Path to SQLite database file
+    },
+
+    // Persistent queue storage, restores the queues after a restart
+    queuePersistence: {
+        enabled : false
+    },
+
+    // Saved playlists
+    playlist: {
+        enabled : true
+    },
+
+    // Internet radio stations
+    radio: {
+        enabled : true
+    },
+
+    // Log settings
+    logger: {
+        level           : 'info',                       // 'error' | 'warn' | 'info' | 'debug'
+        retentionDays   : 30                            // Log files older than this are deleted
     }
 };
 

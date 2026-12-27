@@ -3,7 +3,7 @@ import { ButtonsBuilder } from '../builders/ButtonsBuilder.js';
 import { embeds } from '../../embeds/index.js';
 import { PermissionManager } from '../PermissionManager.js';
 
-import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
+import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -28,20 +28,12 @@ export class QueueButtonHandler {
     public static async handlePreviousPage(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
-        if (!player.setting.queuePage) return;
-
-        if (player.setting.queuePage.curPage <= 1) {
-            player.setting.queuePage.curPage = 1;
-        } else {
-            player.setting.queuePage.curPage--;
-        }
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        await this.updateQueueDisplay(bot, client, player, lng);
+        // Acknowledge first: editing the message can outlast the interaction deadline
         await interaction.deferUpdate();
+        await this.showPage(bot, client, interaction, player, this.getShownPage(interaction, player) - 1);
     }
 
     /**
@@ -50,20 +42,24 @@ export class QueueButtonHandler {
     public static async handleNextPage(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
-        if (!player.setting.queuePage) return;
-
-        if (player.setting.queuePage.curPage >= player.setting.queuePage.maxPage) {
-            player.setting.queuePage.curPage = player.setting.queuePage.maxPage;
-        } else {
-            player.setting.queuePage.curPage++;
-        }
-
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        await this.updateQueueDisplay(bot, client, player, lng);
         await interaction.deferUpdate();
+        await this.showPage(bot, client, interaction, player, this.getShownPage(interaction, player) + 1);
+    }
+
+    /**
+     * Handle queue refresh button: redraw the list from its first page
+     */
+    public static async handleRefresh(
+        bot: Bot,
+        client: Client,
+        interaction: ButtonInteraction<'cached'>,
+        player: Player
+    ): Promise<void> {
+        await interaction.deferUpdate();
+        await this.showPage(bot, client, interaction, player, 1);
     }
 
     /**
@@ -72,15 +68,16 @@ export class QueueButtonHandler {
     public static async handleDelete(
         _bot: Bot,
         _client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
-        if (player.setting.queuePage?.msg) {
-            await player.setting.queuePage.msg.delete().catch(() => { });
+        await interaction.deferUpdate();
+
+        if (player.setting.queuePage?.msg?.id === interaction.message.id) {
             player.setting.queuePage = null;
         }
 
-        await interaction.deferUpdate();
+        await interaction.message.delete().catch(() => { });
     }
 
     /**
@@ -89,27 +86,25 @@ export class QueueButtonHandler {
     public static async handleClear(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
 
         // Check admin permission
-        if (bot.config.command.adminCommand.includes('clear')) {
-            const member = interaction.member as GuildMember | null;
-            if (!PermissionManager.isAdmin(bot, interaction.user.id, member)) {
-                await interaction.reply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
-                    flags: MessageFlags.Ephemeral
-                });
-                return;
-            }
+        const adminError = PermissionManager.getAdminError(bot, ['clear'], interaction.user.id, interaction.member);
+        if (adminError) {
+            await interaction.reply({
+                embeds: [embeds.textErrorMsg(bot, bot.i18n.t(adminError, { lng }))],
+                flags: MessageFlags.Ephemeral
+            });
+            return;
         }
 
 
         // Check DJ permission
         if (bot.config.command.djCommand.includes('clear')) {
-            const member = interaction.member as GuildMember;
+            const member = interaction.member;
             if (!PermissionManager.hasDJCommandPermission(bot, interaction.user.id, member, player)) {
                 await interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_DJ', { lng }))],
@@ -119,20 +114,47 @@ export class QueueButtonHandler {
             }
         }
 
+        await interaction.deferUpdate();
         player.queue.clear();
 
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
-        if (player.setting.queuePage) {
-            player.setting.queuePage.curPage = 1;
-            player.setting.queuePage.maxPage = 1;
-        }
+        await this.showPage(bot, client, interaction, player, 1);
+    }
 
+    /**
+     * The page the clicked list is showing, or the first one when that is no longer known
+     * (the player was recreated, or a newer list took its place)
+     * @private
+     */
+    private static getShownPage(interaction: ButtonInteraction<'cached'>, player: Player): number {
+        const queuePage = player.setting.queuePage;
+        return queuePage?.msg?.id === interaction.message.id ? queuePage.curPage : 1;
+    }
+
+    /**
+     * Redraw the clicked list at a page, limited to the pages the queue has now
+     * @private
+     */
+    private static async showPage(
+        bot: Bot,
+        client: Client,
+        interaction: ButtonInteraction<'cached'>,
+        player: Player,
+        page: number
+    ): Promise<void> {
+        const maxPage = Math.max(1, Math.ceil(player.queue.tracks.length / this.QUEUE_PAGE_SIZE));
+
+        player.setting.queuePage = {
+            curPage: Math.min(Math.max(page, 1), maxPage),
+            maxPage,
+            msg: interaction.message
+        };
+
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
         await this.updateQueueDisplay(bot, client, player, lng);
-
-        await interaction.deferUpdate();
     }
 
     /**
@@ -169,7 +191,7 @@ export class QueueButtonHandler {
                 desc += `\n*${bot.i18n.t('embeds:QUEUE_EMPTY', { lng })}*`;
             } else {
                 desc += `\n${bot.i18n.t('embeds:QUEUE_HEADER', { lng })}\n`;
-                const entries = queueTracks.map((track: any, index: number) => {
+                const entries = queueTracks.map((track, index) => {
                     let title = track.title;
                     if (title.length > titleLength) {
                         title = title.substring(0, titleLength) + '...';

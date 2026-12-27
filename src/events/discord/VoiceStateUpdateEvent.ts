@@ -1,12 +1,13 @@
 import { Events } from 'discord.js';
 
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
-import { cst } from '../../utils/constants.js';
 import { DJManager } from '../../lib/DjManager.js';
+import { PlayerSession } from '../../lib/PlayerSession.js';
 import { DJModeEnum } from '../../@types/index.js';
 
 import type { Client, VoiceBasedChannel, VoiceState } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
+import type { Player } from 'lavashark';
 
 
 /**
@@ -51,7 +52,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${oldState.member?.guild.name}) ${oldState.member?.user.username} left channel${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member left a voice channel', { guild: oldState.member?.guild.name, user: oldState.member?.user.username });
         }
 
         // If the member who left is a bot, ignore
@@ -79,7 +80,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         }
 
         // If channel only has bot or blacklisted users, start auto-leave timeout
-        if (oldState.channel!.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist)) {
+        if (oldState.channel && (oldState.channel.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist))) {
             this.#startAutoLeaveTimeout(bot, client, player, oldState.guild.id);
         }
     }
@@ -96,7 +97,11 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${newState.member?.guild.name}) ${newState.member?.user.username} joined channel ${newState.channel?.name}${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member joined a voice channel', {
+                guild: newState.member?.guild.name,
+                user: newState.member?.user.username,
+                channel: newState.channel?.name
+            });
         }
 
         // If the member who joined is a bot, ignore
@@ -116,7 +121,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         }
 
         // If valid members joined, clear timeout
-        if (newState.channel!.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
+        if (newState.channel && newState.channel.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
             this.#clearTimeout(player);
         }
     }
@@ -134,7 +139,12 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         blacklist: string[]
     ): Promise<void> {
         if (display) {
-            bot.logger.discord( bot.shardId, `[voiceStateUpdate]${cst.color.grey} (${newState.member?.guild.name}) ${newState.member?.user.username} moved channel ${oldState.channel?.name} to ${newState.channel?.name}${cst.color.white}`);
+            bot.logger.child('VoiceState').debug('Member moved to another voice channel', {
+                guild: newState.member?.guild.name,
+                user: newState.member?.user.username,
+                from: oldState.channel?.name,
+                to: newState.channel?.name
+            });
         }
 
         // If the member who moved is a bot, ignore
@@ -163,7 +173,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
             }
 
             // Start timeout if only bot or blacklisted users remain
-            if (oldState.channel!.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist)) {
+            if (oldState.channel && (oldState.channel.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist))) {
                 this.#startAutoLeaveTimeout(bot, client, player, oldState.guild.id);
             }
         }
@@ -175,7 +185,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
             }
 
             // Clear timeout if valid members joined
-            if (newState.channel!.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
+            if (newState.channel && newState.channel.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
                 this.#clearTimeout(player);
             }
         }
@@ -191,7 +201,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         const membersInChannel = channel.members.filter(member => !member.user.bot);
         if (membersInChannel.size === 0) return false;
         return membersInChannel.every(member =>
-            blacklist.includes(member.user.id) || (bot.blacklistManager?.has(member.user.id) ?? false)
+            blacklist.includes(member.user.id) || bot.blacklistManager.has(member.user.id)
         );
     }
 
@@ -199,31 +209,29 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
      * Start auto-leave timeout
      * @private
      */
-    #startAutoLeaveTimeout(bot: Bot, client: Client, player: any, guildId: string): void {
+    #startAutoLeaveTimeout(bot: Bot, client: Client, player: Player, guildId: string): void {
         this.#clearTimeout(player);
 
         player.autoLeaveTimeout = setTimeout(async () => {
             try {
-                // Clean up queue persistence before leaving
-                if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-                    client.queuePersistence.stopPeriodicSave(guildId);
-                    client.queuePersistence.deleteQueue(guildId);
-                }
-
                 if (bot.config.bot.autoLeave.enabled) {
+                    // Clean up queue persistence before leaving
+                    if (bot.config.queuePersistence.enabled) {
+                        client.queuePersistence.stopPeriodicSave(guildId);
+                        client.queuePersistence.deleteQueue(guildId);
+                    }
+
                     const activePlayer = client.lavashark.getPlayer(guildId);
                     if (activePlayer) {
-                        activePlayer.destroy();
+                        await PlayerSession.destroy(bot, client, activePlayer);
                     }
                 }
                 else {
-                    player.queue.clear();
-                    await player.skip();
-                    await client.dashboard.destroy(player);
+                    await PlayerSession.stop(bot, client, player);
                 }
             }
             catch (error) {
-                bot.logger.error( bot.shardId, `[VoiceStateUpdate] Auto-leave timeout error for guild ${guildId}: ${error}`);
+                bot.logger.child('VoiceState').error('Failed to leave after the timeout', error, { guildId });
             }
         }, bot.config.bot.autoLeave.cooldown);
     }
@@ -232,7 +240,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
      * Clear auto-leave timeout
      * @private
      */
-    #clearTimeout(player: any): void {
+    #clearTimeout(player: Player): void {
         if (player.autoLeaveTimeout) {
             clearTimeout(player.autoLeaveTimeout);
             player.autoLeaveTimeout = undefined;

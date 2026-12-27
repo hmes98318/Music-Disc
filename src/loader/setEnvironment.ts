@@ -2,23 +2,49 @@ import { ActivityType } from 'discord.js';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { DJModeEnum, AdminModeEnum } from './../@types/index.js';
+import { DJModeEnum } from './../@types/index.js';
+import { describeConfigGap, fillMissingConfig } from '../utils/functions/fillMissingConfig.js';
+import { LOG_LEVELS } from '../lib/logger/Logger.js';
+import { isRecord } from '../utils/functions/isRecord.js';
 
 import type { Config } from './../@types/index.js';
+import type { Logger } from '../lib/logger/Logger.js';
 
 
 const configModuleUrl = pathToFileURL(path.resolve('config.js')).href;
-const { config } = await import(configModuleUrl) as { config: Config };
+
+/**
+ * Read the `config` that `config.js` exports
+ */
+const loadConfig = async (): Promise<Config> => {
+    const module: unknown = await import(configModuleUrl);
+    if (!isRecord(module) || !isRecord(module.config)) {
+        throw new TypeError('config.js must export an object named "config"');
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- fillMissingConfig checks each setting against the type of its default before it is read
+    return module.config as Config;
+};
+
+const config = await loadConfig();
 
 
-const setEnvironment = (defaultConfig: Config) => {
+/**
+ * Build the running configuration from `config.js`, falling back to the defaults for anything it lacks.
+ *
+ * @param defaultConfig - The default configuration; replaced in place with the result
+ * @param logger - When given, every setting `config.js` lacks is logged as a warning.
+ *                 Only the controller passes it, so shards do not repeat the warnings.
+ */
+const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
+    for (const gap of fillMissingConfig(config, defaultConfig)) {
+        logger?.child('Config').warn(describeConfigGap(gap));
+    }
+
     defaultConfig.bot = {
         textCommand: config.bot.textCommand ?? defaultConfig.bot.textCommand,
         slashCommand: config.bot.slashCommand ?? defaultConfig.bot.slashCommand,
 
-        adminMode: Object.values(AdminModeEnum).includes(config.bot.adminMode as any)
-            ? config.bot.adminMode
-            : defaultConfig.bot.adminMode,
         // Admin of the bot (user_id[])
         admin: (Array.isArray(config.bot.admin) && config.bot.admin.length > 0)
             ? config.bot.admin
@@ -31,7 +57,7 @@ const setEnvironment = (defaultConfig: Config) => {
         djRoleId: (/^\d+$/).test(String(config.bot.djRoleId))
             ? String(config.bot.djRoleId)
             : defaultConfig.bot.djRoleId,
-        djMode: Object.values(DJModeEnum).includes(config.bot.djMode as any)
+        djMode: Object.values(DJModeEnum).some((mode) => mode === config.bot.djMode)
             ? config.bot.djMode
             : defaultConfig.bot.djMode,
         djLeave: {
@@ -48,9 +74,14 @@ const setEnvironment = (defaultConfig: Config) => {
         // Bot settings
         name: config.bot.name || defaultConfig.bot.name,
         prefix: config.bot.prefix || defaultConfig.bot.prefix,
-        status: ['online', 'idle', 'dnd'].includes(config.bot.status)
-            ? config.bot.status
-            : defaultConfig.bot.status,
+        status: {
+            online: STATUSES.includes(config.bot.status.online)
+                ? config.bot.status.online
+                : defaultConfig.bot.status.online,
+            maintenance: STATUSES.includes(config.bot.status.maintenance)
+                ? config.bot.status.maintenance
+                : defaultConfig.bot.status.maintenance,
+        },
         activity: {
             name: config.bot.activity.name || defaultConfig.bot.activity.name,
             type: Object.values(ActivityType).includes(config.bot.activity.type)
@@ -185,9 +216,12 @@ const setEnvironment = (defaultConfig: Config) => {
         disableCommand: Array.isArray(config.command.disableCommand)
             ? config.command.disableCommand
             : defaultConfig.command.disableCommand,
-        adminCommand: Array.isArray(config.command.adminCommand)
-            ? config.command.adminCommand
-            : defaultConfig.command.adminCommand,
+        botAdminCommand: Array.isArray(config.command.botAdminCommand)
+            ? config.command.botAdminCommand
+            : defaultConfig.command.botAdminCommand,
+        guildAdminCommand: Array.isArray(config.command.guildAdminCommand)
+            ? config.command.guildAdminCommand
+            : defaultConfig.command.guildAdminCommand,
         djCommand: Array.isArray(config.command.djCommand)
             ? config.command.djCommand
             : defaultConfig.command.djCommand,
@@ -211,11 +245,26 @@ const setEnvironment = (defaultConfig: Config) => {
         enabled: config.playlist?.enabled ?? defaultConfig.playlist.enabled
     };
 
+    defaultConfig.radio = {
+        enabled: config.radio?.enabled ?? defaultConfig.radio.enabled
+    };
+
+    defaultConfig.logger = {
+        level: LOG_LEVELS.includes(config.logger.level)
+            ? config.logger.level
+            : defaultConfig.logger.level,
+        retentionDays: isNumber(config.logger.retentionDays) && config.logger.retentionDays >= 1
+            ? config.logger.retentionDays
+            : defaultConfig.logger.retentionDays
+    };
+
 };
 
 export { setEnvironment };
 
 
-const isNumber = (value: any): boolean => {
+const STATUSES = ['online', 'idle', 'dnd'];
+
+const isNumber = (value: unknown): value is number => {
     return (typeof (value) === 'number' && !isNaN(value));
 };

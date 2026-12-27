@@ -1,11 +1,12 @@
 import { GatewayIntentBits } from 'discord.js';
-import { cst } from '../../../utils/constants.js';
 import { sysusage } from '../../../utils/functions/sysusage.js';
 import { uptime } from '../../../utils/functions/uptime.js';
+import { ShardOperationError } from '../../shard/ShardSupervisor.js';
 import { ok, problem } from '../http.js';
 import { BaseRouter } from './BaseRouter.js';
 
 import type { Request, Response } from 'express';
+import type { ShardInfo } from '../../../@types/index.js';
 
 
 // String union of all valid Gateway Intent names, derived from the discord.js enum.
@@ -27,11 +28,9 @@ const BOT_PRIVILEGED_INTENTS = new Set<string>(
  *   GET /api/bot         - System information and statistics
  *   GET /api/bot/runtime - Real-time system status (CPU, RAM, ping, etc.)
  *   GET /api/bot/intents - Gateway intent configuration and requirement check
+ *   GET /api/bot/track-failures - Tracks that failed to play, newest first
  */
 export class BotInfoRouter extends BaseRouter {
-    /** Prevents concurrent broadcastEval calls during a cache refresh. */
-    #pendingInfoFetch: Promise<void> | null = null;
-
     constructor(...args: ConstructorParameters<typeof BaseRouter>) {
         super(...args);
         this.registerRoutes();
@@ -41,26 +40,28 @@ export class BotInfoRouter extends BaseRouter {
         this.router.get('/', this.#summary.bind(this));
         this.router.get('/runtime', this.#runtime.bind(this));
         this.router.get('/intents', this.#intents.bind(this));
+        this.router.get('/track-failures', this.#trackFailures.bind(this));
+    }
+
+    /**
+     * GET /api/bot/track-failures
+     * Returns the failures counted since the bot started and the latest of them.
+     */
+    #trackFailures(_req: Request, res: Response): Response {
+        return ok(res, {
+            since: new Date(this.bot.sysInfo.startupTime).toISOString(),
+            ...this.shardSupervisor.trackFailures,
+        });
     }
 
     /**
      * GET /api/bot
-     * Returns static system info and current guild count statistics.
+     * Returns static system info and the guild counts the shards reported last.
+     * A shard that has not reported yet counts as `null`.
      */
-    async #summary(_req: Request, res: Response): Promise<Response> {
-        const needsRefresh =
-            !this.bot.stats.lastRefresh ||
-            (Date.now() - this.bot.stats.lastRefresh) > cst.cacheExpiration;
-
-        if (needsRefresh) {
-            // Coalesce concurrent requests onto the same pending fetch
-            this.#pendingInfoFetch ??= this.#fetchShardInfo().finally(() => {
-                this.#pendingInfoFetch = null;
-            });
-            await this.#pendingInfoFetch;
-        }
-
-        const totalServerCount = this.bot.stats.guildsCount.reduce((acc, count) => acc + count, 0);
+    #summary(_req: Request, res: Response): Response {
+        const perShard = this.shardSupervisor.list().map((shard) => shard.stats?.guilds ?? null);
+        const total = perShard.reduce<number>((sum, count) => sum + (count ?? 0), 0);
 
         return ok(res, {
             name: this.bot.config.bot.name,
@@ -76,8 +77,8 @@ export class BotInfoRouter extends BaseRouter {
                 cpu: this.bot.sysInfo.cpu,
             },
             guilds: {
-                total: totalServerCount,
-                perShard: this.bot.stats.guildsCount,
+                total,
+                perShard,
             },
             i18n: {
                 defaultLocale: this.bot.config.bot.i18n.defaultLocale,
@@ -86,59 +87,29 @@ export class BotInfoRouter extends BaseRouter {
     }
 
     /**
-     * Fetches per-shard guild counts and updates the shared stats object.
-     * On failure, advances `lastRefresh` by (cacheExpiration − BACKOFF_MS) so the
-     * next retry is delayed by BACKOFF_MS rather than hammering Discord immediately.
-     */
-    async #fetchShardInfo(): Promise<void> {
-        /** Retry backoff in ms: on failure, delay next attempt by 30 seconds. */
-        const BACKOFF_MS = 30_000;
-
-        try {
-            const results = await this.shardManager.broadcastEval(async (client) => {
-                await client.guilds.fetch();
-                return client.guilds.cache.size;
-            });
-
-            this.bot.stats.guildsCount = results as number[];
-            this.bot.stats.lastRefresh = Date.now();
-        }
-        catch (error) {
-            this.bot.logger.api( `Failed to get shard info: ${error}`);
-            // Advance lastRefresh so the next retry is delayed by BACKOFF_MS
-            this.bot.stats.lastRefresh = Date.now() - cst.cacheExpiration + BACKOFF_MS;
-        }
-    }
-
-    /**
      * GET /api/bot/runtime
-     * Returns real-time system status including CPU, RAM, heap, ping, and playing count.
+     * Returns real-time system status including CPU, RAM, heap, and what the running shards reported.
+     * The ping is -1 and the player count is `null` for a shard that is not running.
      */
     async #runtime(_req: Request, res: Response): Promise<Response> {
-        const [pingResult, playerCountResult] = await Promise.allSettled([
-            this.shardManager.fetchClientValues('ws.ping').catch(() => [-1]),
-            this.shardManager.fetchClientValues('lavashark.players.size').catch(() => [-1]),
-        ]);
+        const shards = this.shardSupervisor.list();
+        const isRunning = (shard: ShardInfo): boolean => shard.status === 'ready' || shard.status === 'reconnecting';
 
-        const totalPlayerCount =
-            playerCountResult.status === 'fulfilled'
-                ? (playerCountResult.value as number[]).reduce((total, count) => total + count, 0)
-                : 0;
-
-        const pingValues = pingResult.status === 'fulfilled' ? (pingResult.value as number[]) : [-1];
-        const playerValues = playerCountResult.status === 'fulfilled' ? (playerCountResult.value as number[]) : [];
+        const ping = shards.map((shard) => (isRunning(shard) ? shard.stats?.ping ?? -1 : -1));
+        const perShard = shards.map((shard) => (isRunning(shard) ? shard.stats?.players.total ?? null : null));
+        const total = perShard.reduce<number>((sum, count) => sum + (count ?? 0), 0);
 
         return ok(res, {
-            load: await sysusage.cpu(),
+            load: await sysusage.cpu(this.log),
             memory: sysusage.ram(),
             heap: sysusage.heap(),
             uptime: uptime(this.bot.sysInfo.startupTime),
             ping: {
-                gateway: pingValues,
+                gateway: ping,
             },
             players: {
-                total: totalPlayerCount,
-                perShard: playerValues,
+                total,
+                perShard,
             },
         });
     }
@@ -149,20 +120,21 @@ export class BotInfoRouter extends BaseRouter {
      * Warns if any privileged intents are enabled but not required.
      */
     async #intents(_req: Request, res: Response): Promise<Response> {
-        // Intents are configured identically on every shard — query just the first.
+        // Intents are configured identically on every shard — ask any running one.
         let configuredIntents: string[];
         try {
-            const results = await this.shardManager.broadcastEval((client) => {
+            configuredIntents = await this.shardSupervisor.evalOnAny((client) => {
                 return client.options.intents.toArray() as string[];
             });
-            configuredIntents = (results[0] ?? []) as string[];
         }
         catch (error) {
-            this.bot.logger.api(`Failed to fetch intents from shard: ${error}`);
+            this.log.error('Failed to fetch the intents from the shard', error);
             return problem(res, {
                 status: 503,
                 title: 'Intents unavailable',
-                detail: 'Failed to retrieve intent configuration from the bot.',
+                detail: error instanceof ShardOperationError
+                    ? 'No shard is running to ask for the intent configuration.'
+                    : 'Failed to retrieve intent configuration from the bot.',
                 code: 'INTENTS_UNAVAILABLE',
             });
         }

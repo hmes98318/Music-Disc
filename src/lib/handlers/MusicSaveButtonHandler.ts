@@ -1,6 +1,6 @@
 import { MessageFlags } from 'discord.js';
 import { embeds } from '../../embeds/index.js';
-import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
+import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -12,21 +12,21 @@ export class MusicSaveButtonHandler {
     public static async handle(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         const track = player.current;
         if (!track) return;
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
-        const member = interaction.member as GuildMember;
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
+        const member = interaction.member;
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
             label: track.duration.label,
             lng
         });
 
-        member.user.send({ embeds: [embeds.save(bot, track.title, subtitle, track.uri, track.thumbnail!)] })
+        member.user.send({ embeds: [embeds.save(bot, track.title, subtitle, track.uri, track.thumbnail)] })
             .then(() => {
                 interaction.reply({
                     embeds: [embeds.textSuccessMsg(bot, bot.i18n.t('events:MESSAGE_SEND_PRIVATE_MESSAGE', { lng }))],
@@ -34,7 +34,7 @@ export class MusicSaveButtonHandler {
                 }).catch(() => { });
             })
             .catch((error) => {
-                bot.logger.error( bot.shardId, '[MusicSaveButtonHandler] Error sending DM: ' + error);
+                bot.logger.child('Command').error('Failed to send the direct message', error);
                 interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_SEND_PRIVATE_MESSAGE', { lng }))],
                     flags: MessageFlags.Ephemeral

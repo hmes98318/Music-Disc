@@ -1,5 +1,5 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
-import { setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
+import { PlaylistSession } from '../../lib/PlaylistSession.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -16,6 +16,9 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
     }
 
     public async execute(bot: Bot, client: Client, player: Player): Promise<void> {
+        // Stop queueing the rest of a playlist that is still loading
+        PlaylistSession.cancel(player);
+
         // Clear any pending timeouts
         if (player.autoLeaveTimeout) {
             clearTimeout(player.autoLeaveTimeout);
@@ -26,23 +29,18 @@ export class PlayerDestroyEvent extends BaseLavaSharkEvent<'playerDestroy'> {
             player.leaveTimeout = undefined;
         }
 
-        bot.logger.lavashark( bot.shardId, `[playerDestroy] Player destroyed in guild "${player.guildId}"`);
+        bot.logger.child('Lavalink').info('Player destroyed', { guildId: player.guildId });
 
         // Stop periodic queue persistence save
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             client.queuePersistence.stopPeriodicSave(player.guildId);
         }
 
-        // Clear voice channel status
-        if (player.voiceChannelId && bot.config.bot.voiceStatusEmojis.length > 0) {
-            await setVoiceChannelStatus(bot, client, player.voiceChannelId, null);
-        }
+        // The voice channel status is not cleared here: the player has already left the
+        // channel, where Discord refuses the change. PlayerSession.destroy clears it before leaving.
 
         // Clean up dashboard message: the session is over and nothing will
         // update it anymore, so delete it instead of leaving a stale message
-        if (player.dashboardMsg) {
-            await player.dashboardMsg.delete().catch(() => {});
-            player.dashboardMsg = null;
-        }
+        await client.dashboard.remove(player);
     }
 }

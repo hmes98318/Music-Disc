@@ -1,4 +1,4 @@
-import { ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, Collection, MessageFlags } from 'discord.js';
+import { ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, Collection, ComponentType, MessageFlags } from 'discord.js';
 import { RepeatMode } from 'lavashark';
 import { DashboardButtonHandler } from './DashboardButtonHandler.js';
 import { ButtonsBuilder } from '../builders/ButtonsBuilder.js';
@@ -19,7 +19,7 @@ export class LoopButtonHandler extends DashboardButtonHandler {
     public static async handle(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         // Check loop permission
@@ -27,7 +27,10 @@ export class LoopButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const channel = interaction.channel;
+        if (!channel) return;
+
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
         const currentRepeatMode = player.repeatMode;
 
         const modeLabels = [
@@ -54,14 +57,15 @@ export class LoopButtonHandler extends DashboardButtonHandler {
             components: [row]
         });
 
-        const collector = interaction.channel!.createMessageComponentCollector({
+        const collector = channel.createMessageComponentCollector({
+            componentType: ComponentType.StringSelect,
             time: 20000,
             max: 1,
-            filter: (i: any) => i.user.id === interaction.user.id && i.customId === DashboardButtonId.LoopSelect
+            filter: (i) => i.user.id === interaction.user.id && i.customId === DashboardButtonId.LoopSelect
         });
 
-        collector.on('collect', async (i: StringSelectMenuInteraction) => {
-            const currentLng = bot.guildLanguageManager?.get(i.guildId!) || lng;
+        collector.on('collect', async (i: StringSelectMenuInteraction<'cached'>) => {
+            const currentLng = bot.guildLanguageManager.get(i.guildId) || lng;
             const updatedModeLabels = [
                 bot.i18n.t('events:LOOP_MODE_OFF', { lng: currentLng }),
                 bot.i18n.t('events:LOOP_MODE_SINGLE', { lng: currentLng }),
@@ -102,9 +106,9 @@ export class LoopButtonHandler extends DashboardButtonHandler {
             });
         });
 
-        collector.on('end', async (collected: Collection<string, StringSelectMenuInteraction>, reason: string) => {
+        collector.on('end', async (collected: Collection<string, StringSelectMenuInteraction<'cached'>>, reason: string) => {
             if (reason === 'time' && collected.size === 0) {
-                const currentLng = bot.guildLanguageManager?.get(interaction.guildId!) || lng;
+                const currentLng = bot.guildLanguageManager.get(interaction.guildId) || lng;
                 await msg.edit({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('commands:ERROR_TIME_EXPIRED', { lng: currentLng }))],
                     components: []

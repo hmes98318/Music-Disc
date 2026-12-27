@@ -1,5 +1,5 @@
 import { BaseCommand } from './BaseCommand.js';
-import type { Bot } from '../../@types/index.js';
+import type { BaseBot } from '../../@types/index.js';
 
 
 /**
@@ -12,7 +12,7 @@ export class CommandRegistry {
     /**
      * Register a command
      */
-    public register(command: BaseCommand, bot: Bot): void {
+    public register(command: BaseCommand, bot: BaseBot): void {
         const metadata = command.getMetadata(bot);
         const commandName = metadata.name.toLowerCase();
 
@@ -23,6 +23,28 @@ export class CommandRegistry {
         for (const alias of metadata.aliases) {
             this.#aliases.set(alias.toLowerCase(), commandName);
         }
+    }
+
+    /**
+     * Remove a command and its aliases
+     *
+     * @returns Whether the command was registered
+     */
+    public unregister(nameOrAlias: string): boolean {
+        const key = nameOrAlias.toLowerCase();
+        const name = this.#aliases.get(key) ?? key;
+
+        if (!this.#commands.delete(name)) {
+            return false;
+        }
+
+        for (const [alias, target] of this.#aliases) {
+            if (target === name) {
+                this.#aliases.delete(alias);
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -68,7 +90,7 @@ export class CommandRegistry {
     /**
      * Get commands by category
      */
-    public getByCategory(category: string, bot: Bot): BaseCommand[] {
+    public getByCategory(category: string, bot: BaseBot): BaseCommand[] {
         return this.getAll().filter(cmd =>
             cmd.getMetadata(bot).category === category
         );
@@ -77,7 +99,7 @@ export class CommandRegistry {
     /**
      * Get all commands that should be shown in help
      */
-    public getHelpCommands(bot: Bot, lng?: string): BaseCommand[] {
+    public getHelpCommands(bot: BaseBot, lng?: string): BaseCommand[] {
         return this.getAll().filter(cmd =>
             cmd.getMetadata(bot, lng).showHelp
         );

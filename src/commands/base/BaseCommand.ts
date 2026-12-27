@@ -1,7 +1,7 @@
 import type { Client } from 'discord.js';
 
 import type { CommandContext } from './CommandContext.js';
-import type { Bot, CommandMetadata } from '../../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../../@types/index.js';
 
 
 /**
@@ -12,7 +12,26 @@ export abstract class BaseCommand {
     /**
      * Get command metadata
      */
-    public abstract getMetadata(bot: Bot, lng?: string): CommandMetadata;
+    public abstract getMetadata(bot: BaseBot, lng?: string): CommandMetadata;
+
+    /**
+     * The subcommand a call names, `null` for none. Permissions are checked against it,
+     * so a command that runs a subcommand by default returns that one.
+     */
+    public getSubcommandName(context: CommandContext): string | null {
+        const name = context.isMessage()
+            ? context.args[0]?.toLowerCase()
+            : context.getInteraction().options.getSubcommand(false);
+
+        return name || null;
+    }
+
+    /**
+     * Values to suggest while the user types an option declared with `autocomplete`
+     */
+    public getSuggestions(_bot: Bot, _guildId: string): string[] {
+        return [];
+    }
 
     /**
      * Execute command logic (implemented by subclasses)
@@ -37,12 +56,12 @@ export abstract class BaseCommand {
             // Execute command logic
             await this.run(bot, client, context);
         } catch (error) {
-            bot.logger.error( bot.shardId, `[${this.getMetadata(bot).name}] Command error: ${error}`);
+            bot.logger.child('Command').error('Command failed', error, { command: this.getMetadata(bot).name });
 
             try {
-                await context.replyError(bot, client.i18n.t('events:ERROR_COMMAND_EXECUTION'));
+                await context.replyError(bot, context.t('events:ERROR_COMMAND_EXECUTION'));
             } catch (replyError) {
-                bot.logger.error( bot.shardId, `Failed to send error message: ${replyError}`);
+                bot.logger.child('Command').error('Failed to send the error message', replyError);
             }
         }
     }

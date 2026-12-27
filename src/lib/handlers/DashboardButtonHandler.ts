@@ -1,7 +1,7 @@
 import { PermissionManager } from '../PermissionManager.js';
 import { embeds } from '../../embeds/index.js';
 import { MessageFlags } from 'discord.js';
-import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
+import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -24,28 +24,26 @@ export abstract class DashboardButtonHandler {
     protected static async checkPermission(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         commandName: string,
         player: Player
     ): Promise<boolean> {
-        const lng = bot.guildLanguageManager?.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
 
         // Check admin permission
-        if (bot.config.command.adminCommand.includes(commandName)) {
-            const member = interaction.member as GuildMember | null;
-            if (!PermissionManager.isAdmin(bot, interaction.user.id, member)) {
-                await interaction.reply({
-                    embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
-                    flags: MessageFlags.Ephemeral
-                });
-                return false;
-            }
+        const adminError = PermissionManager.getAdminError(bot, [commandName], interaction.user.id, interaction.member);
+        if (adminError) {
+            await interaction.reply({
+                embeds: [embeds.textErrorMsg(bot, bot.i18n.t(adminError, { lng }))],
+                flags: MessageFlags.Ephemeral
+            });
+            return false;
         }
 
 
         // Check DJ permission
         if (bot.config.command.djCommand.includes(commandName)) {
-            const member = interaction.member as GuildMember;
+            const member = interaction.member;
             if (!PermissionManager.hasDJCommandPermission(bot, interaction.user.id, member, player)) {
                 await interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_DJ', { lng }))],
@@ -69,7 +67,7 @@ export abstract class DashboardButtonHandler {
     public static async handle(
         _bot: Bot,
         _client: Client,
-        _interaction: ButtonInteraction,
+        _interaction: ButtonInteraction<'cached'>,
         _player: Player
     ): Promise<void> {
         throw new Error('handle() method must be implemented by subclass');

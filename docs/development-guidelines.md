@@ -7,7 +7,7 @@ Use these guidelines for every change. In the target project, its `package.json`
 ## Engineering principles
 
 - Use object-oriented design as the primary architectural style for stateful domain behavior and public APIs. Encapsulate related state and behavior in cohesive classes with clear responsibilities, and use standalone functions or utilities for stateless logic when they provide a simpler design.
-- Do not preserve backward compatibility. Remove obsolete paths instead of adding compatibility layers, fallbacks, or migrations.
+- Do not preserve backward compatibility. Remove obsolete paths instead of adding compatibility layers, fallbacks, or migrations. The database schema is the exception: a change to a released schema raises `SCHEMA_VERSION` in `src/lib/DatabaseManager.ts` and comes with a migration that keeps the stored data.
 - Choose the simplest implementation that fully meets the current requirements. Avoid speculative abstractions, configuration, and indirection.
 - Grow the system in layers. Start from the smallest version that works end to end, and add each new capability on top of a product that already works. Never trade a working product for unfinished complexity.
 - Keep components modular and concerns clearly separated.

@@ -1,5 +1,6 @@
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
-import { setIdleVoiceStatus, setVoiceChannelStatus } from '../../utils/functions/setVoiceStatus.js';
+import { PlayerSession } from '../../lib/PlayerSession.js';
+import { TrackFailureGuard } from '../../lib/TrackFailureGuard.js';
 
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -16,31 +17,7 @@ export class QueueEndEvent extends BaseLavaSharkEvent<'queueEnd'> {
     }
 
     public async execute(bot: Bot, client: Client, player: Player): Promise<void> {
-        // Set idle voice status or clear status when queue ends
-        if (player.voiceChannelId) {
-            if (!bot.config.bot.autoLeave.enabled && bot.config.bot.voiceStatusIdleText) {
-                await setIdleVoiceStatus(bot, client, player.voiceChannelId);
-            } else {
-                await setVoiceChannelStatus(bot, client, player.voiceChannelId, null);
-            }
-        }
-
-        // Stop periodic save and delete persisted queue since queue has ended
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
-            client.queuePersistence.stopPeriodicSave(player.guildId);
-            client.queuePersistence.deleteQueue(player.guildId);
-        }
-
-        await client.dashboard.destroy(player);
-
-        if (bot.config.bot.autoLeave.enabled) {
-            if (player.autoLeaveTimeout) {
-                clearTimeout(player.autoLeaveTimeout);
-            }
-
-            player.autoLeaveTimeout = setTimeout(() => {
-                player.destroy();
-            }, bot.config.bot.autoLeave.cooldown);
-        }
+        TrackFailureGuard.reset(player);
+        await PlayerSession.finishQueue(bot, client, player);
     }
 }

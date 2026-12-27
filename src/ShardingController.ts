@@ -20,8 +20,10 @@ export class ShardingController {
 
         const execArgv = fileExtension === '.ts' ? ['--import', 'tsx'] : [];
 
+        // The ShardSupervisor starts the shards again: discord.js would not wait for the old process to end
         this.manager = new ShardingManager(this.shardFilePath, {
             execArgv,
+            respawn: false,
             token: process.env.BOT_TOKEN
         });
     }

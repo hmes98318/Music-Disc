@@ -10,6 +10,7 @@ import { loginSchema } from '../validators/schemas.js';
 import { noContent, ok, problem } from '../http.js';
 import { validateBody } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
+import { isRecord } from '../../../utils/functions/isRecord.js';
 
 import type { Request, Response } from 'express';
 
@@ -98,7 +99,7 @@ export class AuthRouter extends BaseRouter {
         const userIP = req.ip ?? '';
 
         if (this.sessionManager.checkBlocked(userIP)) {
-            this.bot.logger.api( `Blocked IP: ${userIP}, attempts to log in.`);
+            this.log.warn('Blocked an IP that tries to log in', { ip: userIP });
             return problem(res, {
                 status: 429,
                 title: 'Too many login attempts',
@@ -116,7 +117,7 @@ export class AuthRouter extends BaseRouter {
 
         // Validate request body with Zod
         const body = validateBody(loginSchema, req, res);
-        if (!body) return res as unknown as Response;
+        if (!body) return res;
 
         const { username, password } = body;
         const siteConfig = this.bot.config.webDashboard;
@@ -269,7 +270,7 @@ export class AuthRouter extends BaseRouter {
         const userIP = req.ip ?? '';
 
         if (this.sessionManager.checkBlocked(userIP)) {
-            this.bot.logger.api( `Blocked IP: ${userIP}, attempts OAuth2 login.`);
+            this.log.warn('Blocked an IP that tries OAuth2 login', { ip: userIP });
             this.#redirectToLogin(res, 'blocked');
             return;
         }
@@ -280,7 +281,8 @@ export class AuthRouter extends BaseRouter {
             return;
         }
 
-        const { code, state } = req.query as { code?: string; state?: string };
+        const code = typeof req.query.code === 'string' ? req.query.code : undefined;
+        const state = typeof req.query.state === 'string' ? req.query.state : undefined;
         const stateCookie = this.#getOAuthStateCookie(req);
 
         // Validate CSRF state — reject if missing, expired, or unknown
@@ -302,8 +304,8 @@ export class AuthRouter extends BaseRouter {
         }
 
         try {
-            const clientIds = await this.shardManager.fetchClientValues('user.id');
-            const clientId = (clientIds as string[])[0];
+            // The shards report the bot user, so no shard has to answer here
+            const clientId = this.shardSupervisor.botUserId;
             if (!clientId) {
                 this.#redirectToLogin(res, 'bot_not_ready');
                 return;
@@ -324,22 +326,25 @@ export class AuthRouter extends BaseRouter {
 
             // Fail fast if Discord rejected the token exchange (e.g., expired/used code)
             if (tokenResponse.statusCode !== 200) {
-                this.bot.logger.api( `OAuth2 token exchange failed: HTTP ${tokenResponse.statusCode}`);
+                this.log.error('OAuth2 token exchange failed', undefined, { status: tokenResponse.statusCode });
                 this.#redirectToLogin(res, 'exchange_failed');
                 return;
             }
 
-            const oauthData = await tokenResponse.body.json() as {
-                token_type: string;
-                access_token: string;
-            };
+            const oauthData: unknown = await tokenResponse.body.json();
+            if (!isRecord(oauthData) || typeof oauthData.token_type !== 'string' || typeof oauthData.access_token !== 'string') {
+                throw new TypeError('Discord answered the token exchange without a token');
+            }
 
             const userResult = await undici.request('https://discord.com/api/users/@me', {
                 headers: { authorization: `${oauthData.token_type} ${oauthData.access_token}` },
             });
 
             if (userResult.statusCode === 200) {
-                const user = await userResult.body.json() as { id: string };
+                const user: unknown = await userResult.body.json();
+                if (!isRecord(user) || typeof user.id !== 'string') {
+                    throw new TypeError('Discord answered without the id of the user');
+                }
 
                 if (this.bot.config.bot.admin.includes(user.id)) {
                     this.sessionManager.unblockIP(userIP);
@@ -354,7 +359,7 @@ export class AuthRouter extends BaseRouter {
                     // Do NOT block the IP for a non-admin Discord account:
                     // blocking here would cause collateral damage on shared NAT networks
                     // where multiple users (including legitimate admins) share one IP.
-                    this.bot.logger.api( `OAuth2 login denied — non-admin user: ${user.id} from ${userIP}`);
+                    this.log.warn('OAuth2 login denied for a non-admin user', { userId: user.id, ip: userIP });
                     this.#redirectToLogin(res, 'admin_required');
                 }
             }
@@ -364,7 +369,7 @@ export class AuthRouter extends BaseRouter {
             }
         }
         catch (error) {
-            this.bot.logger.api( `OAuth2 callback error: ${error}`);
+            this.log.error('OAuth2 callback failed', error);
             this.#redirectToLogin(res, 'callback_failed');
         }
     }

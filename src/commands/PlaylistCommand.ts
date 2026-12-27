@@ -1,10 +1,10 @@
 import i18next from 'i18next';
 import { ApplicationCommandOptionType } from 'discord.js';
 
-import { BaseCommand } from './base/BaseCommand.js';
+import { BaseGroupCommand } from './base/BaseGroupCommand.js';
 import { CommandCategory } from '../@types/index.js';
+import { AddPlaylistSubcommand } from './playlist/AddPlaylistSubcommand.js';
 import { DeletePlaylistSubcommand } from './playlist/DeletePlaylistSubcommand.js';
-import { ImportPlaylistSubcommand } from './playlist/ImportPlaylistSubcommand.js';
 import { ListPlaylistsSubcommand } from './playlist/ListPlaylistsSubcommand.js';
 import { PlayPlaylistSubcommand } from './playlist/PlayPlaylistSubcommand.js';
 import { RemovePlaylistTrackSubcommand } from './playlist/RemovePlaylistTrackSubcommand.js';
@@ -12,14 +12,16 @@ import { SavePlaylistSubcommand } from './playlist/SavePlaylistSubcommand.js';
 import { ShowPlaylistInfoSubcommand } from './playlist/ShowPlaylistInfoSubcommand.js';
 
 import type {
+    ApplicationCommandAutocompleteStringOptionData,
     ApplicationCommandStringOptionData,
     ApplicationCommandSubCommandData,
     Client,
 } from 'discord.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type {
     BasePlaylistSubcommand,
+    PlaylistSubcommandContext,
     PlaylistSubcommandName,
 } from './playlist/BasePlaylistSubcommand.js';
 
@@ -27,10 +29,10 @@ import type {
 /**
  * Coordinate playlist subcommands for message and slash command requests
  */
-export class PlaylistCommand extends BaseCommand {
-    readonly #subcommands: BasePlaylistSubcommand[] = [
+export class PlaylistCommand extends BaseGroupCommand<PlaylistSubcommandContext> {
+    protected readonly subcommands: BasePlaylistSubcommand[] = [
+        new AddPlaylistSubcommand(),
         new DeletePlaylistSubcommand(),
-        new ImportPlaylistSubcommand(),
         new ListPlaylistsSubcommand(),
         new PlayPlaylistSubcommand(),
         new RemovePlaylistTrackSubcommand(),
@@ -38,16 +40,39 @@ export class PlaylistCommand extends BaseCommand {
         new ShowPlaylistInfoSubcommand(),
     ];
 
+    protected readonly unknownSubcommandKey = 'commands:ERROR_PLAYLIST_SUBCOMMAND_UNKNOWN';
+    protected readonly defaultSubcommand = 'list';
+
     /**
      * Build playlist command metadata and slash command options
      */
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             aliases: ['pl'],
             category: CommandCategory.MUSIC,
             description: i18next.t('commands:CONFIG_PLAYLIST_DESCRIPTION', { lng }),
             name: 'playlist',
             options: [
+                {
+                    description: i18next.t(
+                        'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_ADD',
+                        { lng }
+                    ),
+                    name: 'add',
+                    options: [
+                        this.createSavedNameOption(true, lng),
+                        {
+                            description: i18next.t(
+                                'commands:CONFIG_PLAYLIST_OPTION_URL',
+                                { lng }
+                            ),
+                            name: 'url',
+                            required: true,
+                            type: ApplicationCommandOptionType.String,
+                        },
+                    ],
+                    type: ApplicationCommandOptionType.Subcommand,
+                },
                 this.createNamedSubcommand(
                     'save',
                     'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_SAVE',
@@ -82,32 +107,12 @@ export class PlaylistCommand extends BaseCommand {
                 ),
                 {
                     description: i18next.t(
-                        'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_IMPORT',
-                        { lng }
-                    ),
-                    name: 'import',
-                    options: [
-                        this.createNameOption(true, lng),
-                        {
-                            description: i18next.t(
-                                'commands:CONFIG_PLAYLIST_OPTION_URL',
-                                { lng }
-                            ),
-                            name: 'url',
-                            required: true,
-                            type: ApplicationCommandOptionType.String,
-                        },
-                    ],
-                    type: ApplicationCommandOptionType.Subcommand,
-                },
-                {
-                    description: i18next.t(
                         'commands:CONFIG_PLAYLIST_OPTION_SUBCOMMAND_REMOVE_TRACK',
                         { lng }
                     ),
                     name: 'remove-track',
                     options: [
-                        this.createNameOption(true, lng),
+                        this.createSavedNameOption(true, lng),
                         {
                             description: i18next.t(
                                 'commands:CONFIG_PLAYLIST_OPTION_INDEX',
@@ -128,52 +133,29 @@ export class PlaylistCommand extends BaseCommand {
         };
     }
 
+    public override getSuggestions(bot: Bot, guildId: string): string[] {
+        if (!bot.config.playlist.enabled) return [];
+
+        return bot.playlistManager.getPlaylists(guildId).map((playlist) => playlist.name);
+    }
+
     /**
-     * Resolve and execute the requested playlist subcommand
+     * Check that playlists are enabled
      */
-    protected async run(
+    protected async createSubcommandContext(
         bot: Bot,
         client: Client,
         command: CommandContext,
-    ): Promise<void> {
+    ): Promise<PlaylistSubcommandContext | null> {
         if (!bot.config.playlist.enabled) {
             await command.replyEphemeralError(
                 bot,
                 command.t('commands:ERROR_PLAYLIST_DISABLED'),
             );
-            return;
+            return null;
         }
 
-        // Ensure playlist storage is available before dispatching
-        const playlistManager = bot.playlistManager;
-        if (!playlistManager) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('commands:ERROR_PLAYLIST_NOT_INITIALIZED'),
-            );
-            return;
-        }
-
-        // Normalize the subcommand name from either command source (default to 'list')
-        const name = (
-            command.isMessage()
-                ? command.args[0]?.toLowerCase()
-                : command.getInteraction().options.getSubcommand(false)
-        ) || 'list';
-
-        // Find the matching OOP subcommand implementation
-        const subcommand = this.#subcommands.find(
-            (candidate) => candidate.name === name,
-        );
-        if (!subcommand) {
-            await command.replyEphemeralError(
-                bot,
-                command.t('commands:ERROR_PLAYLIST_SUBCOMMAND_UNKNOWN'),
-            );
-            return;
-        }
-
-        await subcommand.execute({ bot, client, command, playlistManager });
+        return { bot, client, command, playlistManager: bot.playlistManager };
     }
 
     /**
@@ -188,7 +170,10 @@ export class PlaylistCommand extends BaseCommand {
         return {
             description: i18next.t(descriptionKey, { lng }),
             name,
-            options: [this.createNameOption(nameRequired, lng)],
+            // `save` takes a new name, the others name a saved playlist
+            options: [name === 'save'
+                ? this.createNameOption(nameRequired, lng)
+                : this.createSavedNameOption(nameRequired, lng)],
             type: ApplicationCommandOptionType.Subcommand,
         };
     }
@@ -203,5 +188,14 @@ export class PlaylistCommand extends BaseCommand {
             required,
             type: ApplicationCommandOptionType.String,
         };
+    }
+
+    /**
+     * The name of a playlist that may already be saved, with suggestions
+     */
+    private createSavedNameOption(required: boolean = true, lng?: string): ApplicationCommandAutocompleteStringOptionData {
+        const { description, name, type } = this.createNameOption(required, lng);
+
+        return { autocomplete: true, description, name, required, type };
     }
 }

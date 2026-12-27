@@ -1,10 +1,8 @@
-import { RepeatMode } from 'lavashark';
-
 import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { embeds } from '../../embeds/index.js';
-import { isRadioTrack } from '../../utils/functions/isRadioTrack.js';
+import { RadioSession } from '../../lib/RadioSession.js';
 
-import type { Client, Message } from 'discord.js';
+import type { Client, MessageCreateOptions } from 'discord.js';
 import type { Player, Track } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -32,24 +30,31 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
 
         // Radio requests do not occupy the queue. Any subsequent request
         // takes over immediately while the newly added tracks stay queued.
-        if (isRadioTrack(player.current)) {
-            if (player.repeatMode !== RepeatMode.OFF) {
-                player.setRepeatMode(RepeatMode.OFF);
-            }
-            await player.skip();
-        }
+        await RadioSession.stop(player);
 
         // Save queue state to persistence
-        if (bot.config.queuePersistence.enabled && client.queuePersistence) {
+        if (bot.config.queuePersistence.enabled) {
             await client.queuePersistence.saveQueue(player);
         }
 
         // Refresh dashboard
+        if (player.current && !player.dashboardMsg && player.metadata) {
+            await client.dashboard.initialize(player.metadata, player);
+        }
+        // Read again: the player may have been stopped in the meantime
         if (player.current) {
-            if (!player.dashboardMsg) {
-                await client.dashboard.initialize((player.metadata as Message), player);
-            }
             await client.dashboard.update(player, player.current);
+        }
+    }
+
+    /**
+     * Send a message to the channel of the command that added the tracks
+     * @private
+     */
+    async #announce(player: Player, message: MessageCreateOptions): Promise<void> {
+        const channel = player.metadata?.channel;
+        if (channel && 'send' in channel) {
+            await channel.send(message);
         }
     }
 
@@ -62,15 +67,15 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
 
         if (!firstTrack) return;
 
-        const lng = bot.guildLanguageManager?.get(player.guildId);
+        const lng = bot.guildLanguageManager.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: firstTrack.author,
             label: firstTrack.duration.label,
             lng
         });
 
-        await (player.metadata?.channel as any).send({
-            embeds: [embeds.addPlaylist(bot, firstTrack.title, subtitle, firstTrack.uri, firstTrack.thumbnail!, lng)]
+        await this.#announce(player, {
+            embeds: [embeds.addPlaylist(bot, firstTrack.title, subtitle, firstTrack.uri, firstTrack.thumbnail, lng)]
         });
     }
 
@@ -79,15 +84,15 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
      * @private
      */
     async #handleTrackAdd(bot: Bot, _client: Client, player: Player, track: Track): Promise<void> {
-        const lng = bot.guildLanguageManager?.get(player.guildId);
+        const lng = bot.guildLanguageManager.get(player.guildId);
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
             label: track.duration.label,
             lng
         });
 
-        await (player.metadata?.channel as any).send({
-            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail!, lng)]
+        await this.#announce(player, {
+            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail, lng)]
         });
     }
 }

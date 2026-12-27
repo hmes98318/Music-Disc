@@ -1,4 +1,4 @@
-FROM node:22.22.3-slim AS node_build
+FROM node:24.24.0-slim AS node_build
 
 WORKDIR /tmp
 
@@ -9,12 +9,13 @@ COPY . .
 
 RUN npm ci && \
     npm --prefix ./dashboard ci && \
-    npm run build
+    npm run build && \
+    npm prune --omit=dev
 
 
 ############################################################
 
-FROM node:22.22.3-slim
+FROM node:24.24.0-slim
 
 WORKDIR /bot
 
@@ -25,11 +26,12 @@ RUN apt-get update && \
 
 COPY --from=node_build /tmp/dist ./dist
 COPY --from=node_build /tmp/node_modules ./node_modules
-COPY --from=node_build /tmp/server ./server
+# Settings of the local node, its working directory is `lavalink/`
+COPY --from=node_build /tmp/deploy/lavalink/application.yml ./lavalink/application.yml
 COPY --from=node_build /tmp/dashboard/.output/public ./dashboard/.output/public
 
 COPY --from=node_build /tmp/package*.json ./
 COPY --from=node_build /tmp/config.js ./
 
 
-ENTRYPOINT ["npm", "run", "start:server"]
+ENTRYPOINT ["node", "./dist/src/index.js"]

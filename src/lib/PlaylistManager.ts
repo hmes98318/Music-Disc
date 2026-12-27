@@ -1,4 +1,5 @@
 import type { Database } from 'better-sqlite3';
+import type { Logger } from './logger/Logger.js';
 import type { Bot } from '../@types/index.js';
 
 
@@ -13,61 +14,59 @@ export interface PlaylistTrack {
     author?: string | null;
     duration?: number | null;
     position: number;
+    /** User who added the track */
+    addedBy: string;
+    addedAt: number;
 }
 
+/**
+ * A track to store; its position and who added it are assigned when it is inserted
+ */
+export type NewPlaylistTrack = Omit<PlaylistTrack, 'position' | 'addedBy' | 'addedAt'>;
 
+export type SaveNewPlaylistResult = 'SAVED' | 'EXISTS' | 'LIMIT' | 'FAILED';
+
+export interface AppendTracksResult {
+    /** Name the playlist was created with; may differ in case from the requested name */
+    name: string;
+    /** The playlist did not exist before */
+    created: boolean;
+    added: number;
+    /** Tracks in the playlist after the append */
+    total: number;
+}
 
 export interface Playlist {
     id: number;
     guildId: string;
     name: string;
+    /** User who created the playlist */
+    createdBy: string;
     createdAt: number;
-    isM3u?: boolean;
     tracks?: PlaylistTrack[];
 }
 
-export type PlaylistImportResult =
-    | {success: true; trackCount: number}
-    | {success: false; reason: 'EMPTY' | 'SAVE_FAILED' | 'TRACK_LIMIT'};
-
 export class PlaylistManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Playlist');
     }
 
-    private get db(): Database | null {
-        return this.bot.databaseManager?.getDatabase() || null;
-    }
-
-    public createPlaylist(guildId: string, name: string): number | null {
-        const db = this.db;
-        if (!db) return null;
-
-        try {
-            const stmt = db.prepare(`
-                INSERT INTO playlists (guild_id, name, created_at)
-                VALUES (?, ?, ?)
-            `);
-            const info = stmt.run(guildId, name, Date.now());
-            return info.lastInsertRowid as number;
-        } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error creating playlist ${name}: ${error}`);
-            return null;
-        }
+    private get db(): Database {
+        return this.bot.databaseManager.getDatabase();
     }
 
     public getPlaylist(guildId: string, name: string): Playlist | null {
-        const db = this.db;
-        if (!db) return null;
-
         try {
-            const playlistRow = db.prepare(`
-                SELECT id, guild_id as guildId, name, created_at as createdAt, is_m3u as isM3u
+            const db = this.db;
+            const playlistRow = db.prepare<[string, string], Omit<Playlist, 'tracks'>>(`
+                SELECT id, guild_id as guildId, name, created_by as createdBy, created_at as createdAt
                 FROM playlists
-                WHERE guild_id = ? AND name = ? COLLATE NOCASE
-            `).get(guildId, name) as any;
+                WHERE guild_id = ? AND name = ?
+            `).get(guildId, name);
 
             if (!playlistRow) return null;
 
@@ -75,16 +74,17 @@ export class PlaylistManager {
                 id: Number(playlistRow.id),
                 guildId: String(playlistRow.guildId),
                 name: String(playlistRow.name),
+                createdBy: String(playlistRow.createdBy),
                 createdAt: Number(playlistRow.createdAt),
-                isM3u: Boolean(playlistRow.isM3u),
             };
 
-            const tracks = db.prepare(`
-                SELECT id, playlist_id as playlistId, title, url, encoded, author, duration, position
+            const tracks = db.prepare<[number], PlaylistTrack>(`
+                SELECT id, playlist_id as playlistId, title, url, encoded, author, duration, position,
+                    added_by as addedBy, added_at as addedAt
                 FROM playlist_tracks
                 WHERE playlist_id = ?
                 ORDER BY position ASC
-            `).all(playlist.id) as any[];
+            `).all(playlist.id);
 
             playlist.tracks = tracks.map(t => ({
                 id: t.id,
@@ -94,45 +94,38 @@ export class PlaylistManager {
                 encoded: t.encoded,
                 author: t.author,
                 duration: t.duration,
-                position: t.position
+                position: t.position,
+                addedBy: t.addedBy,
+                addedAt: t.addedAt,
             }));
 
             return playlist;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error getting playlist ${name}: ${error}`);
+            this.#log.error('Failed to get the playlist', error, { name });
             return null;
         }
     }
 
     public deletePlaylist(guildId: string, name: string): boolean {
-        const db = this.db;
-        if (!db) return false;
-
         try {
-            const playlist = this.getPlaylist(guildId, name);
-            if (!playlist) return false;
-
-            db.prepare('DELETE FROM playlists WHERE id = ?').run(playlist.id);
-            return true;
+            // Tracks are removed by ON DELETE CASCADE
+            return this.db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ?').run(guildId, name).changes > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error deleting playlist ${name}: ${error}`);
+            this.#log.error('Failed to delete the playlist', error, { name });
             return false;
         }
     }
 
     public getPlaylists(guildId: string): Array<{ name: string; trackCount: number; createdAt: number }> {
-        const db = this.db;
-        if (!db) return [];
-
         try {
-            const rows = db.prepare(`
+            const rows = this.db.prepare<[string], { name: string; trackCount: number; createdAt: number }>(`
                 SELECT p.name, p.created_at as createdAt, COUNT(t.id) as trackCount
                 FROM playlists p
                 LEFT JOIN playlist_tracks t ON p.id = t.playlist_id
                 WHERE p.guild_id = ?
                 GROUP BY p.id
                 ORDER BY p.name ASC
-            `).all(guildId) as any[];
+            `).all(guildId);
 
             return rows.map(r => ({
                 name: r.name,
@@ -140,178 +133,144 @@ export class PlaylistManager {
                 createdAt: Number(r.createdAt)
             }));
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error listing playlists: ${error}`);
+            this.#log.error('Failed to list the playlists', error);
             return [];
         }
     }
 
-    public saveCurrentQueue(guildId: string, name: string, tracks: Omit<PlaylistTrack, 'position'>[], isM3u: boolean = false): boolean {
-        const db = this.db;
-        if (!db || tracks.length === 0 || tracks.length > PLAYLIST_TRACK_LIMIT) return false;
+    /**
+     * Save tracks as a new playlist. An existing playlist with the same name
+     * (case-insensitive) is never replaced.
+     *
+     * @param userId - The user who creates the playlist and adds the tracks
+     */
+    public saveNewPlaylist(
+        guildId: string,
+        name: string,
+        tracks: NewPlaylistTrack[],
+        userId: string,
+    ): SaveNewPlaylistResult {
+        if (tracks.length === 0) return 'FAILED';
+        if (tracks.length > PLAYLIST_TRACK_LIMIT) return 'LIMIT';
 
         try {
-            const insertTrack = db.prepare(`
-                INSERT INTO playlist_tracks (playlist_id, title, url, encoded, author, duration, position)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            `);
+            const result = this.bot.databaseManager.executeTransaction((db) => {
+                const created = db
+                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
+                    .run(guildId, name, userId, Date.now());
+                if (created.changes === 0) return 'EXISTS' as const;
 
-            const replacePlaylist = db.transaction(() => {
-                db.prepare('DELETE FROM playlists WHERE guild_id = ? AND name = ? COLLATE NOCASE').run(guildId, name);
-
-                const playlistInfo = db.prepare(`
-                    INSERT INTO playlists (guild_id, name, created_at, is_m3u)
-                    VALUES (?, ?, ?, ?)
-                `).run(guildId, name, Date.now(), isM3u ? 1 : 0);
-                const playlistId = Number(playlistInfo.lastInsertRowid);
-
-                for (let i = 0; i < tracks.length; i++) {
-                    const track = tracks[i];
-                    insertTrack.run(
-                        playlistId,
-                        track.title,
-                        track.url,
-                        track.encoded ?? null,
-                        track.author ?? null,
-                        track.duration ?? null,
-                        i
-                    );
-                }
+                this.insertTracks(db, Number(created.lastInsertRowid), tracks, 0, userId);
+                return 'SAVED' as const;
             });
 
-            replacePlaylist();
-
-            return true;
+            return result;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error saving queue to playlist ${name}: ${error}`);
+            this.#log.error('Failed to save the playlist', error, { name });
+            return 'FAILED';
+        }
+    }
+
+    /**
+     * Append tracks to a playlist, creating it when it does not exist.
+     * Tracks beyond {@link PLAYLIST_TRACK_LIMIT} are dropped.
+     *
+     * @param userId - The user who adds the tracks, and who creates the playlist when it is new
+     * @returns What was stored, or `null` when the database failed
+     */
+    public appendTracks(
+        guildId: string,
+        name: string,
+        tracks: NewPlaylistTrack[],
+        userId: string,
+    ): AppendTracksResult | null {
+        try {
+            const result = this.bot.databaseManager.executeTransaction((db) => {
+                const created = db
+                    .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
+                    .run(guildId, name, userId, Date.now())
+                    .changes > 0;
+                const playlist = db
+                    .prepare<[string, string], { id: number; name: string }>('SELECT id, name FROM playlists WHERE guild_id = ? AND name = ?')
+                    .get(guildId, name);
+                if (!playlist) {
+                    throw new Error('The playlist is missing right after it was created');
+                }
+                const { id, name: storedName } = playlist;
+                const count = db
+                    .prepare<[number], number>('SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?')
+                    .pluck()
+                    .get(id) ?? 0;
+
+                const accepted = tracks.slice(0, Math.max(0, PLAYLIST_TRACK_LIMIT - count));
+                this.insertTracks(db, id, accepted, count, userId);
+
+                return { name: storedName, created, added: accepted.length, total: count + accepted.length };
+            });
+
+            return result;
+        } catch (error) {
+            this.#log.error('Failed to append tracks to the playlist', error, { name });
+            return null;
+        }
+    }
+
+    /**
+     * Remove the track at a zero-based index and close the gap in positions
+     */
+    public removeTrackFromPlaylist(playlistId: number, index: number): boolean {
+        try {
+            const removed = this.bot.databaseManager.executeTransaction((db) => {
+                const track = db.prepare<[number, number], { id: number; position: number }>(`
+                    SELECT id, position FROM playlist_tracks
+                    WHERE playlist_id = ?
+                    ORDER BY position ASC
+                    LIMIT 1 OFFSET ?
+                `).get(playlistId, index);
+                if (!track) return false;
+
+                db.prepare('DELETE FROM playlist_tracks WHERE id = ?').run(track.id);
+                db.prepare('UPDATE playlist_tracks SET position = position - 1 WHERE playlist_id = ? AND position > ?')
+                    .run(playlistId, track.position);
+
+                return true;
+            });
+
+            return removed;
+        } catch (error) {
+            this.#log.error('Failed to remove a track from the playlist', error, { playlistId });
             return false;
         }
     }
 
-    public addTrackToPlaylist(playlistId: number, track: Omit<PlaylistTrack, 'position'>): boolean {
-        const db = this.db;
-        if (!db) return false;
+    /**
+     * Insert tracks at consecutive positions. Call inside a transaction.
+     */
+    private insertTracks(
+        db: Database,
+        playlistId: number,
+        tracks: NewPlaylistTrack[],
+        startPosition: number,
+        userId: string,
+    ): void {
+        const insert = db.prepare(`
+            INSERT INTO playlist_tracks (playlist_id, title, url, encoded, author, duration, position, added_by, added_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        const addedAt = Date.now();
 
-        try {
-            const countRow = db.prepare('SELECT COUNT(*) as count FROM playlist_tracks WHERE playlist_id = ?').get(playlistId) as { count: number };
-            if (countRow.count >= PLAYLIST_TRACK_LIMIT) return false;
-
-            const position = countRow.count;
-
-            db.prepare(`
-                INSERT INTO playlist_tracks (playlist_id, title, url, encoded, author, duration, position)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            `).run(
+        for (const [offset, track] of tracks.entries()) {
+            insert.run(
                 playlistId,
                 track.title,
                 track.url,
                 track.encoded ?? null,
                 track.author ?? null,
                 track.duration ?? null,
-                position
+                startPosition + offset,
+                userId,
+                addedAt,
             );
-
-            return true;
-        } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error adding track to playlist ${playlistId}: ${error}`);
-            return false;
         }
-    }
-
-    public removeTrackFromPlaylist(playlistId: number, index: number): boolean {
-        const db = this.db;
-        if (!db) return false;
-
-        try {
-            const track = db.prepare(`
-                SELECT id FROM playlist_tracks
-                WHERE playlist_id = ?
-                ORDER BY position ASC
-                LIMIT 1 OFFSET ?
-            `).get(playlistId, index) as { id: number } | undefined;
-
-            if (!track) return false;
-
-            db.prepare('DELETE FROM playlist_tracks WHERE id = ?').run(track.id);
-
-            const tracks = db.prepare(`
-                SELECT id FROM playlist_tracks
-                WHERE playlist_id = ?
-                ORDER BY position ASC
-            `).all(playlistId) as { id: number }[];
-
-            const updateStmt = db.prepare('UPDATE playlist_tracks SET position = ? WHERE id = ?');
-            db.transaction(() => {
-                for (let i = 0; i < tracks.length; i++) {
-                    updateStmt.run(i, tracks[i].id);
-                }
-            })();
-
-            return true;
-        } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[PlaylistManager] Error removing track from playlist ${playlistId}: ${error}`);
-            return false;
-        }
-    }
-
-    public importFromM3u(guildId: string, name: string, m3uContent: string): PlaylistImportResult {
-        const tracks = this.parseM3U(m3uContent);
-        if (tracks.length === 0) return {success: false, reason: 'EMPTY'};
-        if (tracks.length > PLAYLIST_TRACK_LIMIT) return {success: false, reason: 'TRACK_LIMIT'};
-
-        const playlistTracks: Omit<PlaylistTrack, 'position'>[] = tracks.map(t => ({
-            title: t.title,
-            url: t.url,
-            duration: t.duration,
-            encoded: null,
-            author: null
-        }));
-
-        const success = this.saveCurrentQueue(guildId, name, playlistTracks, true);
-        return success
-            ? {success: true, trackCount: playlistTracks.length}
-            : {success: false, reason: 'SAVE_FAILED'};
-    }
-
-    private parseM3U(content: string): Array<{ title: string; url: string; duration: number }> {
-        const lines = content.split(/\r?\n/);
-        const tracks: Array<{ title: string; url: string; duration: number }> = [];
-
-        let currentTitle = '';
-        let currentDuration = 0;
-
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line) continue;
-
-            if (line.startsWith('#EXTINF:')) {
-                const infoPart = line.substring(8);
-                const commaIndex = infoPart.indexOf(',');
-                if (commaIndex !== -1) {
-                    const durationStr = infoPart.substring(0, commaIndex).trim();
-                    const titleStr = infoPart.substring(commaIndex + 1).trim();
-                    currentDuration = parseInt(durationStr, 10) || 0;
-                    currentTitle = titleStr;
-                } else {
-                    currentTitle = infoPart.trim();
-                    currentDuration = 0;
-                }
-            } else if (!line.startsWith('#')) {
-                if (line.startsWith('http://') || line.startsWith('https://')) {
-                    tracks.push({
-                        title: currentTitle || line,
-                        url: line,
-                        duration: currentDuration
-                    });
-
-                    if (tracks.length > PLAYLIST_TRACK_LIMIT) {
-                        return tracks;
-                    }
-                }
-                currentTitle = '';
-                currentDuration = 0;
-            }
-        }
-
-        return tracks;
     }
 }

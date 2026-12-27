@@ -41,9 +41,11 @@ export class LocalNodeRouter extends BaseRouter {
      */
     #getLogs(req: Request, res: Response): Response {
         const query = validateQuery(paginatedLogsQuerySchema, req, res);
-        if (!query) return res as unknown as Response;
+        if (!query) return res;
 
-        return ok(res, paginateLogLines(this.localNodeController.lavalinkLogs, query, this.localNodeController.getLogSourceId()));
+        const { lavalinkLogs, droppedLogLines } = this.localNodeController;
+
+        return ok(res, paginateLogLines(lavalinkLogs, query, this.localNodeController.getLogSourceId(), droppedLogLines));
     }
 
     /**
@@ -52,7 +54,7 @@ export class LocalNodeRouter extends BaseRouter {
      */
     async #putProcess(req: Request, res: Response): Promise<Response> {
         const body = validateBody(localNodeProcessSchema, req, res);
-        if (!body) return res as unknown as Response;
+        if (!body) return res;
 
         if (!this.bot.config.localNode.enabled) {
             return problem(res, {
@@ -91,7 +93,7 @@ export class LocalNodeRouter extends BaseRouter {
             return ok(res, this.#buildProcessState());
         }
         catch (error) {
-            this.bot.logger.api( `Failed to upsert local node process: ${error}`);
+            this.log.error('Failed to start the local node', error);
             return problem(res, {
                 status: 503,
                 title: 'Local node process unavailable',
@@ -147,7 +149,7 @@ export class LocalNodeRouter extends BaseRouter {
             return noContent(res);
         }
         catch (error) {
-            this.bot.logger.api( `Failed to stop local node process: ${error}`);
+            this.log.error('Failed to stop the local node', error);
             return problem(res, {
                 status: 503,
                 title: 'Failed to stop local node',

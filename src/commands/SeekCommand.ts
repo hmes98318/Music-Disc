@@ -5,13 +5,13 @@ import { CommandCategory } from '../@types/index.js';
 import { PermissionManager } from '../lib/PermissionManager.js';
 import { timeToSeconds } from '../utils/functions/unitConverter.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class SeekCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'seek',
             aliases: [],
@@ -33,9 +33,10 @@ export class SeekCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
-        if (!player || !player.playing) {
+        const current = player?.current;
+        if (!player || !player.playing || !current) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
             return;
         }
@@ -48,9 +49,7 @@ export class SeekCommand extends BaseCommand {
             const isRequester = currentTrack?.requester?.id === userId;
             const isAdmin = bot.config.bot.admin.includes(userId);
 
-            const member = context.isMessage()
-                ? context.getMessage().member as GuildMember | null
-                : context.getInteraction().member as GuildMember | null;
+            const member = context.member;
             const isDJ = PermissionManager.hasDJCommandPermission(bot, userId, member, player);
             const canDJBypass = bot.config.command.requesterDjBypass.includes('seek') && isDJ;
 
@@ -62,7 +61,7 @@ export class SeekCommand extends BaseCommand {
 
         // Get seek time parameter
         const str = context.isInteraction()
-            ? context.getStringOption('seek')!
+            ? context.getStringOption('seek') ?? ''
             : context.args.join(' ');
 
         const targetTime = timeToSeconds(str);
@@ -72,13 +71,18 @@ export class SeekCommand extends BaseCommand {
             return;
         }
 
+        if (current.isStream) {
+            await context.replyEphemeralError(bot, context.t('commands:ERROR_SEEK_LIVE'));
+            return;
+        }
+
         const targetTimeMs = targetTime * 1000;
 
         if (context.isMessage()) {
             await context.react('👍');
         }
 
-        const trackDuration = player.current!.duration;
+        const trackDuration = current.duration;
         await player.seek(targetTimeMs);
 
         if (targetTimeMs >= trackDuration.value) {

@@ -1,4 +1,5 @@
 import { ClientReadyEvent } from './ClientReadyEvent.js';
+import { GuildDeleteEvent } from './GuildDeleteEvent.js';
 import { InteractionCreateEvent } from './InteractionCreateEvent.js';
 import { MessageCreateEvent } from './MessageCreateEvent.js';
 import { RawEvent } from './RawEvent.js';
@@ -18,6 +19,7 @@ export function registerAllDiscordEvents(registry: DiscordEventRegistry, bot: Bo
     // Core events
     registry.register(new ClientReadyEvent(), bot);
     registry.register(new RawEvent(), bot);
+    registry.register(new GuildDeleteEvent(), bot);
 
     // Command events
     if (bot.config.bot.textCommand) {

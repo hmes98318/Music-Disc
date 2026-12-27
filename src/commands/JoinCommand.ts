@@ -3,14 +3,15 @@ import i18next from 'i18next';
 import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { setIdleVoiceStatus } from '../utils/functions/setVoiceStatus.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
 
 import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 export class JoinCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'join',
             aliases: ['j', 'connect'],
@@ -26,15 +27,13 @@ export class JoinCommand extends BaseCommand {
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
         // Get voice channel
-        const voiceChannelId = context.isMessage()
-            ? context.getMessage().member!.voice.channelId
-            : context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channelId;
+        const voiceChannelId = context.member.voice.channelId;
 
         // Create player
         const player = client.lavashark.createPlayer({
             guildId: String(context.guild?.id),
             voiceChannelId: String(voiceChannelId),
-            textChannelId: String(context.channel!.id),
+            textChannelId: context.channelId,
             selfDeaf: true
         });
 
@@ -46,23 +45,25 @@ export class JoinCommand extends BaseCommand {
             };
         }
 
-        const curVolume = player.setting.volume ?? bot.guildVolumeManager?.get(player.guildId) ?? bot.config.bot.volume.default;
+        const curVolume = PlayerSession.getVolume(bot, player);
+        // The bot was asked to be here, even if it was about to leave
+        PlayerSession.cancelAutoLeave(player);
 
         try {
             // Connect to voice channel
             await player.connect();
 
             player.metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
-            player.filters.setVolume(curVolume);
+            await player.setVolume(curVolume);
 
             // Set idle voice status
             if (player.voiceChannelId) {
                 await setIdleVoiceStatus(bot, client, player.voiceChannelId);
             }
         } catch (error) {
-            bot.logger.error( bot.shardId, 'Error joining channel: ' + error);
+            bot.logger.child('Command').error('Failed to join the voice channel', error);
             await context.replyEphemeralError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
-            await player.destroy();
+            await PlayerSession.destroy(bot, client, player);
             return;
         }
 

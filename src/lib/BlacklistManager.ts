@@ -1,91 +1,93 @@
 import type { BlacklistedUserTableRow, Bot } from '../@types/index.js';
 
+import type { Logger } from './logger/Logger.js';
 
+
+/**
+ * Persistent global user blacklist.
+ *
+ * Every check reads the database. Shards are separate processes, so an
+ * in-memory copy would not see a change made by another shard.
+ */
 export class BlacklistManager {
+    readonly #log: Logger;
     private readonly bot: Bot;
-    private readonly blacklistedUsers: Set<string> = new Set();
 
     constructor(bot: Bot) {
         this.bot = bot;
+        this.#log = bot.logger.child('Blacklist');
     }
 
-    public initialize(): void {
+    /**
+     * Add a user to the blacklist
+     *
+     * @param userId - The user to blacklist
+     * @param createdBy - The user who adds the entry
+     * @returns `false` when the user is already listed or the database failed
+     */
+    public add(userId: string, createdBy: string): boolean {
         try {
-            const db = this.bot.databaseManager?.getDatabase();
-            if (!db) {
-                this.bot.logger.error(this.bot.shardId, '[BlacklistManager] Database is not initialized.');
-                return;
-            }
-
-            const rows = db
-                .prepare('SELECT user_id FROM blacklisted_users')
-                .all() as BlacklistedUserTableRow[];
-            for (const row of rows) {
-                this.blacklistedUsers.add(row.user_id);
-            }
-
-            this.bot.logger.log(
-                this.bot.shardId,
-                `[BlacklistManager] Initialized with ${this.blacklistedUsers.size} blacklisted user(s)`
-            );
-        } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to initialize: ${error}`);
-        }
-    }
-
-    public add(userId: string): boolean {
-        if (this.blacklistedUsers.has(userId)) {
-            return false;
-        }
-
-        try {
-            if (!this.bot.databaseManager?.getDatabase()) {
-                this.bot.logger.error(this.bot.shardId, '[BlacklistManager] Database is not initialized.');
-                return false;
-            }
-
-            this.bot.databaseManager.executeTransaction((db, id: string) => {
-                db.prepare('INSERT OR IGNORE INTO blacklisted_users (user_id) VALUES (?)').run(id);
+            const changes = this.bot.databaseManager.executeTransaction((db, id: string) => {
+                return db
+                    .prepare('INSERT OR IGNORE INTO blacklisted_users (user_id, created_by, created_at) VALUES (?, ?, ?)')
+                    .run(id, createdBy, Date.now())
+                    .changes;
             }, userId);
-            this.blacklistedUsers.add(userId);
-            return true;
+
+            return changes > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to add user ${userId}: ${error}`);
+            this.#log.error('Failed to add the user', error, { userId });
             return false;
         }
     }
 
+    /**
+     * Remove a user from the blacklist
+     *
+     * @returns `false` when the user is not listed or the database failed
+     */
     public remove(userId: string): boolean {
-        if (!this.blacklistedUsers.has(userId)) {
-            return false;
-        }
-
         try {
-            if (!this.bot.databaseManager?.getDatabase()) {
-                this.bot.logger.error(this.bot.shardId, '[BlacklistManager] Database is not initialized.');
-                return false;
-            }
-
-            this.bot.databaseManager.executeTransaction((db, id: string) => {
-                db.prepare('DELETE FROM blacklisted_users WHERE user_id = ?').run(id);
+            const changes = this.bot.databaseManager.executeTransaction((db, id: string) => {
+                return db.prepare('DELETE FROM blacklisted_users WHERE user_id = ?').run(id).changes;
             }, userId);
-            this.blacklistedUsers.delete(userId);
-            return true;
+
+            return changes > 0;
         } catch (error) {
-            this.bot.logger.error(this.bot.shardId, `[BlacklistManager] Failed to remove user ${userId}: ${error}`);
+            this.#log.error('Failed to remove the user', error, { userId });
             return false;
         }
     }
 
+    /**
+     * Get every blacklisted user ID in the order they were added
+     */
     public getAll(): string[] {
-        return Array.from(this.blacklistedUsers);
+        try {
+            const rows = this.bot.databaseManager.getDatabase()
+                .prepare<[], Pick<BlacklistedUserTableRow, 'user_id'>>('SELECT user_id FROM blacklisted_users ORDER BY rowid')
+                .all();
+
+            return rows.map((row) => row.user_id);
+        } catch (error) {
+            this.#log.error('Failed to list the users', error);
+            return [];
+        }
     }
 
+    /**
+     * Check whether a user is blacklisted
+     */
     public has(userId: string): boolean {
-        return this.blacklistedUsers.has(userId);
-    }
+        try {
+            const row = this.bot.databaseManager.getDatabase()
+                .prepare('SELECT 1 FROM blacklisted_users WHERE user_id = ?')
+                .get(userId);
 
-    public close(): void {
-        this.blacklistedUsers.clear();
+            return row !== undefined;
+        } catch (error) {
+            this.#log.error('Failed to check the user', error, { userId });
+            return false;
+        }
     }
 }

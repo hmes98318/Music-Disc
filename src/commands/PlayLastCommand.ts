@@ -1,28 +1,30 @@
 import i18next from 'i18next';
 
 import { BaseCommand } from './base/BaseCommand.js';
-import { CommandCategory, DJModeEnum } from '../@types/index.js';
+import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
-import { DJManager } from '../lib/DjManager.js';
+import { PlayerSession } from '../lib/PlayerSession.js';
+import { RadioSession } from '../lib/RadioSession.js';
+import { toRequester } from '../utils/functions/toRequester.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { Track } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
-import type { Bot, CommandMetadata } from '../@types/index.js';
+import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 
 /**
  * PlayLast command - Replay the current or last played song
  */
 export class PlayLastCommand extends BaseCommand {
-    public getMetadata(_bot: Bot, lng?: string): CommandMetadata {
+    public getMetadata(_bot: BaseBot, lng?: string): CommandMetadata {
         return {
             name: 'playlast',
             aliases: [],
             description: i18next.t('commands:CONFIG_PLAYLAST_DESCRIPTION', { lng }),
             usage: i18next.t('commands:CONFIG_PLAYLAST_USAGE', { lng }),
             category: CommandCategory.MUSIC,
-            voiceChannel: false,
+            voiceChannel: true,
             showHelp: true,
             sendTyping: true,
             options: []
@@ -31,14 +33,9 @@ export class PlayLastCommand extends BaseCommand {
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
         const guildId = context.guildId;
-        if (!guildId) return;
 
         // Check if user is in a voice channel
-        const member = context.isMessage()
-            ? context.getMessage().member as GuildMember | null
-            : context.getInteraction().member as GuildMember | null;
-
-        const voiceChannel = member?.voice.channel;
+        const voiceChannel = context.member.voice.channel;
         if (!voiceChannel) {
             await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
             return;
@@ -52,11 +49,15 @@ export class PlayLastCommand extends BaseCommand {
             return;
         }
 
-        // If player exists and is playing (queue IS empty): re-add current track
-        if (player && player.playing && player.current) {
+        // If player exists and is playing a song (queue IS empty): re-add current track.
+        // A radio station is not repeated: the last played song takes its place below.
+        if (player && player.playing && player.current && !RadioSession.isActive(player)) {
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-            player.addTracks(player.current, requester as any);
-            await this.#replyWithTrackEmbed(bot, client, context, player.current);
+            // The track event announces the addition in the channel of this command.
+            // A restored player has no command yet.
+            player.metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
+            player.addTracks(player.current, toRequester(requester));
+            await this.#confirmAdded(bot, context);
             return;
         }
 
@@ -68,64 +69,37 @@ export class PlayLastCommand extends BaseCommand {
         }
 
         // Create a player and play the last track
-        const newPlayer = client.lavashark.createPlayer({
-            guildId: guildId,
-            voiceChannelId: voiceChannel.id,
-            textChannelId: context.channel!.id,
-            selfDeaf: true
-        });
+        const newPlayer = await PlayerSession.ensure(bot, client, context, voiceChannel);
+        if (!newPlayer) return;
 
-        if (!newPlayer.setting) {
-            newPlayer.setting = {
-                queuePage: null,
-                volume: null,
-                fairQueueRotation: []
-            };
-        }
+        const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
 
-        const metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
+        // A radio is playing: the track event announces the addition and stops the radio
+        const announced = newPlayer.playing;
 
-        try {
-            await newPlayer.connect();
-            newPlayer.metadata = metadata;
-        } catch (error) {
-            bot.logger.error( bot.shardId, 'Error joining channel: ' + error);
-            await context.replyError(bot, context.t('commands:ERROR_PLAY_JOIN_CHANNEL'));
+        newPlayer.addTracks(lastTrack, toRequester(requester));
+
+        if (announced) {
+            await this.#confirmAdded(bot, context);
             return;
         }
 
-        try {
-            if (!newPlayer.dashboardMsg) {
-                await client.dashboard.initialize(metadata, newPlayer);
-            }
-        } catch (error) {
-            await client.dashboard.destroy(newPlayer);
-        }
-
-        // Set first user as DJ in dynamic mode (skip admins and if DJ-role user is in channel)
-        if (bot.config.bot.djMode === DJModeEnum.DYNAMIC && !DJManager.hasDJSet(newPlayer)) {
-            const isAdmin = bot.config.bot.admin.includes(context.user.id);
-            const hasDJRoleUser = voiceChannel.isVoiceBased() ? DJManager.hasDJRoleInChannel(bot, voiceChannel) : false;
-
-            if (!isAdmin && !hasDJRoleUser) {
-                DJManager.addDJ(newPlayer, context.user.id);
-            }
-        }
-
-        const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
-        const curVolume = newPlayer.setting.volume ?? bot.guildVolumeManager?.get(newPlayer.guildId) ?? bot.config.bot.volume.default;
-
-        newPlayer.addTracks(lastTrack, requester as any);
-        newPlayer.filters.setVolume(curVolume);
-
-        await newPlayer.play()
-            .catch(async (error) => {
-                bot.logger.error( bot.shardId, 'Error playing track: ' + error);
-                await context.replyError(bot, context.t('commands:ERROR_PLAY_MUSIC', { reason: JSON.stringify(error) }));
-                return newPlayer.destroy();
-            });
+        if (!await PlayerSession.startPlayback(bot, client, context, newPlayer)) return;
 
         await this.#replyWithTrackEmbed(bot, client, context, lastTrack);
+    }
+
+    /**
+     * Confirm a track that was added to a playing queue, without repeating its announcement
+     * @private
+     */
+    async #confirmAdded(bot: Bot, context: CommandContext): Promise<void> {
+        if (context.isMessage()) {
+            await context.react('👍');
+        }
+        else {
+            await context.replySuccess(bot, context.t('commands:MESSAGE_PLAY_MUSIC_ADD'));
+        }
     }
 
     /**
@@ -139,7 +113,7 @@ export class PlayLastCommand extends BaseCommand {
         });
 
         await context.reply({
-            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail!, context.language)]
+            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail, context.language)]
         });
     }
 }

@@ -13,16 +13,18 @@ dist/
 
 # Logs
 logs/
-server/logs/
+lavalink/
 
 # Local environment
 .env
+dev/
 
 # Runtime data
 data/
-server/plugins/
-server/*.jar
 *.db
+deploy/compose/data/
+deploy/compose/logs/
+deploy/**/plugins/
 
 # Dev / docs
 docs/

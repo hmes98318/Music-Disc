@@ -1,15 +1,15 @@
+import { ShardOperationError } from '../../shard/ShardSupervisor.js';
 import { noContent, ok, problem } from '../http.js';
 import { guildIdParamsSchema, serverListQuerySchema } from '../validators/schemas.js';
 import { validateParams, validateQuery } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
 
 import type { Request, Response } from 'express';
-import type { VoiceChannel } from 'discord.js';
 
 
 /**
  * Handles Discord server (guild) management routes:
- *   GET    /api/servers          - List paginated guild summaries
+ *   GET    /api/servers          - List paginated guild summaries, optionally of one shard
  *   GET    /api/servers/:guildID - Guild detail, playback state, and voice snapshot
  *   DELETE /api/servers/:guildID - Make the bot leave a guild
  */
@@ -28,13 +28,23 @@ export class ServerRouter extends BaseRouter {
     /**
      * GET /api/servers
      * Returns a paginated array of guilds with their metadata and whether music is active.
+     * Shards that are not running are left out and listed in `offlineShardIds`.
      */
     async #list(req: Request, res: Response): Promise<Response> {
         const query = validateQuery(serverListQuerySchema, req, res);
-        if (!query) return res as unknown as Response;
+        if (!query) return res;
+
+        if (query.shardId !== undefined && !this.shardSupervisor.get(query.shardId)) {
+            return problem(res, {
+                status: 404,
+                title: 'Shard not found',
+                detail: `Shard ${query.shardId} does not exist.`,
+                code: 'SHARD_NOT_FOUND',
+            });
+        }
 
         try {
-            const results = await this.shardManager.broadcastEval((client) => {
+            const outcome = await this.shardSupervisor.evalAll((client) => {
                 const allServers = client.guilds.cache.map((guild) => ({
                     id: guild.id,
                     name: guild.name,
@@ -43,16 +53,19 @@ export class ServerRouter extends BaseRouter {
                     shardId: client.shard?.ids[0] ?? -1,
                 }));
 
-                const playingServers = new Set(client.lavashark.players.keys());
+                // A player that only waits in a voice channel is idle
+                const playingServers = new Set(Array.from(client.lavashark.players.values())
+                    .filter((player) => player.playing && !player.paused)
+                    .map((player) => player.guildId));
 
                 return allServers.map((server) => ({
                     ...server,
                     isPlaying: playingServers.has(server.id),
                 }));
-            });
+            }, undefined, query.shardId === undefined ? undefined : [query.shardId]);
 
-            const servers = results
-                .flat()
+            const servers = outcome.results
+                .flatMap((result) => result.value)
                 .sort((left, right) => left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }));
 
             const filteredServers = servers.filter((server) => {
@@ -80,14 +93,15 @@ export class ServerRouter extends BaseRouter {
                     totalItems,
                     totalPages,
                 },
+                offlineShardIds: [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right),
             });
         }
         catch (error) {
-            this.bot.logger.api( `Failed to list guilds: ${error}`);
+            this.log.error('Failed to list servers', error);
             return problem(res, {
                 status: 503,
                 title: 'Server list unavailable',
-                detail: 'Failed to retrieve the guild list from the shard manager.',
+                detail: 'Failed to retrieve the guild list from the shards.',
                 code: 'SERVER_LIST_UNAVAILABLE',
             });
         }
@@ -96,29 +110,31 @@ export class ServerRouter extends BaseRouter {
     /**
      * GET /api/servers/:guildID
      * Returns a guild detail snapshot constrained by the current Discord intents.
+     * Only the shard that owns the guild is asked.
      */
     async #detail(req: Request, res: Response): Promise<Response> {
         const params = validateParams(guildIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         const guildID = params.guildID;
         const maxVolume = this.bot.config.bot.volume.max;
 
         try {
-            const guildData = await this.shardManager.broadcastEval(
+            const guild = await this.shardSupervisor.evalOn(
+                this.shardSupervisor.shardOf(guildID),
                 async (client, context) => {
                     try {
-                        // Only use the local guild cache to avoid returning partial data
-                        // from shards that do not own this guild.
+                        // Only use the local guild cache to avoid returning partial data.
                         // client.guilds.fetch() would succeed on any shard the bot is in,
                         // but returns a BaseGuild with empty channels.cache and no memberCount.
-                        const guild = client.guilds.cache.get(context.guildID as string);
+                        const guild = client.guilds.cache.get(context.guildID);
                         if (!guild) return null;
 
-                        const player = client.lavashark.getPlayer(context.guildID as string);
-                        const voiceChannel = player
-                            ? client.channels.cache.get(player.voiceChannelId) as VoiceChannel | undefined
+                        const player = client.lavashark.getPlayer(context.guildID);
+                        const channel = player
+                            ? client.channels.cache.get(player.voiceChannelId)
                             : undefined;
+                        const voiceChannel = channel?.isVoiceBased() ? channel : undefined;
 
                         let textChannels = 0;
                         let voiceChannels = 0;
@@ -138,6 +154,8 @@ export class ServerRouter extends BaseRouter {
                                 author: player.current.author,
                                 url: player.current.uri,
                                 durationMs: player.current.duration.value,
+                                // A live stream has no length, `durationMs` is meaningless for it
+                                isStream: player.current.isStream,
                                 sourceName: player.current.source,
                                 identifier: player.current.identifier,
                             }
@@ -195,7 +213,7 @@ export class ServerRouter extends BaseRouter {
                                 endpoint: player?.voiceState.event?.endpoint ?? null,
                                 volume: {
                                     current: player ? player.volume : null,
-                                    max: context.maxVolume as number,
+                                    max: context.maxVolume,
                                 },
                                 repeatMode,
                                 currentTrack,
@@ -218,10 +236,9 @@ export class ServerRouter extends BaseRouter {
                         return null;
                     }
                 },
-                { context: { guildID, maxVolume } }
+                { guildID, maxVolume }
             );
 
-            const guild = guildData.find((data) => data !== null);
             if (!guild) {
                 return problem(res, {
                     status: 404,
@@ -234,7 +251,11 @@ export class ServerRouter extends BaseRouter {
             return ok(res, guild);
         }
         catch (error) {
-            this.bot.logger.api( `Failed to fetch guild detail: ${error}`);
+            if (error instanceof ShardOperationError && error.code === 'SHARD_OFFLINE') {
+                return this.#shardOffline(res, guildID);
+            }
+
+            this.log.error('Failed to fetch the server', error);
             return problem(res, {
                 status: 503,
                 title: 'Server detail unavailable',
@@ -250,18 +271,19 @@ export class ServerRouter extends BaseRouter {
      */
     async #leave(req: Request, res: Response): Promise<Response> {
         const params = validateParams(guildIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         const guildID = params.guildID;
 
         try {
-            const result = await this.shardManager.broadcastEval(
+            const left = await this.shardSupervisor.evalOn(
+                this.shardSupervisor.shardOf(guildID),
                 async (client, context) => {
-                    const guild = client.guilds.cache.get(context.guildID as string);
+                    const guild = client.guilds.cache.get(context.guildID);
                     if (!guild) return false;
 
                     try {
-                        const player = client.lavashark.getPlayer(context.guildID as string);
+                        const player = client.lavashark.getPlayer(context.guildID);
                         if (player) player.destroy();
                         await guild.leave();
                         return true;
@@ -270,10 +292,10 @@ export class ServerRouter extends BaseRouter {
                         return false;
                     }
                 },
-                { context: { guildID } }
+                { guildID }
             );
 
-            if (result.some((value) => value === true)) {
+            if (left) {
                 return noContent(res);
             }
 
@@ -285,7 +307,11 @@ export class ServerRouter extends BaseRouter {
             });
         }
         catch (error) {
-            this.bot.logger.api( `Error processing leave request: ${error}`);
+            if (error instanceof ShardOperationError && error.code === 'SHARD_OFFLINE') {
+                return this.#shardOffline(res, guildID);
+            }
+
+            this.log.error('Failed to leave the server', error);
             return problem(res, {
                 status: 500,
                 title: 'Failed to leave server',
@@ -293,5 +319,17 @@ export class ServerRouter extends BaseRouter {
                 code: 'LEAVE_SERVER_FAILED',
             });
         }
+    }
+
+    /**
+     * The shard that owns the guild is not running, so nothing is known about the guild right now
+     */
+    #shardOffline(res: Response, guildID: string): Response {
+        return problem(res, {
+            status: 503,
+            title: 'Shard offline',
+            detail: `The shard that owns guild ${guildID} (shard ${this.shardSupervisor.shardOf(guildID)}) is not running.`,
+            code: 'SHARD_OFFLINE',
+        });
     }
 }

@@ -1,10 +1,10 @@
-import { EmbedBuilder, HexColorString } from 'discord.js';
+import { EmbedBuilder } from 'discord.js';
 import type { Bot } from '../@types/index.js';
 
 
-const addTrack = (bot: Bot, title: string, subtitle: string, url: string, thumbnail: string, lng?: string) => {
+const addTrack = (bot: Bot, title: string, subtitle: string, url: string, thumbnail: string | null, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(title)
         .setURL(url)
         .setThumbnail(thumbnail)
@@ -14,9 +14,9 @@ const addTrack = (bot: Bot, title: string, subtitle: string, url: string, thumbn
     return embed_;
 };
 
-const addPlaylist = (bot: Bot, title: string, subtitle: string, url: string, thumbnail: string, lng?: string) => {
+const addPlaylist = (bot: Bot, title: string, subtitle: string, url: string, thumbnail: string | null, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(title)
         .setURL(url)
         .setThumbnail(thumbnail)
@@ -28,7 +28,7 @@ const addPlaylist = (bot: Bot, title: string, subtitle: string, url: string, thu
 
 const queue = (bot: Bot, description: string, repeatMode: string, lng?: string) => {
     const embed_ = new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(bot.i18n.t('embeds:QUEUE_LIST_TITLE', { lng }))
         .setDescription(description)
         .setTimestamp()

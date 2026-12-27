@@ -1,12 +1,16 @@
 import { embeds } from '../../../embeds/index.js';
 import { ok, problem } from '../http.js';
+import { maintenanceModeSchema } from '../validators/schemas.js';
+import { validateBody } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
 
 import type { Request, Response } from 'express';
 
 
 /**
- * Handles maintenance broadcast routes:
+ * Handles maintenance routes:
+ *   GET  /api/maintenance         - Whether maintenance mode is on
+ *   PUT  /api/maintenance         - Turn maintenance mode on or off
  *   POST /api/maintenance/notices - Send a maintenance notice to all active players
  */
 export class MaintenanceRouter extends BaseRouter {
@@ -16,54 +20,96 @@ export class MaintenanceRouter extends BaseRouter {
     }
 
     protected registerRoutes(): void {
+        this.router.get('/', this.#getMode.bind(this));
+        this.router.put('/', this.#setMode.bind(this));
         this.router.post('/notices', this.#sendNotice.bind(this));
     }
 
     /**
+     * GET /api/maintenance
+     * Response: { enabled: boolean }
+     */
+    #getMode(_req: Request, res: Response): Response {
+        return ok(res, { enabled: this.bot.maintenanceManager.isEnabled() });
+    }
+
+    /**
+     * PUT /api/maintenance
+     * Stores the flag, then makes every running shard apply it: set the status and, when turning it on,
+     * notify the channels with a player and end the playback.
+     * A shard that is not running applies the stored flag when it starts.
+     * Body: { enabled: boolean }
+     * Response: { enabled: boolean, pendingShardIds: number[] } — the shards that did not apply it now
+     */
+    async #setMode(req: Request, res: Response): Promise<Response> {
+        const body = validateBody(maintenanceModeSchema, req, res);
+        if (!body) return res;
+
+        if (!this.bot.maintenanceManager.setEnabled(body.enabled)) {
+            return problem(res, {
+                status: 503,
+                title: 'Maintenance mode not saved',
+                detail: 'The maintenance mode could not be stored in the database.',
+                code: 'MAINTENANCE_MODE_NOT_SAVED',
+            });
+        }
+
+        this.log.info('Maintenance mode changed', { enabled: body.enabled });
+
+        const outcome = await this.shardSupervisor.evalAll((client) => client.maintenance.apply());
+        const pendingShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
+
+        if (pendingShardIds.length > 0) {
+            this.log.warn('Maintenance mode not applied yet', { shards: pendingShardIds.join(', ') });
+        }
+
+        return ok(res, { enabled: this.bot.maintenanceManager.isEnabled(), pendingShardIds });
+    }
+
+    /**
      * POST /api/maintenance/notices
-     * Broadcasts a maintenance embed to every channel with an active player.
-     * Response: { sentGuildCount: number }
+     * Sends a maintenance embed to every channel with an active player on the running shards.
+     * Response: { sentGuildCount: number, offlineShardIds: number[] } — the shards that were not asked
      */
     async #sendNotice(_req: Request, res: Response): Promise<Response> {
         const maintainEmbed = embeds.maintainNotice(this.bot);
 
-        try {
-            const sentCounts = await this.shardManager.broadcastEval(
-                async (client, context) => {
-                    const deliveries = await Promise.all(
-                        Array.from(client.lavashark.players.values()).map(async (player) => {
-                            const channel = player.metadata?.channel;
-                            if (!channel || !('send' in channel)) {
-                                return 0;
-                            }
+        const outcome = await this.shardSupervisor.evalAll(
+            async (client, context) => {
+                const deliveries = await Promise.all(
+                    Array.from(client.lavashark.players.values()).map(async (player) => {
+                        const channel = player.metadata?.channel;
+                        if (!channel || !('send' in channel)) {
+                            return 0;
+                        }
 
-                            try {
-                                await (channel as { send: (payload: unknown) => Promise<unknown> })
-                                    .send({ embeds: [context.maintainEmbed] });
-                                return 1;
-                            }
-                            catch {
-                                return 0;
-                            }
-                        })
-                    );
+                        try {
+                            await channel.send({ embeds: [context.maintainEmbed] });
+                            return 1;
+                        }
+                        catch {
+                            return 0;
+                        }
+                    })
+                );
 
-                    return deliveries.reduce<number>((total, count) => total + count, 0);
-                },
-                { context: { maintainEmbed } }
-            );
+                return deliveries.reduce<number>((total, count) => total + count, 0);
+            },
+            { maintainEmbed }
+        );
 
-            const sentGuildCount = sentCounts.reduce<number>((total, count) => total + count, 0);
-            return ok(res, { sentGuildCount });
-        }
-        catch (error) {
-            this.bot.logger.api( `Failed to broadcast maintenance notice: ${error}`);
+        if (outcome.results.length === 0) {
             return problem(res, {
                 status: 503,
                 title: 'Maintenance notice failed',
-                detail: 'The maintenance broadcast could not be completed.',
+                detail: 'No shard was able to send the maintenance notice.',
                 code: 'MAINTENANCE_NOTICE_FAILED',
             });
         }
+
+        const sentGuildCount = outcome.results.reduce((total, result) => total + result.value, 0);
+        const offlineShardIds = [...outcome.offlineShardIds, ...outcome.failedShardIds].sort((left, right) => left - right);
+
+        return ok(res, { sentGuildCount, offlineShardIds });
     }
 }

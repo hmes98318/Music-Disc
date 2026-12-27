@@ -1,5 +1,6 @@
 import { NodeState } from 'lavashark';
 
+import { ShardOperationError } from '../../shard/ShardSupervisor.js';
 import { ok, problem } from '../http.js';
 import { BaseRouter } from './BaseRouter.js';
 
@@ -22,16 +23,12 @@ export class NodeRouter extends BaseRouter {
 
     /**
      * GET /api/nodes
-     * Broadcasts an eval to shard 0 to collect per-node info, stats, and ping.
+     * Asks one running shard for the info, stats, and ping of each node. Every shard has the same nodes.
      */
     async #list(_req: Request, res: Response): Promise<Response> {
         try {
-            const nodeStatuses = await this.shardManager.broadcastEval(
+            const nodesStatusList = await this.shardSupervisor.evalOnAny(
                 async (client, context) => {
-                    if (client.shard?.ids[0] !== 0) {
-                        return null;
-                    }
-
                     const nodesPromises = client.lavashark.nodes.map(async (node) => {
                         if (node.state !== context.NodeState.CONNECTED) {
                             return { id: node.identifier, state: node.state, info: {}, stats: {}, ping: -1 };
@@ -56,19 +53,19 @@ export class NodeRouter extends BaseRouter {
 
                     return Promise.all(nodesPromises);
                 },
-                { context: { NodeState } }
+                { NodeState }
             );
 
-            // Only shard 0 returns data; filter out nulls from other shards
-            const nodesStatusList = nodeStatuses.find((result) => result !== null) ?? [];
             return ok(res, { items: nodesStatusList });
         }
         catch (error) {
-            this.bot.logger.api( `Error while fetching node data: ${error}`);
+            this.log.error('Failed to fetch node data', error);
             return problem(res, {
                 status: 503,
                 title: 'Node status unavailable',
-                detail: 'Failed to retrieve Lavalink node status from the shard manager.',
+                detail: error instanceof ShardOperationError
+                    ? 'No shard is running to ask for the Lavalink node status.'
+                    : 'Failed to retrieve Lavalink node status from the shards.',
                 code: 'NODE_STATUS_UNAVAILABLE',
             });
         }

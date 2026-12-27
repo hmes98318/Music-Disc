@@ -3,17 +3,17 @@ import util from 'util';
 import { exec } from 'child_process';
 import i18next from 'i18next';
 
-import { CpuInfo } from 'os';
+import type { Logger } from '../../lib/logger/Logger.js';
 
 const execPromisify = util.promisify(exec);
 
 
 const sysusage = {
-    cpu: async () => {
+    cpu: async (logger: Logger) => {
         const platform = os.platform();
         const load = os.loadavg();
         const strLoad = `[${load[0].toFixed(2)}, ${load[1].toFixed(2)}, ${load[2].toFixed(2)}]`;
-        let cpuPercent = '0%';
+        let cpuPercent = 0;
 
         if (platform === 'win32') {
             try {
@@ -25,13 +25,13 @@ const sysusage = {
                 const loadArr = stdout.split('\r\r\n').filter((item) => !isNaN(parseInt(item)));
                 const totalLoad = loadArr.reduce((acc, load) => acc + parseInt(load), 0);
                 const avgLoad = Math.round(totalLoad / loadArr.length);
-                cpuPercent = avgLoad + '%';
+                cpuPercent = avgLoad;
             } catch (error) {
-                console.error('Error getting CPU load:', error);
+                logger.error('Failed to get the CPU load', error);
             }
         }
         else {
-            cpuPercent = await getCpuPercentage() + '%';
+            cpuPercent = await getCpuPercentage();
         }
 
         return {
@@ -42,24 +42,24 @@ const sysusage = {
     ram: () => {
         const totalRam = os.totalmem();
         const usedRam = process.memoryUsage().rss;
-        const usedRatio = ((usedRam / totalRam * 10000) / 100).toFixed(1);
+        const usedRatio = Number(((usedRam / totalRam * 10000) / 100).toFixed(1));
         const totalMb = (totalRam / (1024 * 1024)).toFixed(0);
         const usedMb = (usedRam / (1024 * 1024)).toFixed(0);
 
         return {
-            percent: `${usedRatio}%`,
+            percent: usedRatio,
             detail: `(${usedMb} / ${totalMb} ${i18next.t('commands:UNIT_MB')})`
         };
     },
     heap: () => {
         const totalHeap = process.memoryUsage().heapTotal;
         const usedHeap = process.memoryUsage().heapUsed;
-        const usedRatio = ((usedHeap / totalHeap * 10000) / 100).toFixed(1);
+        const usedRatio = Number(((usedHeap / totalHeap * 10000) / 100).toFixed(1));
         const totalMb = (totalHeap / (1024 * 1024)).toFixed(0);
         const usedMb = (usedHeap / (1024 * 1024)).toFixed(0);
 
         return {
-            percent: `${usedRatio}%`,
+            percent: usedRatio,
             detail: `(${usedMb} / ${totalMb} ${i18next.t('commands:UNIT_MB')})`
         };
     }
@@ -75,9 +75,8 @@ const getCpuLoad = () => {
         totalTick = 0;
 
     cpus.forEach(cpu => {
-        for (const type in cpu.times) {
-            totalTick += cpu.times[type as keyof CpuInfo['times']];
-        }
+        const { user, nice, sys, idle, irq } = cpu.times;
+        totalTick += user + nice + sys + idle + irq;
         totalIdle += cpu.times.idle;
     });
 
@@ -90,7 +89,7 @@ const getCpuLoad = () => {
 const getCpuPercentage = () => {
     const firstLoad = getCpuLoad();
 
-    return new Promise(resolve => {
+    return new Promise<number>(resolve => {
         setTimeout(() => {
             const secondLoad = getCpuLoad();
 

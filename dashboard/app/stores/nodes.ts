@@ -14,11 +14,11 @@ export const useNodesStore = defineStore('nodes', () => {
     async function fetch(): Promise<void> {
         // Only show full-page loader on the very first fetch
         if (items.value.length === 0) loading.value = true;
-        error.value = '';
 
         try {
             const api = useApi();
             items.value = (await api.getNodes()).items;
+            error.value = '';
         } catch {
             error.value = 'Failed to load node status.';
         } finally {

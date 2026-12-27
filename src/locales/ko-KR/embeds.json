@@ -48,5 +48,7 @@
   "STATUS_USAGE_VALUE": "**CPU:** {{cpuUsage}}\n**메모리:** {{ramUsage}}\n**할당된 메모리:** {{heapUsage}}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
   "QUEUE_NOW_PLAYING": "**재생 중:**",
   "QUEUE_EMPTY": "*대기열에 노래가 없습니다*",
-  "QUEUE_HEADER": "**대기열:**"
+  "QUEUE_HEADER": "**대기열:**",
+  "MAINTENANCE_START_TITLE": "🛠️ 점검 모드 🛠️",
+  "MAINTENANCE_START_DESCRIPTION": "봇이 점검 모드로 전환되었습니다. 재생이 중지되었고 봇이 음성 채널에서 나갔습니다. 점검이 끝날 때까지 명령어를 사용할 수 없습니다."
 }
