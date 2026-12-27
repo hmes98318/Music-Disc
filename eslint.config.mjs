@@ -8,10 +8,11 @@ export default [
     {
         ignores: [
             ".github/",
+            "dev/",
             "dist/",
             "node_modules/",
             "public/",
-            "server/",
+            "lavalink/",
             "views/",
             "dashboard/",
             "*.d.ts"

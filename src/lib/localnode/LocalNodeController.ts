@@ -11,6 +11,9 @@ import type { Logger } from '../logger/Logger.js';
 
 
 export class LocalNodeController {
+    /** Working directory of the node: its jar, `application.yml` and plugins */
+    static readonly DIRECTORY = 'lavalink';
+
     static readonly MAX_LOG_LINES = 5_000;
     /** Longer than the node process takes to kill an unresponsive JVM */
     static readonly STOP_TIMEOUT = 7_000;
@@ -210,6 +213,11 @@ export class LocalNodeController {
     }
 
     async #startProcess(): Promise<void> {
+        // Without its settings Lavalink would start with the defaults, which have no YouTube source
+        if (!fs.existsSync(path.resolve(LocalNodeController.DIRECTORY, 'application.yml'))) {
+            throw new Error(`[localNode] ${LocalNodeController.DIRECTORY}/application.yml is missing, copy deploy/lavalink/application.yml there`);
+        }
+
         const filename = 'Lavalink.jar';
         await this.#downloadFile(this.downloadLink, filename);
 
@@ -270,7 +278,7 @@ export class LocalNodeController {
             });
 
             controller.once('spawn', () => {
-                controller.send(`./server/${filename}`);
+                controller.send(`./${LocalNodeController.DIRECTORY}/${filename}`);
             });
 
             this.#lavalinkProcessController.on('message', (message: string) => {
@@ -360,15 +368,15 @@ export class LocalNodeController {
     }
 
     /**
-     * Make sure `server/<filename>` is the Lavalink the download link points to.
+     * Make sure `lavalink/<filename>` is the Lavalink the download link points to.
      * A jar reporting the release the link names is used without any request. Otherwise
      * the sizes are compared, and a link naming no release falls back to the downloaded
      * jar when it cannot be reached.
      */
     async #downloadFile(url: string, filename: string) {
-        await fs.promises.mkdir('server', { recursive: true });
+        await fs.promises.mkdir(LocalNodeController.DIRECTORY, { recursive: true });
 
-        const destination = path.resolve('./server', filename);
+        const destination = path.resolve(LocalNodeController.DIRECTORY, filename);
         const wanted = LocalNodeController.releaseOf(url);
         const installed = await this.#jarVersion(destination);
 
@@ -405,8 +413,8 @@ export class LocalNodeController {
             return;
         }
 
-        // Only a complete download replaces the jar. The name stays ignored by git, as `server/*.jar`
-        const partial = path.resolve('./server', `download-${filename}`);
+        // Only a complete download replaces the jar
+        const partial = path.resolve(LocalNodeController.DIRECTORY, `download-${filename}`);
         const fileStream = fs.createWriteStream(partial);
         if (!response.body) {
             throw new Error('The download of Lavalink has no body');

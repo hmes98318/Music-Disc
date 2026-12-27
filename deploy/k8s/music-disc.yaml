@@ -1,0 +1,106 @@
+# Music Disc bot. The secret `music-disc` holds `config.js` and `BOT_TOKEN`, see README.md.
+
+# Database (playlists, radio stations, settings, saved queues) and log files
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: music-disc-data
+  namespace: music-disc
+spec:
+  accessModes: ["ReadWriteOnce"]   # SQLite needs a local or block volume, not NFS
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: music-disc
+  namespace: music-disc
+  labels:
+    app.kubernetes.io/name: music-disc
+spec:
+  replicas: 1                      # Never more: a second bot would answer every command again
+  strategy:
+    type: Recreate                 # The old pod saves its queues and leaves before the new one starts
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: music-disc
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: music-disc
+    spec:
+      terminationGracePeriodSeconds: 30   # Time to save the queues and leave the voice channels
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: music-disc
+          image: hmes98318/music-disc:latest
+          imagePullPolicy: Always  # Pull the newest image every time the container starts
+          env:
+            - name: TZ
+              value: "Asia/Taipei"
+            - name: BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: music-disc
+                  key: BOT_TOKEN
+          ports:
+            - name: dashboard
+              containerPort: 33333
+          readinessProbe:          # Remove it, and the Service, when the web dashboard is off
+            httpGet:
+              path: /api/auth/config
+              port: dashboard
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi          # Raise both with the number of shards
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /bot/config.js
+              subPath: config.js
+              readOnly: true
+            - name: data
+              mountPath: /bot/data
+              subPath: data
+            - name: data
+              mountPath: /bot/logs
+              subPath: logs
+      volumes:
+        - name: config
+          secret:
+            secretName: music-disc
+            items:
+              - key: config.js
+                path: config.js
+        - name: data
+          persistentVolumeClaim:
+            claimName: music-disc-data
+---
+# Web dashboard, only reachable inside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: music-disc
+  namespace: music-disc
+spec:
+  selector:
+    app.kubernetes.io/name: music-disc
+  ports:
+    - name: dashboard
+      port: 33333
+      targetPort: dashboard

@@ -34,9 +34,10 @@ or [**click here**](https://github.com/hmes98318/Music-Disc/releases) to downloa
 
 
 ### Install the dependencies
-install all the dependencies from [**package.json**](./package.json)  
+install all the dependencies of the bot and of the web dashboard  
 ```
 npm ci
+npm run install:dashboard
 ```
 
 
@@ -46,7 +47,13 @@ Edit the [`config.js`](./config.js) file to add the [Lavalink](https://github.co
 Only supports Lavalink **v4** nodes, **v4.0.8** or higher is recommended.  
  * Use [public node](https://lavalink-list.darrennathanael.com/)  
  * or [host your own](https://blog.darrennathanael.com/post/how-to-lavalink/)  
- * or enable [local node setup](https://musicdisc.ggwp.tw/docs/Configuration-description#local-lavalink-node)  
+ * or enable [local node setup](https://musicdisc.ggwp.tw/docs/Configuration-description#local-lavalink-node), which also needs its settings in `lavalink/application.yml`: copy [the template](deploy/lavalink/application.yml) there  
+
+```bash
+mkdir -p lavalink
+cp deploy/lavalink/application.yml lavalink/
+```
+
 
 Please refer to this [**documentation**](https://lavashark.js.org/docs/server-config) for detailed information.  
 
@@ -88,84 +95,84 @@ The bot prints its log to the terminal and writes it to `logs/bot-YYYY-MM-DD.jso
 ## Deploying with Docker
 **image link** : https://hub.docker.com/r/hmes98318/music-disc  
 
-### Before you start
-Have these files in the directory you start the bot from (cloning this repository gives you both):
-* `config.js`: required. Without it, Docker creates a folder with that name and the container cannot start.
-* `server/application.yml`: only for a local node. The `./server` mount hides the folder in the image, so it has to hold this file.
-
 ### Connect to a Lavalink node
 The bot runs in a container, where `localhost` means that container. Set `hostname` in `config.js` to an address the container can reach.  
 
-If you don't have any available nodes, start the server containers first with [Docker Compose](server/docker-compose.yml) in the `server` directory ([guide](server/README.md)). They run in the `lavalink` network: add the bot to it and use `lavalink` as the hostname.
+The [Docker Compose file](deploy/compose/compose.yaml) brings its own Lavalink, use the service name as the hostname:
 
 ```js
 "hostname": "lavalink",
 ```
 
-Add the network to the bot's compose file below (with `docker run`, add `--network lavalink`):
+A [local node](https://musicdisc.ggwp.tw/docs/Configuration-description#local-lavalink-node) runs inside the bot container, so its `hostname` stays `localhost`. It reads `lavalink/application.yml`, which reaches `yt-cipher` by name, so start that service too.
 
-```yml
-services:
-  music-disc:
-    networks:
-      - lavalink
-
-networks:
-  lavalink:
-    external: true
-```
-
-A [local node](https://musicdisc.ggwp.tw/docs/Configuration-description#local-lavalink-node) runs inside the bot container, so its `hostname` stays `localhost`. It reads `server/application.yml`, which reaches `yt-cipher` by name: start that service (`docker compose up -d yt-cipher` in `server`) and add the bot to the `lavalink` network as above.
+If you only need a Lavalink node, [`deploy/lavalink`](deploy/lavalink/README.md) is a template for it without the bot.
 
 ### Start with Docker Compose
-Please put your **token** into the `BOT_TOKEN` variable.  
-Edit [`config.js`](https://github.com/hmes98318/Music-Disc/blob/main/config.js) to configure other parameters of the bot.  
-* [**Env & config.js detailed description**](https://musicdisc.ggwp.tw/docs/Configuration-description)
+[`deploy/compose`](deploy/compose/README.md) starts the bot together with Lavalink and yt-cipher. Clone the repository and run it in that folder:
 
-```yml
-services:
-  music-disc:
-    image: hmes98318/music-disc:latest
-    container_name: music-disc
-    restart: always
-    stop_grace_period: 30s                      # Time to save the queues and leave the voice channels
-    environment:
-      TZ: "Asia/Taipei"
-      BOT_TOKEN: "your_token"
-    volumes:
-      - ./config.js:/bot/config.js              # Bot config
-      - ./logs:/bot/logs                        # Bot logs
-      - ./server:/bot/server                    # localnode configuration file
-      - ./data:/bot/data                        # Database (playlists, radio stations, settings, saved queues)
-    ports:
-      - 33333:33333
+```bash
+cd deploy/compose
 ```
 
-#### Start the docker compose  
-```
-docker compose up -d
-```
+1. Put your **token** into the `BOT_TOKEN` variable of `compose.yaml`.
+2. Edit `config.js` there and set the `hostname` of the node to `lavalink`. It is a link to the [`config.js`](config.js) of the repository, see the [**Env & config.js detailed description**](https://musicdisc.ggwp.tw/docs/Configuration-description).
+3. Start it:
+
+    ```bash
+    docker compose up -d
+    ```
+
+On Linux, or in a checkout without symbolic links (the usual Git for Windows setup), there is one more step before the first start. See [deploy/compose](deploy/compose/README.md), also for running only a part of it, the ports and the logs.
 
 
 ### Start with Docker
+The bot reads these files from the directory you start it in:
+* `config.js`: required. Without it, Docker creates a folder with that name and the container cannot start.
+* `lavalink/application.yml`: only for a local node, a copy of [`deploy/lavalink/application.yml`](deploy/lavalink/application.yml). The `lavalink` mount hides the folder in the image, so it has to hold this file.
+
 Use the following command to start the container:  
-Please put your **token** into the `BOT_TOKEN` variable.  
+This starts the bot only. Please put your **token** into the `BOT_TOKEN` variable.  
+To reach the Lavalink or yt-cipher of the Compose file, start them first (`docker compose up -d` in [`deploy/lavalink`](deploy/lavalink/README.md)) and add `--network lavalink`.
 ```
 docker run -d \
   --name music-disc \
-  --restart always \
+  --restart unless-stopped \
   --stop-timeout 30 \
   -e TZ="Asia/Taipei" \
   -e BOT_TOKEN="your_token" \
   -v $(pwd)/config.js:/bot/config.js \
   -v $(pwd)/logs:/bot/logs \
-  -v $(pwd)/server:/bot/server \
+  -v $(pwd)/lavalink:/bot/lavalink \
   -v $(pwd)/data:/bot/data \
   -p 33333:33333 \
   hmes98318/music-disc:latest
 ```
 
+## Deploying on Kubernetes
+See [deploy/k8s](deploy/k8s/README.md) for the manifest templates of the bot and of Lavalink.
+
 ## Development
+
+### Running locally
+The files in `deploy/` are tracked by git. While developing, run Lavalink from a copy in `dev/`, which git ignores, so your tokens stay out of commits:
+
+```bash
+mkdir -p dev/lavalink
+cp deploy/lavalink/compose.yaml deploy/lavalink/application.yml dev/lavalink/
+cd dev/lavalink
+docker compose up -d
+```
+
+On Linux, create the plugin folder first, as [deploy/lavalink](deploy/lavalink/README.md) describes.
+
+The bot itself runs on your machine, not in a container. With your token in `.env`, run it in the root of the repository:
+
+```bash
+npm ci
+npm run install:dashboard
+npm run start
+```
 
 ### Checks
 ```

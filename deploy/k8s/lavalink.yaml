@@ -1,0 +1,155 @@
+# Lavalink and yt-cipher, only needed when you have no Lavalink node yet.
+# The secret `lavalink` holds `application.yml` and `password`, see README.md.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yt-cipher
+  namespace: music-disc
+  labels:
+    app.kubernetes.io/name: yt-cipher
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: yt-cipher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: yt-cipher
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: yt-cipher
+          image: ghcr.io/kikkia/yt-cipher:master
+          imagePullPolicy: Always  # Pull the newest image every time the container starts
+          env:
+            - name: API_TOKEN
+              value: "yt-cipher-token"   # Same as plugins.youtube.remoteCipher.password in application.yml
+          ports:
+            - name: http
+              containerPort: 8001
+          # `GET /` serves the API page, the only check that needs no token
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:           # Restart a yt-cipher that stopped answering
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: yt-cipher                  # application.yml reaches it by this name
+  namespace: music-disc
+spec:
+  selector:
+    app.kubernetes.io/name: yt-cipher
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lavalink
+  namespace: music-disc
+  labels:
+    app.kubernetes.io/name: lavalink
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lavalink
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lavalink
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false    # Lavalink would read the `LAVALINK_*` variables of a service as settings
+      containers:
+        - name: lavalink
+          image: fredboat/lavalink:4.3.0
+          env:
+            - name: _JAVA_OPTIONS
+              value: "-Xmx1G"      # Keep it below the memory limit
+            - name: LAVALINK_SERVER_PASSWORD   # Replaces the password of application.yml
+              valueFrom:
+                secretKeyRef:
+                  name: lavalink
+                  key: password
+          ports:
+            - name: http
+              containerPort: 2333
+          # `GET /version` answers 200 once Lavalink is ready, and needs the password
+          startupProbe:            # The first start downloads the plugins
+            exec: &lavalinkHealth
+              command:
+                - sh
+                - -c
+                # `--max-time` ends the request of a hung Lavalink, the probe timeout alone leaves `curl` running
+                - 'exec curl -fsS --max-time 4 -o /dev/null -H "Authorization: $LAVALINK_SERVER_PASSWORD" http://localhost:2333/version'
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: *lavalinkHealth
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:           # Restart a Lavalink that stopped answering
+            exec: *lavalinkHealth
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          volumeMounts:
+            - name: config
+              mountPath: /opt/Lavalink/application.yml
+              subPath: application.yml
+              readOnly: true
+            - name: plugins
+              mountPath: /opt/Lavalink/plugins
+      volumes:
+        - name: config
+          secret:
+            secretName: lavalink
+        - name: plugins
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lavalink                   # `hostname` of the node in config.js
+  namespace: music-disc
+spec:
+  selector:
+    app.kubernetes.io/name: lavalink
+  ports:
+    - name: http
+      port: 2333
+      targetPort: http

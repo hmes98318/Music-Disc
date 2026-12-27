@@ -4,9 +4,15 @@ logs/
 
 .env
 
-server/logs/
-server/plugins/
-server/*.jar
+# Developers' copies of the templates in deploy/, they hold tokens
+/dev/
+
+# Files created by running the templates in deploy/
+/deploy/compose/data/
+/deploy/**/plugins/
+
+# Working directory of the local Lavalink node, its template is in deploy/lavalink/
+/lavalink/
 
 .DS_Store
 

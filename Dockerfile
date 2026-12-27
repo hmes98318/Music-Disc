@@ -26,7 +26,8 @@ RUN apt-get update && \
 
 COPY --from=node_build /tmp/dist ./dist
 COPY --from=node_build /tmp/node_modules ./node_modules
-COPY --from=node_build /tmp/server ./server
+# Settings of the local node, its working directory is `lavalink/`
+COPY --from=node_build /tmp/deploy/lavalink/application.yml ./lavalink/application.yml
 COPY --from=node_build /tmp/dashboard/.output/public ./dashboard/.output/public
 
 COPY --from=node_build /tmp/package*.json ./
