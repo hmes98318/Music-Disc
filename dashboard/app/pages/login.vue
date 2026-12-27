@@ -115,6 +115,8 @@ onMounted(async () => {
 
     const oauth2Error = Array.isArray(route.query.oauth2Error) ? route.query.oauth2Error[0] : route.query.oauth2Error;
     if (oauth2Error) reportError(oauth2ErrorMessage(oauth2Error));
+    // Discord itself comes back with `error` when the user does not authorize
+    else if (route.query.error) reportError(t('login.oauth2.code_missing'));
 
     try {
         const config = await api.getAuthConfig();
