@@ -23,7 +23,7 @@ export const serializeError = (error: unknown): LogError => {
     const message = error.message
         || (error instanceof AggregateError ? error.errors.map((inner) => inner?.message ?? String(inner)).join('; ') : '');
     const result: LogError = { name: error.name, message };
-    const code = (error as { code?: unknown }).code;
+    const code = 'code' in error ? error.code : undefined;
 
     if (error.stack) {
         // The first line of the stack is the one without the message

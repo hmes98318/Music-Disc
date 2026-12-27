@@ -30,6 +30,7 @@ const registerSlashCommands = async (bot: BaseBot, token: string) => {
 
         const body = buildSlashCommandsWithLocalizations(registry.getAll(), bot);
         const rest = new REST().setToken(token);
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the documented response of this route
         const application = await rest.get(Routes.currentApplication()) as RESTGetCurrentApplicationResult;
 
         log.info('Registering the slash commands');

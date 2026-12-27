@@ -30,19 +30,19 @@ export class NowPlayingCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
-        if (!player || !player.playing) {
+        const track = player?.current;
+        if (!player || !player.playing || !track) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
             return;
         }
 
-        const track = player.current;
-        const requester = track?.requester;
+        const requester = track.requester;
         const requesterInfo = requester?.id ? ` | <@${requester.id}>` : '';
         const subtitle = context.t('commands:MESSAGE_NOW_PLAYING_SUBTITLE', {
-            author: track?.author,
-            label: track ? track.duration.label : undefined
+            author: track.author,
+            label: track.duration.label
         }) + requesterInfo;
 
         const saveButton = new ButtonBuilder()
@@ -53,7 +53,7 @@ export class NowPlayingCommand extends BaseCommand {
             .addComponents(saveButton);
 
         await context.reply({
-            embeds: [embeds.save(bot, track!.title, subtitle, track!.uri, track!.thumbnail!)],
+            embeds: [embeds.save(bot, track.title, subtitle, track.uri, track.thumbnail)],
             components: [row],
             allowedMentions: { repliedUser: false }
         });

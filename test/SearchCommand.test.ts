@@ -26,10 +26,10 @@ async function openMenu(options: { maintenance?: boolean } = {}) {
     const member = { voice: { channel: { id: 'voice' } } };
     const guild = { members: { cache: new Map([['u', member]]) } };
     const context = {
-        guild: { id: 'guild' }, user: { id: 'u' }, sendTyping: async () => {},
+        guildId: 'guild', member, user: { id: 'u' }, sendTyping: async () => {},
         isMessage: () => false, isInteraction: () => true,
         getStringOption: () => 'a song',
-        getInteraction: () => ({ user: { id: 'u' }, guild }),
+        getInteraction: () => ({ user: { id: 'u' }, guild, member }),
         reply: async () => menu, t: (key: string) => key
     };
     const bot = {
@@ -43,9 +43,12 @@ async function openMenu(options: { maintenance?: boolean } = {}) {
 
     await new SearchCommand().execute(bot as never, client as never, context as never);
 
-    const interaction = { customId: SelectButtonId.Music, values: ['uri-2'], user: { id: 'u' }, guild, deferUpdate: mock.fn(async () => {}) };
+    const interaction = { customId: SelectButtonId.Music, values: ['uri-2'], user: { id: 'u' }, guild, member, deferUpdate: mock.fn(async () => {}) };
 
-    return { opened, rejoined, ensure, getPlayer, menu, interaction, select: () => listeners.get('collect')!(interaction) };
+    const collect = listeners.get('collect');
+    assert.ok(collect, 'The menu has no collector');
+
+    return { opened, rejoined, ensure, getPlayer, menu, interaction, select: () => collect(interaction) };
 }
 
 describe('a selection from the search menu', () => {

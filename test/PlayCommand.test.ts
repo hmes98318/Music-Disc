@@ -21,7 +21,7 @@ describe('a playlist that only partly fits', () => {
             const replySuccess = mock.fn(async (_bot: unknown, _message: string) => {});
             const member = { voice: { channel: { id: 'voice' } }, permissions: { has: () => false }, roles: { cache: new Map() } };
             const context = {
-                guild: { id: 'guild' }, user: { id: 'u' }, sendTyping: async () => {},
+                guildId: 'guild', member, user: { id: 'u' }, sendTyping: async () => {},
                 isMessage: () => false, isInteraction: () => true,
                 getStringOption: () => 'a playlist',
                 getInteraction: () => ({ user: { id: 'u' }, guild: { members: { cache: new Map([['u', member]]) } } }),
@@ -58,7 +58,7 @@ describe('a track that cannot start', () => {
             const replySuccess = mock.fn(async () => {});
             const member = { voice: { channel: { id: 'voice' } } };
             const context = {
-                guild: { id: 'guild' }, user: { id: 'u' }, sendTyping: async () => {},
+                guildId: 'guild', member, user: { id: 'u' }, sendTyping: async () => {},
                 isMessage: () => false, isInteraction: () => true,
                 getStringOption: () => 'a song',
                 getInteraction: () => ({ user: { id: 'u' }, guild: { members: { cache: new Map([['u', member]]) } } }),

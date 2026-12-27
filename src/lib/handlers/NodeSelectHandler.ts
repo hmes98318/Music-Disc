@@ -10,11 +10,11 @@ export class NodeSelectHandler {
     public static async handle(
         bot: Bot,
         client: Client,
-        interaction: StringSelectMenuInteraction
+        interaction: StringSelectMenuInteraction<'cached'>
     ): Promise<void> {
         if (interaction.customId !== 'select_node') return;
 
-        const lng = bot.guildLanguageManager.get(interaction.guildId!) || bot.config.bot.i18n.defaultLocale;
+        const lng = bot.guildLanguageManager.get(interaction.guildId) || bot.config.bot.i18n.defaultLocale;
         const nodeName = interaction.values[0];
         const nodes = client.lavashark.nodes;
 

@@ -1,5 +1,5 @@
 import i18next from 'i18next';
-import type { RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
+import type { ApplicationCommandOptionData } from 'discord.js';
 
 import type { BaseCommand } from '../commands/base/BaseCommand.js';
 import type { BaseBot } from '../@types/index.js';
@@ -34,11 +34,15 @@ function toDiscordLocale(i18nLocale: string): string | null {
     return VALID_DISCORD_LOCALES.has(targetLocale) ? targetLocale : null;
 }
 
+/** A command or one of its options, in the shape Discord's REST API reads */
+type SlashCommandBody = Record<string, unknown>;
+
 /**
  * Builds the body that registers the slash commands, localized with the i18next resources
  */
-export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: BaseBot): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
-    const resourceStore = (i18next.services as any)?.resourceStore?.data || (i18next as any).store?.data || {};
+export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot: BaseBot): SlashCommandBody[] {
+    // Absent until i18next is initialized
+    const resourceStore = i18next.store?.data ?? {};
     const loadedLocales = Object.keys(resourceStore);
     const i18nLocales = loadedLocales.length > 0 ? loadedLocales : (i18next.languages || ['en-US', 'ko-KR']);
 
@@ -67,7 +71,7 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
 
         const localizations: Record<string, string> = {};
         for (const [i18nLocale, discordLocale] of Object.entries(localeMap)) {
-            const localizedValue: string = i18next.t(`commands:${key}`, { lng: i18nLocale }) as unknown as string;
+            const localizedValue: string = String(i18next.t(`commands:${key}`, { lng: i18nLocale }));
             if (localizedValue && localizedValue !== key) {
                 localizations[discordLocale] = localizedValue;
             }
@@ -75,24 +79,24 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
         return Object.keys(localizations).length > 0 ? localizations : undefined;
     };
 
-    const processOption = (opt: any): Record<string, any> => {
+    const processOption = (opt: ApplicationCommandOptionData): SlashCommandBody => {
         const optDescLocalizations = opt.description ? getLocalizations(opt.description) : undefined;
-        const cleanedOpt: Record<string, any> = {
+        const cleanedOpt: SlashCommandBody = {
             name: opt.name,
             description: opt.description,
             type: opt.type,
         };
 
-        if (opt.required !== undefined) cleanedOpt.required = opt.required;
-        if (opt.autocomplete !== undefined) cleanedOpt.autocomplete = opt.autocomplete;
-        if (opt.channel_types) cleanedOpt.channel_types = opt.channel_types;
-        if (opt.min_value !== undefined) cleanedOpt.min_value = opt.min_value;
-        if (opt.max_value !== undefined) cleanedOpt.max_value = opt.max_value;
-        if (opt.min_length !== undefined) cleanedOpt.min_length = opt.min_length;
-        if (opt.max_length !== undefined) cleanedOpt.max_length = opt.max_length;
+        if ('required' in opt && opt.required !== undefined) cleanedOpt.required = opt.required;
+        if ('autocomplete' in opt && opt.autocomplete !== undefined) cleanedOpt.autocomplete = opt.autocomplete;
+        if ('channel_types' in opt && opt.channel_types) cleanedOpt.channel_types = opt.channel_types;
+        if ('min_value' in opt && opt.min_value !== undefined) cleanedOpt.min_value = opt.min_value;
+        if ('max_value' in opt && opt.max_value !== undefined) cleanedOpt.max_value = opt.max_value;
+        if ('min_length' in opt && opt.min_length !== undefined) cleanedOpt.min_length = opt.min_length;
+        if ('max_length' in opt && opt.max_length !== undefined) cleanedOpt.max_length = opt.max_length;
 
-        if (opt.choices && Array.isArray(opt.choices)) {
-            cleanedOpt.choices = opt.choices.map((choice: any) => {
+        if ('choices' in opt && opt.choices) {
+            cleanedOpt.choices = opt.choices.map((choice) => {
                 const choiceNameLocalizations = choice.name ? getLocalizations(choice.name) : undefined;
                 return choiceNameLocalizations
                     ? { ...choice, name_localizations: choiceNameLocalizations }
@@ -100,8 +104,8 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
             });
         }
 
-        if (opt.options && Array.isArray(opt.options)) {
-            cleanedOpt.options = opt.options.map((subOpt: any) => processOption(subOpt));
+        if ('options' in opt && opt.options) {
+            cleanedOpt.options = opt.options.map((subOpt) => processOption(subOpt));
         }
 
         if (optDescLocalizations) {
@@ -115,9 +119,9 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
         const metadata = cmd.getMetadata(bot);
         const descriptionLocalizations = getLocalizations(metadata.description);
 
-        const options = metadata.options?.map((opt: any) => processOption(opt));
+        const options = metadata.options.map((opt) => processOption(opt));
 
-        const cleanedCommand: Record<string, any> = {
+        const cleanedCommand: SlashCommandBody = {
             name: metadata.name,
             description: metadata.description,
         };
@@ -126,10 +130,10 @@ export function buildSlashCommandsWithLocalizations(commands: BaseCommand[], bot
             cleanedCommand.description_localizations = descriptionLocalizations;
         }
 
-        if (options && options.length > 0) {
+        if (options.length > 0) {
             cleanedCommand.options = options;
         }
 
-        return cleanedCommand as RESTPostAPIChatInputApplicationCommandsJSONBody;
+        return cleanedCommand;
     });
 }

@@ -212,8 +212,11 @@ export class ShardSupervisor {
             throw new ShardOperationError('SHARD_OFFLINE', `Shard ${shardId} is offline.`);
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- absent only for a script that reads none, but discord.js requires the argument
+        const argument = context as Context;
+
         try {
-            return await withTimeout(shard.eval(fn, context as Context), ShardSupervisor.EVAL_TIMEOUT) as Awaited<Result>;
+            return await withTimeout(shard.eval(fn, argument), ShardSupervisor.EVAL_TIMEOUT);
         } catch (error) {
             if (error instanceof TimeoutError) {
                 throw new ShardOperationError('SHARD_OFFLINE', `Shard ${shardId} did not answer in time.`);
@@ -378,10 +381,9 @@ export class ShardSupervisor {
         }
 
         const rest = new REST({ version: '10' }).setToken(this.#manager.token);
-        const gateway = await withTimeout(
-            rest.get(Routes.gatewayBot()) as Promise<RESTGetAPIGatewayBotResult>,
-            ShardSupervisor.GATEWAY_TIMEOUT
-        );
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the documented response of this route
+        const response = rest.get(Routes.gatewayBot()) as Promise<RESTGetAPIGatewayBotResult>;
+        const gateway = await withTimeout(response, ShardSupervisor.GATEWAY_TIMEOUT);
 
         return {
             recommendedShards: gateway.shards,
@@ -557,9 +559,9 @@ export class ShardSupervisor {
             child.kill('SIGKILL');
         }, ShardSupervisor.STOP_TIMEOUT);
 
-        const exited = once(child, 'exit') as Promise<[number | null, NodeJS.Signals | null]>;
+        const exited = once(child, 'exit');
         request();
-        const [code, signal] = await exited;
+        const [code, signal]: unknown[] = await exited;
 
         clearInterval(resend);
         clearTimeout(timeout);
@@ -578,7 +580,7 @@ export class ShardSupervisor {
         this.#records.set(shard.id, record);
 
         shard.on('spawn', (child) => {
-            record.markSpawned((child as ChildProcess).pid ?? null);
+            record.markSpawned('pid' in child ? child.pid ?? null : null);
             record.addEvent('spawn', `pid ${record.pid}`);
         });
 
@@ -586,7 +588,10 @@ export class ShardSupervisor {
         shard.on('resume', () => this.#setLive(record, 'ready', 'resume'));
         shard.on('disconnect', () => this.#setLive(record, 'reconnecting', 'reconnecting'));
         shard.on('reconnecting', () => this.#setLive(record, 'reconnecting', 'reconnecting'));
-        shard.on('death', (child) => this.#onDeath(shard, record, child as ChildProcess));
+        shard.on('death', (child) => {
+            // The shards are processes; only a worker thread has no exit code
+            if ('exitCode' in child) this.#onDeath(shard, record, child);
+        });
         shard.on('message', (message: unknown) => this.#onMessage(shard, record, message));
     }
 

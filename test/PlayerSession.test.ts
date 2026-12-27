@@ -16,7 +16,7 @@ describe('PlayerSession.finishQueue', () => {
             }
         };
         const client = {
-            channels: { cache: new Map([['voice', { isVoiceBased: () => true, setStatus: pending }]]) },
+            rest: { put: pending },
             queuePersistence: { stopPeriodicSave: () => {}, deleteQueue },
             dashboard: { destroy: pending }
         };

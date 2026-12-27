@@ -1,11 +1,11 @@
-import { Message, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
+import { Message, MessageFlags } from 'discord.js';
 
 import { embeds } from '../../../embeds/index.js';
 import { PermissionManager } from '../../../lib/PermissionManager.js';
 import { CommandContext } from '../../../commands/base/CommandContext.js';
 
 import type { Client, GuildMember, RepliableInteraction } from 'discord.js';
-import type { Bot } from '../../../@types/index.js';
+import type { Bot, GuildCommandSource } from '../../../@types/index.js';
 import type { BaseCommand } from '../../../commands/base/BaseCommand.js';
 
 
@@ -34,7 +34,7 @@ export class CommandValidator {
      */
     private static getPermissionCommandNames(
         bot: Bot,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         command: BaseCommand,
     ): string[] {
         const commandName = command.getMetadata(bot).name;
@@ -54,13 +54,13 @@ export class CommandValidator {
     public static async validateMessageChannel(
         bot: Bot,
         _client: Client,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         channelId: string
     ): Promise<ValidationResult> {
         if (bot.config.bot.specifyMessageChannel && bot.config.bot.specifyMessageChannel !== channelId) {
             const username = source instanceof Message ? source.author.username : source.user.username;
             const content = source instanceof Message ? source.content : `/${source.commandName}`;
-            const lng = bot.guildLanguageManager.get(source.guildId!);
+            const lng = bot.guildLanguageManager.get(source.guildId);
 
             await source.reply({
                 embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:MESSAGE_SPECIFIC_CHANNEL_WARN', {
@@ -84,7 +84,7 @@ export class CommandValidator {
      */
     public static async validateMaintenance(
         bot: Bot,
-        source: Message | RepliableInteraction,
+        source: Message<true> | RepliableInteraction<'cached'>,
         guildId: string
     ): Promise<ValidationResult> {
         if (!bot.maintenanceManager.isEnabled()) {
@@ -110,7 +110,7 @@ export class CommandValidator {
     public static async validateAdminPermission(
         bot: Bot,
         _client: Client,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         command: BaseCommand,
         userId: string
     ): Promise<ValidationResult> {
@@ -118,11 +118,10 @@ export class CommandValidator {
 
         if (permissionNames.some((name) =>
             bot.config.command.adminCommand.includes(name))) {
-            const member = source.member as GuildMember | null;
-            if (!PermissionManager.isAdmin(bot, userId, member)) {
+            if (!PermissionManager.isAdmin(bot, userId, source.member)) {
                 const username = source instanceof Message ? source.author.username : source.user.username;
                 const content = source instanceof Message ? source.content : `/${source.commandName}`;
-                const lng = bot.guildLanguageManager.get(source.guildId!);
+                const lng = bot.guildLanguageManager.get(source.guildId);
 
                 await source.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
@@ -145,7 +144,7 @@ export class CommandValidator {
     public static async validateDJPermission(
         bot: Bot,
         client: Client,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         command: BaseCommand,
         userId: string,
         member: GuildMember,
@@ -160,7 +159,7 @@ export class CommandValidator {
             if (!PermissionManager.hasDJCommandPermission(bot, userId, member, player || undefined)) {
                 const username = source instanceof Message ? source.author.username : source.user.username;
                 const content = source instanceof Message ? source.content : `/${source.commandName}`;
-                const lng = bot.guildLanguageManager.get(source.guildId!);
+                const lng = bot.guildLanguageManager.get(source.guildId);
 
                 await source.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_DJ', { lng }))],
@@ -182,7 +181,7 @@ export class CommandValidator {
     public static async validateVoiceChannel(
         bot: Bot,
         client: Client,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         command: BaseCommand,
         member: GuildMember,
         guildId: string
@@ -200,7 +199,7 @@ export class CommandValidator {
 
         const username = source instanceof Message ? source.author.username : source.user.username;
         const content = source instanceof Message ? source.content : `/${source.commandName}`;
-        const lng = bot.guildLanguageManager.get(source.guildId!);
+        const lng = bot.guildLanguageManager.get(source.guildId);
 
         await source.reply({
             embeds: [embeds.textErrorMsg(bot, bot.i18n.t(error.key, { ...error.options, lng }))],
@@ -252,12 +251,12 @@ export class CommandValidator {
     public static async ensureGuildCache(
         bot: Bot,
         client: Client,
-        source: Message | ChatInputCommandInteraction,
+        source: GuildCommandSource,
         guildId: string,
         userId: string
     ): Promise<ValidationResult> {
         let guild;
-        const lng = bot.guildLanguageManager.get(source.guildId!);
+        const lng = bot.guildLanguageManager.get(source.guildId);
 
         // Ensure guild data is in cache
         try {

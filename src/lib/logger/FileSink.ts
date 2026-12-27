@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 
 import { formatTimestamp } from './formatTimestamp.js';
+import { isLogRecord } from './isLogRecord.js';
 
 import type { LogRecord, LogSink } from '../../@types/index.js';
 
@@ -76,7 +77,8 @@ export class FileSink implements LogSink {
             if (!line) continue;
 
             try {
-                records.push(JSON.parse(line) as LogRecord);
+                const record: unknown = JSON.parse(line);
+                if (isLogRecord(record)) records.push(record);
             } catch {
                 // A line that was cut off when the process was killed
             }

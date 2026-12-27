@@ -19,8 +19,8 @@ export class GuildLanguageManager {
         try {
             const db = this.bot.databaseManager.getDatabase();
             const rows = db
-                .prepare('SELECT guild_id, language FROM guild_languages')
-                .all() as GuildLanguageTableRow[];
+                .prepare<[], GuildLanguageTableRow>('SELECT guild_id, language FROM guild_languages')
+                .all();
             for (const row of rows) {
                 this.guildLanguages.set(row.guild_id, row.language);
             }

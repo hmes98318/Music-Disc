@@ -1,6 +1,9 @@
-import type { Player, Track } from 'lavashark';
+import type { Player } from 'lavashark';
 import type { VoiceChannel } from 'discord.js';
 import type { Bot } from '../@types/index.js';
+
+/** A track waiting in the queue, resolved or not */
+type QueuedTrack = Player['queue']['tracks'][number];
 
 /**
  * Manager for handling fair queue rotation (round-robin)
@@ -33,8 +36,8 @@ export class FairQueueManager {
         if (rotation.length === 0) return;
 
         // Categorize tracks by user presence
-        const tracksByUser = new Map<string, (Track | any)[]>();
-        const absentTracks: (Track | any)[] = [];
+        const tracksByUser = new Map<string, QueuedTrack[]>();
+        const absentTracks: QueuedTrack[] = [];
 
         for (const track of player.queue.tracks) {
             const userId = track.requester?.id;
@@ -43,8 +46,9 @@ export class FairQueueManager {
                 continue;
             }
             if (presentUserIds.has(userId)) {
-                if (!tracksByUser.has(userId)) tracksByUser.set(userId, []);
-                tracksByUser.get(userId)!.push(track);
+                const ownTracks = tracksByUser.get(userId);
+                if (ownTracks) ownTracks.push(track);
+                else tracksByUser.set(userId, [track]);
             }
             else {
                 absentTracks.push(track);
@@ -61,7 +65,7 @@ export class FairQueueManager {
         }
 
         // Build interleaved queue via round-robin
-        const interleaved: (Track | any)[] = [];
+        const interleaved: QueuedTrack[] = [];
         const consumed = new Map<string, number>();
         for (const userId of rotation) consumed.set(userId, 0);
 

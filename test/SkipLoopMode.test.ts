@@ -125,7 +125,7 @@ describe('skipping and the loop mode', () => {
             mock.method(QueueLimitManager, 'canAddSongs', () => ({ canAdd: true }) as never);
             const message = { author: {}, member: { voice: { channel: {} } } };
             const context = {
-                guildId: 'guild', user: { id: 'u' }, args: ['now'], sendTyping: async () => {},
+                guildId: 'guild', member: message.member, user: { id: 'u' }, args: ['now'], sendTyping: async () => {},
                 isMessage: () => true, isInteraction: () => false, getMessage: () => message,
                 react: async () => {}, t: (key: string) => key
             };

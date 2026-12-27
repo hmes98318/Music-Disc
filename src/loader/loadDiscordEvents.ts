@@ -19,7 +19,9 @@ const loadDiscordEvents = async (bot: Bot, client: Client): Promise<void> => {
 
     for (const event of events) {
         // Register event listener
-        client.on(event.getEventName() as any, event.execute.bind(event, bot, client));
+        // Not every event name is in `ClientEvents`, so listen by its string value
+        const name: string = event.getEventName();
+        client.on(name, event.execute.bind(event, bot, client));
     }
 
     log.info('Loaded Discord events', { count: events.length });

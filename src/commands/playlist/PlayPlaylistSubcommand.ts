@@ -6,6 +6,7 @@ import { RadioSession } from '../../lib/RadioSession.js';
 import { sleep } from '../../utils/functions/lavasharkRequest.js';
 import { resolveStoredTracks } from '../../utils/functions/trackResolver.js';
 import { BasePlaylistSubcommand } from './BasePlaylistSubcommand.js';
+import { toRequester } from '../../utils/functions/toRequester.js';
 
 import type { GuildMember } from 'discord.js';
 import type { Player } from 'lavashark';
@@ -17,7 +18,6 @@ import type {
 } from './BasePlaylistSubcommand.js';
 
 
-type PlayerRequester = Parameters<Player['addTracks']>[1];
 
 const PLAY_RETRY_ATTEMPTS = 3;
 const PLAY_RETRY_DELAY_MS = 2000;
@@ -45,7 +45,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         }
 
         const playlist = context.playlistManager.getPlaylist(
-            context.command.guild!.id,
+            context.command.guildId,
             name,
         );
         if (!playlist?.tracks?.length) {
@@ -143,7 +143,7 @@ export class PlayPlaylistSubcommand extends BasePlaylistSubcommand {
         signal: AbortSignal,
     ): Promise<number | null> {
         const { bot, client } = context;
-        const requester = context.command.user as unknown as PlayerRequester;
+        const requester = toRequester(context.command.user);
         const userId = context.command.user.id;
 
         const { availableSlots } = QueueLimitManager.canAddSongs(bot, player, userId, member, 0);

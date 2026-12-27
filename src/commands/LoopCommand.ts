@@ -46,7 +46,7 @@ export class LoopCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
         const metadata = this.getMetadata(bot);
 
         if (!player || !player.playing) {

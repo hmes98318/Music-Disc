@@ -124,8 +124,8 @@ export class RadioStationManager {
         try {
             const outcomes = this.bot.databaseManager.executeTransaction((db) => {
                 const rows = db
-                    .prepare('SELECT name, url FROM radio_stations WHERE guild_id = ?')
-                    .all(guildId) as Pick<RadioStationTableRow, 'name' | 'url'>[];
+                    .prepare<[string], Pick<RadioStationTableRow, 'name' | 'url'>>('SELECT name, url FROM radio_stations WHERE guild_id = ?')
+                    .all(guildId);
                 const names = new Set(rows.map((row) => row.name.toLowerCase()));
                 const nameByUrl = new Map(rows.map((row) => [row.url, row.name]));
                 const insert = db.prepare(`
@@ -179,12 +179,12 @@ export class RadioStationManager {
     public list(guildId: string): RadioStation[] {
         try {
             const db = this.bot.databaseManager.getDatabase();
-            const rows = db.prepare(`
+            const rows = db.prepare<[string], RadioStationTableRow>(`
                 SELECT id, guild_id, name, url, created_by, created_at
                 FROM radio_stations
                 WHERE guild_id = ?
                 ORDER BY name
-            `).all(guildId) as RadioStationTableRow[];
+            `).all(guildId);
 
             return rows.map((row) => ({
                 id: row.id,

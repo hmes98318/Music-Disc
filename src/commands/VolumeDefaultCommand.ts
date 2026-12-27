@@ -38,7 +38,7 @@ export class VolumeDefaultCommand extends BaseCommand {
             : context.getIntegerOption('volume');
 
         if (volumeInput === null) {
-            const currentDefault = bot.guildVolumeManager.get(context.guildId!) ?? bot.config.bot.volume.default;
+            const currentDefault = bot.guildVolumeManager.get(context.guildId) ?? bot.config.bot.volume.default;
             await context.replyEphemeralError(bot, context.t('commands:MESSAGE_VOLUME_DEFAULT_ARGS_ERROR', {
                 volume: currentDefault,
                 maxVolume

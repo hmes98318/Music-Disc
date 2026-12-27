@@ -43,7 +43,7 @@ export class MaintenanceRouter extends BaseRouter {
      */
     async #setMode(req: Request, res: Response): Promise<Response> {
         const body = validateBody(maintenanceModeSchema, req, res);
-        if (!body) return res as unknown as Response;
+        if (!body) return res;
 
         if (!this.bot.maintenanceManager.setEnabled(body.enabled)) {
             return problem(res, {
@@ -84,8 +84,7 @@ export class MaintenanceRouter extends BaseRouter {
                         }
 
                         try {
-                            await (channel as { send: (payload: unknown) => Promise<unknown> })
-                                .send({ embeds: [context.maintainEmbed] });
+                            await channel.send({ embeds: [context.maintainEmbed] });
                             return 1;
                         }
                         catch {

@@ -3,7 +3,8 @@ import {
     ButtonBuilder,
     ButtonStyle,
     ButtonInteraction,
-    Collection
+    Collection,
+    ComponentType,
 } from 'discord.js';
 import i18next from 'i18next';
 
@@ -43,7 +44,7 @@ export class VolumeCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.playing) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
@@ -69,7 +70,7 @@ export class VolumeCommand extends BaseCommand {
      * Show interactive volume selection buttons
      * @private
      */
-    async #showVolumeButtons(bot: Bot, client: Client, context: CommandContext, player: any, maxVolume: number): Promise<void> {
+    async #showVolumeButtons(bot: Bot, client: Client, context: CommandContext, player: Player, maxVolume: number): Promise<void> {
         const currentVolume = player.volume;
 
         const volume25Button = new ButtonBuilder()
@@ -101,6 +102,7 @@ export class VolumeCommand extends BaseCommand {
         });
 
         const collector = msg.createMessageComponentCollector({
+            componentType: ComponentType.Button,
             time: 20000, // 20s
             filter: i => i.user.id === context.user.id
         });
@@ -136,7 +138,7 @@ export class VolumeCommand extends BaseCommand {
             player.setting.volume = newVolume;
             await player.setVolume(newVolume);
 
-            await client.dashboard.update(player, player.current!);
+            if (player.current) await client.dashboard.update(player, player.current);
 
             await i.update({
                 embeds: [embeds.textSuccessMsg(bot, context.t('commands:MESSAGE_VOLUME_SUCCESS', { volume: newVolume, maxVolume }))],
@@ -184,7 +186,7 @@ export class VolumeCommand extends BaseCommand {
         player.setting.volume = vol;
         await player.setVolume(vol);
 
-        await client.dashboard.update(player, player.current!);
+        if (player.current) await client.dashboard.update(player, player.current);
 
         await context.replySuccess(bot, context.t('commands:MESSAGE_VOLUME_SUCCESS', { volume: vol, maxVolume }));
     }

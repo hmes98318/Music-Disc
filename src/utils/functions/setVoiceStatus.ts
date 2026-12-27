@@ -30,7 +30,7 @@ export async function clearVoiceStatus(bot: Bot, client: Client, voiceChannelId:
 
 /**
  * Set or clear voice channel status
- * Uses discord.js VoiceChannel.setStatus() if available, falls back to REST API
+ * discord.js has no method for it, so this calls the REST API
  */
 export async function setVoiceChannelStatus(
     bot: Bot,
@@ -39,16 +39,9 @@ export async function setVoiceChannelStatus(
     status: string | null
 ): Promise<void> {
     try {
-        const channel = client.channels.cache.get(voiceChannelId);
-
-        if (channel?.isVoiceBased() && 'setStatus' in channel) {
-            await (channel as any).setStatus(status ?? '');
-        } else {
-            // Fallback to REST API
-            await (client.rest as any).put(`/channels/${voiceChannelId}/voice-status`, {
-                body: { status: status ?? '' }
-            });
-        }
+        await client.rest.put(`/channels/${voiceChannelId}/voice-status`, {
+            body: { status: status ?? '' }
+        });
     } catch (error) {
         bot.logger.child('VoiceStatus').warn('Failed to set the status', { reason: String(error) });
     }

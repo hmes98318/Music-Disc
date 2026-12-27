@@ -14,7 +14,11 @@ import type { CommandContext } from './base/CommandContext.js';
 type BlacklistAction = 'add' | 'list' | 'remove';
 type BlacklistMutationAction = Exclude<BlacklistAction, 'list'>;
 
-const BLACKLIST_ACTIONS = new Set<BlacklistAction>(['add', 'list', 'remove']);
+const BLACKLIST_ACTIONS: ReadonlySet<string> = new Set<BlacklistAction>(['add', 'list', 'remove']);
+
+const isBlacklistAction = (value: string | null | undefined): value is BlacklistAction => {
+    return typeof value === 'string' && BLACKLIST_ACTIONS.has(value);
+};
 const DISCORD_USER_ID_PATTERN = /^[1-9]\d{16,18}$/;
 
 /**
@@ -117,9 +121,7 @@ export class BlacklistCommand extends BaseCommand {
         const value = context.isMessage()
             ? context.args[0]?.toLowerCase()
             : context.getInteraction().options.getSubcommand(false);
-        return BLACKLIST_ACTIONS.has(value as BlacklistAction)
-            ? value as BlacklistAction
-            : null;
+        return isBlacklistAction(value) ? value : null;
     }
 
     /**

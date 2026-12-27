@@ -41,7 +41,7 @@ export class LocalNodeRouter extends BaseRouter {
      */
     #getLogs(req: Request, res: Response): Response {
         const query = validateQuery(paginatedLogsQuerySchema, req, res);
-        if (!query) return res as unknown as Response;
+        if (!query) return res;
 
         const { lavalinkLogs, droppedLogLines } = this.localNodeController;
 
@@ -54,7 +54,7 @@ export class LocalNodeRouter extends BaseRouter {
      */
     async #putProcess(req: Request, res: Response): Promise<Response> {
         const body = validateBody(localNodeProcessSchema, req, res);
-        if (!body) return res as unknown as Response;
+        if (!body) return res;
 
         if (!this.bot.config.localNode.enabled) {
             return problem(res, {

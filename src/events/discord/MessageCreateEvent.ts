@@ -3,6 +3,7 @@ import { ChannelType, Events } from 'discord.js';
 import { BaseDiscordEvent } from './base/BaseDiscordEvent.js';
 import { CommandContext } from '../../commands/base/CommandContext.js';
 import { CommandValidator } from './base/CommandValidator.js';
+import { isGuildMessage } from '../../utils/functions/isGuildMessage.js';
 
 import type { Client, Message } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
@@ -18,14 +19,14 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
     }
 
     public async execute(bot: Bot, client: Client, message: Message): Promise<void> {
-        if (!message.guild || !message.member) return;
+        if (!isGuildMessage(message)) return;
 
         // Check if message starts with prefix
         const prefix = bot.config.bot.prefix;
         if (message.content.indexOf(prefix) !== 0) return;
 
         if (message.author.bot || message.channel.type !== ChannelType.GuildText) return;
-        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || (bot.blacklistManager.has(message.author.id) ?? false);
+        const isBlacklisted = bot.config.blacklist.includes(message.author.id) || bot.blacklistManager.has(message.author.id);
         if (isBlacklisted) return;
 
         // Parse command and arguments
@@ -96,7 +97,7 @@ export class MessageCreateEvent extends BaseDiscordEvent<Events.MessageCreate> {
             bot,
             client,
             message,
-            message.guildId!,
+            message.guildId,
             message.author.id
         );
         if (!cacheValidation.valid) return;

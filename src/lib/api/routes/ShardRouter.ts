@@ -60,7 +60,7 @@ export class ShardRouter extends BaseRouter {
      */
     #detail(req: Request, res: Response): Response {
         const params = validateParams(shardIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         const shard = this.shardSupervisor.get(params.shardId);
         if (!shard) {
@@ -84,7 +84,7 @@ export class ShardRouter extends BaseRouter {
      */
     async #restart(req: Request, res: Response): Promise<Response> {
         const params = validateParams(shardIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         return this.#start(res, () => this.shardSupervisor.restart(params.shardId));
     }
@@ -95,7 +95,7 @@ export class ShardRouter extends BaseRouter {
      */
     async #stop(req: Request, res: Response): Promise<Response> {
         const params = validateParams(shardIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         return this.#start(res, () => this.shardSupervisor.stop(params.shardId));
     }

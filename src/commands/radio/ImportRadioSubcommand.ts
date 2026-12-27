@@ -56,7 +56,7 @@ export class ImportRadioSubcommand extends BaseRadioSubcommand {
         }
 
         const result = radioStationManager.addMany(
-            command.guild!.id,
+            command.guildId,
             entries.map((entry) => ({
                 name: entry.title.slice(0, RADIO_NAME_MAX_LENGTH),
                 url: entry.url,

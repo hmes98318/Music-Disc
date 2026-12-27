@@ -5,6 +5,7 @@ import { version as dcVersion } from 'discord.js';
 import { VERSION as sharkVersion } from 'lavashark';
 
 import { getOSVersion } from './getOSVersion.js';
+import { isRecord } from './isRecord.js';
 
 import type { Logger } from '../../lib/logger/Logger.js';
 
@@ -13,8 +14,9 @@ const DEFAULT_BOT_VERSION = '0.0.0';
 
 const getBotVersion = async (logger: Logger) => {
     try {
-        const packageJson = JSON.parse(await fs.readFile('./package.json', 'utf-8'));
-        return packageJson.version || DEFAULT_BOT_VERSION;
+        const packageJson: unknown = JSON.parse(await fs.readFile('./package.json', 'utf-8'));
+        const version = isRecord(packageJson) ? packageJson.version : null;
+        return typeof version === 'string' && version ? version : DEFAULT_BOT_VERSION;
     } catch (error) {
         logger.error('Failed to read the version from package.json', error);
         return DEFAULT_BOT_VERSION;

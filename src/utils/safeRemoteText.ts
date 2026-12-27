@@ -2,6 +2,7 @@ import {lookup} from 'node:dns/promises';
 import {BlockList, isIP} from 'node:net';
 
 import {Agent, fetch} from 'undici';
+import { isRecord } from './functions/isRecord.js';
 
 import type {LookupAddress} from 'node:dns';
 import type {LookupFunction} from 'node:net';
@@ -273,7 +274,7 @@ async function resolvePublicAddresses(hostname: string): Promise<ResolvedAddress
 
         const addresses = records.map((record) => ({
             address: normalizeIpAddress(record.address),
-            family: record.family as 4 | 6
+            family: record.family === 6 ? 6 as const : 4 as const
         }));
 
         if (addresses.some((record) => !isPublicNetworkAddress(record.address))) {
@@ -327,11 +328,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 function isResponseSizeError(error: unknown): boolean {
-    if (!(error instanceof Error)) {
-        return false;
-    }
+    const exceeded = (value: unknown): boolean => isRecord(value) && value.code === 'UND_ERR_RES_EXCEEDED';
 
-    const errorWithCause = error as Error & {cause?: {code?: string}; code?: string};
-    return errorWithCause.code === 'UND_ERR_RES_EXCEEDED' ||
-        errorWithCause.cause?.code === 'UND_ERR_RES_EXCEEDED';
+    return error instanceof Error && (exceeded(error) || exceeded(error.cause));
 }

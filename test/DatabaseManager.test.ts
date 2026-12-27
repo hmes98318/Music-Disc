@@ -49,12 +49,12 @@ describe('the schema version of the database', () => {
     it('lets the database be opened again with its data', () => {
         const first = manager();
         first.initialize();
-        first.getDatabase()!.prepare('INSERT INTO guild_volumes (guild_id, volume) VALUES (?, ?)').run('guild', 30);
+        first.getDatabase().prepare('INSERT INTO guild_volumes (guild_id, volume) VALUES (?, ?)').run('guild', 30);
         first.close();
 
         const second = manager();
         second.initialize();
-        assert.equal(second.getDatabase()!.prepare('SELECT volume FROM guild_volumes').pluck().get(), 30);
+        assert.equal(second.getDatabase().prepare('SELECT volume FROM guild_volumes').pluck().get(), 30);
         second.close();
     });
 

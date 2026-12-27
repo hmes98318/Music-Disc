@@ -5,7 +5,6 @@ import { validateParams, validateQuery } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
 
 import type { Request, Response } from 'express';
-import type { VoiceChannel } from 'discord.js';
 
 
 /**
@@ -33,7 +32,7 @@ export class ServerRouter extends BaseRouter {
      */
     async #list(req: Request, res: Response): Promise<Response> {
         const query = validateQuery(serverListQuerySchema, req, res);
-        if (!query) return res as unknown as Response;
+        if (!query) return res;
 
         if (query.shardId !== undefined && !this.shardSupervisor.get(query.shardId)) {
             return problem(res, {
@@ -115,7 +114,7 @@ export class ServerRouter extends BaseRouter {
      */
     async #detail(req: Request, res: Response): Promise<Response> {
         const params = validateParams(guildIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         const guildID = params.guildID;
         const maxVolume = this.bot.config.bot.volume.max;
@@ -132,9 +131,10 @@ export class ServerRouter extends BaseRouter {
                         if (!guild) return null;
 
                         const player = client.lavashark.getPlayer(context.guildID);
-                        const voiceChannel = player
-                            ? client.channels.cache.get(player.voiceChannelId) as VoiceChannel | undefined
+                        const channel = player
+                            ? client.channels.cache.get(player.voiceChannelId)
                             : undefined;
+                        const voiceChannel = channel?.isVoiceBased() ? channel : undefined;
 
                         let textChannels = 0;
                         let voiceChannels = 0;
@@ -271,7 +271,7 @@ export class ServerRouter extends BaseRouter {
      */
     async #leave(req: Request, res: Response): Promise<Response> {
         const params = validateParams(guildIdParamsSchema, req, res);
-        if (!params) return res as unknown as Response;
+        if (!params) return res;
 
         const guildID = params.guildID;
 

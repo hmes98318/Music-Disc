@@ -1,6 +1,6 @@
 import { MessageFlags } from 'discord.js';
 import { embeds } from '../../embeds/index.js';
-import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
+import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -12,21 +12,21 @@ export class MusicSaveButtonHandler {
     public static async handle(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         const track = player.current;
         if (!track) return;
 
-        const lng = bot.guildLanguageManager.get(interaction.guildId!);
-        const member = interaction.member as GuildMember;
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
+        const member = interaction.member;
         const subtitle = bot.i18n.t('events:MESSAGE_NOW_PLAYING_SUBTITLE', {
             author: track.author,
             label: track.duration.label,
             lng
         });
 
-        member.user.send({ embeds: [embeds.save(bot, track.title, subtitle, track.uri, track.thumbnail!)] })
+        member.user.send({ embeds: [embeds.save(bot, track.title, subtitle, track.uri, track.thumbnail)] })
             .then(() => {
                 interaction.reply({
                     embeds: [embeds.textSuccessMsg(bot, bot.i18n.t('events:MESSAGE_SEND_PRIVATE_MESSAGE', { lng }))],

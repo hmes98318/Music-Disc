@@ -24,9 +24,8 @@ export class MediaRouter extends BaseRouter {
      * Response: { url: string } or 400/404
      */
     #thumbnail(req: Request, res: Response): Response {
-        // Express 5 params are Record<string, string>; explicit cast avoids compiler widening
-        const source = req.params['source'] as string;
-        const id = req.params['id'] as string;
+        const source = String(req.params['source']);
+        const id = String(req.params['id']);
 
         if (source === 'youtube') {
             // Validate YouTube video ID: must be exactly 11 alphanumeric/dash/underscore chars

@@ -16,6 +16,7 @@ import type { LookedUpTrack } from './lookupUrl.js';
 // builds instances of this exact class, so it is loaded from the package itself
 const require = createRequire(import.meta.url);
 const { default: UnresolvedTrack } =
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `require` is untyped, the path is the module of these typings
     require('lavashark/dist/src/lib/queue/UnresolvedTrack.js') as typeof UnresolvedTrackModule;
 
 // Lavalink nodes rate-limit REST calls (HTTP 429), so per-track lookups are paced
@@ -281,6 +282,7 @@ async function searchFirstTrack(lavashark: LavaShark, query: string): Promise<Tr
 function applyStoredMetadata(track: Track, stored: StoredTrack): Track {
     // LavaShark types these fields as readonly although its track model is
     // writable. The stored values are trusted local data.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the readonly fields are writable, see above
     const mutableTrack = track as unknown as MutableTrack;
 
     if (stored.title) mutableTrack.title = stored.title;

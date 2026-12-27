@@ -64,7 +64,7 @@ export class AddRadioSubcommand extends BaseRadioSubcommand {
         }
 
         // The saved name differs from the requested one when that name is already taken
-        const result = radioStationManager.add(command.guild!.id, name, url, command.user.id);
+        const result = radioStationManager.add(command.guildId, name, url, command.user.id);
         if (result.status === 'ADDED') {
             await command.replySuccess(bot, command.t('commands:MESSAGE_RADIO_ADD_SUCCESS', { name: result.name }));
             return;

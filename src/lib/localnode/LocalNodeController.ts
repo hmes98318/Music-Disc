@@ -258,18 +258,19 @@ export class LocalNodeController {
 
             // Its own process group, so that the signals of the terminal do not reach the node:
             // it is stopped by the controller once the shards are done with it
-            this.#lavalinkProcessController = child_process.fork(
+            const controller = child_process.fork(
                 path.resolve(__dirname, this.#lavalinkProcessFileName),
                 [],
                 { detached: process.platform !== 'win32' },
             );
-            this.#lavalinkProcessController.once('error', (error) => {
+            this.#lavalinkProcessController = controller;
+            controller.once('error', (error) => {
                 this.#lavalinkProcessController = null;
                 settleReject(error instanceof Error ? error : new Error(String(error)));
             });
 
-            this.#lavalinkProcessController.once('spawn', () => {
-                this.#lavalinkProcessController!.send(`./server/${filename}`);
+            controller.once('spawn', () => {
+                controller.send(`./server/${filename}`);
             });
 
             this.#lavalinkProcessController.on('message', (message: string) => {
@@ -287,7 +288,7 @@ export class LocalNodeController {
                     else if ((/^LAVALINK_PORT_(\d+)$/).test(message)) {
                         const portRegex = /^LAVALINK_PORT_(\d+)$/;
                         const portMatch = message.match(portRegex);
-                        this.port = Number(portMatch![1]);
+                        this.port = Number(portMatch?.[1]);
 
                         this.logger.info('Listening', { port: this.port });
                     }
@@ -295,7 +296,7 @@ export class LocalNodeController {
                         const pidRegex = /^LAVALINK_PID_(\d+)$/;
                         const pidMatch = message.match(pidRegex);
 
-                        this.lavalinkPid = Number(pidMatch![1]);
+                        this.lavalinkPid = Number(pidMatch?.[1]);
                         pidReady = true;
                         maybeResolve();
                     }
@@ -407,7 +408,10 @@ export class LocalNodeController {
         // Only a complete download replaces the jar. The name stays ignored by git, as `server/*.jar`
         const partial = path.resolve('./server', `download-${filename}`);
         const fileStream = fs.createWriteStream(partial);
-        const reader = response.body!.getReader();
+        if (!response.body) {
+            throw new Error('The download of Lavalink has no body');
+        }
+        const reader = response.body.getReader();
         let downloadedBytes = 0;
         let reportedPercent = 0;
 

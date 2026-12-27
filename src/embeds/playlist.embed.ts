@@ -1,6 +1,6 @@
 import { EmbedBuilder, escapeMarkdown } from 'discord.js';
 
-import type { HexColorString } from 'discord.js';
+import type { ColorResolvable } from 'discord.js';
 import type { Bot } from '../@types/index.js';
 import type { PlaylistTrack } from '../lib/PlaylistManager.js';
 
@@ -17,8 +17,8 @@ const MAX_TRACK_TITLE_LENGTH = 250;
 const getColor = (
     bot: Bot,
     color: keyof Bot['config']['bot']['embedsColors'],
-): HexColorString | number => {
-    return bot.config.bot.embedsColors[color] as HexColorString | number;
+): ColorResolvable => {
+    return bot.config.bot.embedsColors[color];
 };
 
 const sanitizeTrackTitle = (title: string): string => {

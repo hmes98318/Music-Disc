@@ -1,7 +1,7 @@
 import { PermissionManager } from './PermissionManager.js';
 import { DJModeEnum } from '../@types/index.js';
 
-import type { VoiceBasedChannel, GuildMember, Client } from 'discord.js';
+import type { VoiceBasedChannel, GuildMember, Client, Guild } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../@types/index.js';
 
@@ -14,8 +14,9 @@ export class DJManager {
      * Check if any member with the DJ role is in the voice channel (excluding bots)
      */
     public static hasDJRoleInChannel(bot: Bot, voiceChannel: VoiceBasedChannel): boolean {
-        if (!bot.config.bot.djRoleId) return false;
-        return voiceChannel.members.some(m => !m.user.bot && m.roles.cache.has(bot.config.bot.djRoleId!));
+        const djRoleId = bot.config.bot.djRoleId;
+        if (!djRoleId) return false;
+        return voiceChannel.members.some(m => !m.user.bot && m.roles.cache.has(djRoleId));
     }
 
     /**
@@ -97,7 +98,7 @@ export class DJManager {
      * Get DJ information categorized by type
      * Each user appears in only one category using priority: Admin > Role > Dynamic/Static
      */
-    public static async getDJInfo(bot: Bot, client: Client, guild: any, player?: Player): Promise<{
+    public static async getDJInfo(bot: Bot, client: Client, guild: Guild | undefined, player?: Player): Promise<{
         admins: string[];
         roleDJs: string[];
         dynamicDJs: string[];
@@ -114,7 +115,7 @@ export class DJManager {
             try {
                 const djRole = guild.roles.cache.get(bot.config.bot.djRoleId);
                 if (djRole) {
-                    djRole.members.forEach((member: any) => {
+                    djRole.members.forEach((member) => {
                         if (!seen.has(member.user.id)) {
                             roleDJs.push(member.user.id);
                             seen.add(member.user.id);
@@ -138,7 +139,7 @@ export class DJManager {
      * In DYNAMIC mode (used for dashboard subtitle), only shows dynamic DJ users.
      * In STATIC mode, shows admins, role DJs, and static DJs with deduplication.
      */
-    public static async getDJDisplayString(bot: Bot, client: Client, guild: any, player?: Player): Promise<string> {
+    public static async getDJDisplayString(bot: Bot, client: Client, guild: Guild | undefined, player?: Player): Promise<string> {
         const displayNames: string[] = [];
 
         // In DYNAMIC mode, only display the active dynamic DJs (not all admins/roles)
@@ -224,12 +225,12 @@ export class DJManager {
                     !bot.config.bot.admin.includes(m.user.id) &&
                     !(bot.config.bot.djRoleId && m.roles.cache.has(bot.config.bot.djRoleId))
                 );
-                if (members.size === 0) {
+                // Pick the first eligible member as new DJ
+                const nextDJ = members.first();
+                if (!nextDJ) {
                     return;
                 }
 
-                // Pick the first eligible member as new DJ
-                const nextDJ = members.first()!;
                 this.addDJ(player, nextDJ.user.id);
                 bot.logger.child('Dj').info('DJ assigned after the cooldown', { guildId: player.guildId, userId: nextDJ.user.id });
             }, bot.config.bot.djLeave.cooldown);

@@ -1,3 +1,6 @@
+import { isRecord } from './isRecord.js';
+
+
 /**
  * A setting `config.js` does not provide, or provides with the wrong type
  */
@@ -10,8 +13,6 @@ export interface ConfigGap {
     /** The value that was filled in */
     fallback: unknown;
 }
-
-type PlainObject = Record<string, unknown>;
 
 const typeOf = (value: unknown): string => {
     if (Array.isArray(value)) return 'array';
@@ -34,23 +35,23 @@ const typeOf = (value: unknown): string => {
  */
 export function fillMissingConfig(userConfig: object, defaults: object, basePath = 'config'): ConfigGap[] {
     const gaps: ConfigGap[] = [];
-    const target = userConfig as PlainObject;
+    const entries: [string, unknown][] = Object.entries(defaults);
 
-    for (const [key, fallback] of Object.entries(defaults as PlainObject)) {
+    for (const [key, fallback] of entries) {
         if (fallback === null || fallback === undefined) {
             continue;
         }
 
         const path = `${basePath}.${key}`;
-        const value = target[key];
+        const value: unknown = Reflect.get(userConfig, key);
         const expected = typeOf(fallback);
 
         if (value === undefined || value === null || typeOf(value) !== expected) {
             const reason = value === undefined || value === null ? 'missing' : 'invalid';
-            target[key] = structuredClone(fallback);
+            Reflect.set(userConfig, key, structuredClone(fallback));
             gaps.push({ path, reason, expected, fallback });
-        } else if (expected === 'object') {
-            gaps.push(...fillMissingConfig(value as object, fallback as object, path));
+        } else if (expected === 'object' && isRecord(value) && isRecord(fallback)) {
+            gaps.push(...fillMissingConfig(value, fallback, path));
         }
     }
 

@@ -2,7 +2,7 @@ import { BaseLavaSharkEvent } from './base/BaseLavaSharkEvent.js';
 import { embeds } from '../../embeds/index.js';
 import { RadioSession } from '../../lib/RadioSession.js';
 
-import type { Client, Message } from 'discord.js';
+import type { Client, MessageCreateOptions } from 'discord.js';
 import type { Player, Track } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -38,12 +38,23 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
         }
 
         // Refresh dashboard
-        if (player.current && !player.dashboardMsg) {
-            await client.dashboard.initialize((player.metadata as Message), player);
+        if (player.current && !player.dashboardMsg && player.metadata) {
+            await client.dashboard.initialize(player.metadata, player);
         }
         // Read again: the player may have been stopped in the meantime
         if (player.current) {
             await client.dashboard.update(player, player.current);
+        }
+    }
+
+    /**
+     * Send a message to the channel of the command that added the tracks
+     * @private
+     */
+    async #announce(player: Player, message: MessageCreateOptions): Promise<void> {
+        const channel = player.metadata?.channel;
+        if (channel && 'send' in channel) {
+            await channel.send(message);
         }
     }
 
@@ -63,8 +74,8 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
             lng
         });
 
-        await (player.metadata?.channel as any).send({
-            embeds: [embeds.addPlaylist(bot, firstTrack.title, subtitle, firstTrack.uri, firstTrack.thumbnail!, lng)]
+        await this.#announce(player, {
+            embeds: [embeds.addPlaylist(bot, firstTrack.title, subtitle, firstTrack.uri, firstTrack.thumbnail, lng)]
         });
     }
 
@@ -80,8 +91,8 @@ export class TrackAddEvent extends BaseLavaSharkEvent<'trackAdd'> {
             lng
         });
 
-        await (player.metadata?.channel as any).send({
-            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail!, lng)]
+        await this.#announce(player, {
+            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail, lng)]
         });
     }
 }

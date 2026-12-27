@@ -2,6 +2,7 @@ import type {
     ActivityType,
     ChatInputCommandInteraction,
     ClientPresenceStatus,
+    ColorResolvable,
     Message
 } from 'discord.js';
 import type { i18n } from 'i18next';
@@ -19,6 +20,7 @@ import type { ShardShutdown } from '../lib/shutdown/ShardShutdown.js';
 import type { TrackFailureState } from './TrackFailure.types.js';
 
 export * from './ButtonIds.types.js';
+export * from './Discord.types.js';
 export * from './BaseCommand.types.js';
 export * from './Database.types.js';
 export * from './Logger.types.js';
@@ -165,10 +167,10 @@ export type BotConfig = {
         url?: string;
     }
     embedsColors: {
-        message: string;
-        success: string;
-        error: string;
-        warning: string;
+        message: ColorResolvable;
+        success: ColorResolvable;
+        error: ColorResolvable;
+        warning: ColorResolvable;
     };
     volume: {
         default: number;
@@ -216,7 +218,7 @@ export type WebDashboardConfig = {
 export type LocalNodeConfig = {
     enabled: boolean;
     autoRestart: boolean;
-    downloadLink?: string;
+    downloadLink: string;
 };
 
 export type CommandConfig = {

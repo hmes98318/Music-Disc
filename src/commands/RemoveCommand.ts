@@ -7,6 +7,7 @@ import { embeds } from '../embeds/index.js';
 import type { Client, Message, ReadonlyCollection } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
+import type { Player } from 'lavashark';
 
 
 export class RemoveCommand extends BaseCommand {
@@ -38,7 +39,7 @@ export class RemoveCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.playing) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
@@ -60,9 +61,12 @@ export class RemoveCommand extends BaseCommand {
             ? context.getInteraction().options.getNumber('index2')
             : (context.args[1] ? parseInt(context.args[1]) : null);
 
+        // The only index that was given, `null` when there are none or two
+        const single = index1 === null ? index2 : index2 === null ? index1 : null;
+
         // Case 1: Single index removal (text: +rm 1, slash: /rm index:1)
-        if ((index1 !== null && index2 === null) || (index1 === null && index2 !== null)) {
-            await this.#removeSingleTrack(bot, client, context, player, tracks, index1 || index2!);
+        if (single !== null) {
+            await this.#removeSingleTrack(bot, client, context, player, tracks, single);
         }
         // Case 2: Range removal (text: +rm 3 4, slash: /rm index:3 index2:4)
         else if (index1 !== null && index2 !== null) {
@@ -82,7 +86,7 @@ export class RemoveCommand extends BaseCommand {
         bot: Bot,
         client: Client,
         context: CommandContext,
-        player: any,
+        player: Player,
         tracks: string[],
         index: number
     ): Promise<void> {
@@ -120,7 +124,7 @@ export class RemoveCommand extends BaseCommand {
         bot: Bot,
         client: Client,
         context: CommandContext,
-        player: any,
+        player: Player,
         tracks: string[],
         index1: number,
         index2: number
@@ -162,7 +166,7 @@ export class RemoveCommand extends BaseCommand {
         bot: Bot,
         client: Client,
         context: CommandContext,
-        player: any,
+        player: Player,
         tracks: string[]
     ): Promise<void> {
         const nowplaying = context.t('commands:MESSAGE_NOW_PLAYING_TITLE', {
@@ -204,12 +208,15 @@ export class RemoveCommand extends BaseCommand {
         });
 
         // Create message collector
-        const collector = (context.channel as any).createMessageCollector({
+        const channel = context.channel;
+        if (!channel) return;
+
+        const collector = channel.createMessageCollector({
             time: 10000, // 10s
-            filter: (m: any) => m.author.id === context.user.id
+            filter: (m) => m.author.id === context.user.id
         });
 
-        collector.on('collect', async (query: Message<boolean>) => {
+        collector.on('collect', async (query) => {
             collector.stop();
 
             const index = parseInt(query.content);

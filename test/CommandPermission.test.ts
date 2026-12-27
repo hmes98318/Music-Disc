@@ -8,7 +8,7 @@ import { CommandValidator } from '../src/events/discord/base/CommandValidator.js
 import { cst } from '../src/utils/constants.js';
 
 import type { BaseCommand } from '../src/commands/base/BaseCommand.js';
-import type { Bot, CommandConfig } from '../src/@types/index.js';
+import type { Bot, CommandConfig, GuildCommandSource } from '../src/@types/index.js';
 
 
 const makeBot = (command: Partial<CommandConfig>) => ({
@@ -33,7 +33,7 @@ const slashCall = (subcommand: string) => makeSource(ChatInputCommandInteraction
 });
 
 /** Whether the member may run the call when the entry is restricted to DJs, then to admins */
-const isAllowed = async (command: BaseCommand, source: Message | ChatInputCommandInteraction, entry: string) => {
+const isAllowed = async (command: BaseCommand, source: GuildCommandSource, entry: string) => {
     const dj = await CommandValidator.validateDJPermission(
         makeBot({ djCommand: [entry] }), client as never, source, command, 'user', member as never, 'guild');
     const admin = await CommandValidator.validateAdminPermission(

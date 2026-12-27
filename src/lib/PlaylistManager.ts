@@ -62,11 +62,11 @@ export class PlaylistManager {
     public getPlaylist(guildId: string, name: string): Playlist | null {
         try {
             const db = this.db;
-            const playlistRow = db.prepare(`
+            const playlistRow = db.prepare<[string, string], Omit<Playlist, 'tracks'>>(`
                 SELECT id, guild_id as guildId, name, created_by as createdBy, created_at as createdAt
                 FROM playlists
                 WHERE guild_id = ? AND name = ?
-            `).get(guildId, name) as any;
+            `).get(guildId, name);
 
             if (!playlistRow) return null;
 
@@ -78,13 +78,13 @@ export class PlaylistManager {
                 createdAt: Number(playlistRow.createdAt),
             };
 
-            const tracks = db.prepare(`
+            const tracks = db.prepare<[number], PlaylistTrack>(`
                 SELECT id, playlist_id as playlistId, title, url, encoded, author, duration, position,
                     added_by as addedBy, added_at as addedAt
                 FROM playlist_tracks
                 WHERE playlist_id = ?
                 ORDER BY position ASC
-            `).all(playlist.id) as any[];
+            `).all(playlist.id);
 
             playlist.tracks = tracks.map(t => ({
                 id: t.id,
@@ -118,14 +118,14 @@ export class PlaylistManager {
 
     public getPlaylists(guildId: string): Array<{ name: string; trackCount: number; createdAt: number }> {
         try {
-            const rows = this.db.prepare(`
+            const rows = this.db.prepare<[string], { name: string; trackCount: number; createdAt: number }>(`
                 SELECT p.name, p.created_at as createdAt, COUNT(t.id) as trackCount
                 FROM playlists p
                 LEFT JOIN playlist_tracks t ON p.id = t.playlist_id
                 WHERE p.guild_id = ?
                 GROUP BY p.id
                 ORDER BY p.name ASC
-            `).all(guildId) as any[];
+            `).all(guildId);
 
             return rows.map(r => ({
                 name: r.name,
@@ -190,12 +190,17 @@ export class PlaylistManager {
                     .prepare('INSERT OR IGNORE INTO playlists (guild_id, name, created_by, created_at) VALUES (?, ?, ?, ?)')
                     .run(guildId, name, userId, Date.now())
                     .changes > 0;
-                const { id, name: storedName } = db
-                    .prepare('SELECT id, name FROM playlists WHERE guild_id = ? AND name = ?')
-                    .get(guildId, name) as { id: number; name: string };
-                const { count } = db
-                    .prepare('SELECT COUNT(*) AS count FROM playlist_tracks WHERE playlist_id = ?')
-                    .get(id) as { count: number };
+                const playlist = db
+                    .prepare<[string, string], { id: number; name: string }>('SELECT id, name FROM playlists WHERE guild_id = ? AND name = ?')
+                    .get(guildId, name);
+                if (!playlist) {
+                    throw new Error('The playlist is missing right after it was created');
+                }
+                const { id, name: storedName } = playlist;
+                const count = db
+                    .prepare<[number], number>('SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?')
+                    .pluck()
+                    .get(id) ?? 0;
 
                 const accepted = tracks.slice(0, Math.max(0, PLAYLIST_TRACK_LIMIT - count));
                 this.insertTracks(db, id, accepted, count, userId);
@@ -216,12 +221,12 @@ export class PlaylistManager {
     public removeTrackFromPlaylist(playlistId: number, index: number): boolean {
         try {
             const removed = this.bot.databaseManager.executeTransaction((db) => {
-                const track = db.prepare(`
+                const track = db.prepare<[number, number], { id: number; position: number }>(`
                     SELECT id, position FROM playlist_tracks
                     WHERE playlist_id = ?
                     ORDER BY position ASC
                     LIMIT 1 OFFSET ?
-                `).get(playlistId, index) as { id: number; position: number } | undefined;
+                `).get(playlistId, index);
                 if (!track) return false;
 
                 db.prepare('DELETE FROM playlist_tracks WHERE id = ?').run(track.id);

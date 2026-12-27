@@ -65,8 +65,8 @@ export class BlacklistManager {
     public getAll(): string[] {
         try {
             const rows = this.bot.databaseManager.getDatabase()
-                .prepare('SELECT user_id FROM blacklisted_users ORDER BY rowid')
-                .all() as Array<Pick<BlacklistedUserTableRow, 'user_id'>>;
+                .prepare<[], Pick<BlacklistedUserTableRow, 'user_id'>>('SELECT user_id FROM blacklisted_users ORDER BY rowid')
+                .all();
 
             return rows.map((row) => row.user_id);
         } catch (error) {

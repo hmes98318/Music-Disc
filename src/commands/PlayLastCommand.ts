@@ -5,8 +5,9 @@ import { CommandCategory } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
 import { RadioSession } from '../lib/RadioSession.js';
+import { toRequester } from '../utils/functions/toRequester.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { Track } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
@@ -32,14 +33,9 @@ export class PlayLastCommand extends BaseCommand {
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
         const guildId = context.guildId;
-        if (!guildId) return;
 
         // Check if user is in a voice channel
-        const member = context.isMessage()
-            ? context.getMessage().member as GuildMember | null
-            : context.getInteraction().member as GuildMember | null;
-
-        const voiceChannel = member?.voice.channel;
+        const voiceChannel = context.member.voice.channel;
         if (!voiceChannel) {
             await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
             return;
@@ -60,7 +56,7 @@ export class PlayLastCommand extends BaseCommand {
             // The track event announces the addition in the channel of this command.
             // A restored player has no command yet.
             player.metadata = context.isMessage() ? context.getMessage() : context.getInteraction();
-            player.addTracks(player.current, requester as any);
+            player.addTracks(player.current, toRequester(requester));
             await this.#confirmAdded(bot, context);
             return;
         }
@@ -81,7 +77,7 @@ export class PlayLastCommand extends BaseCommand {
         // A radio is playing: the track event announces the addition and stops the radio
         const announced = newPlayer.playing;
 
-        newPlayer.addTracks(lastTrack, requester as any);
+        newPlayer.addTracks(lastTrack, toRequester(requester));
 
         if (announced) {
             await this.#confirmAdded(bot, context);
@@ -117,7 +113,7 @@ export class PlayLastCommand extends BaseCommand {
         });
 
         await context.reply({
-            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail!, context.language)]
+            embeds: [embeds.addTrack(bot, track.title, subtitle, track.uri, track.thumbnail, context.language)]
         });
     }
 }

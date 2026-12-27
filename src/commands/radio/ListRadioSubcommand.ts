@@ -18,7 +18,7 @@ export class ListRadioSubcommand extends BaseRadioSubcommand {
     public async execute(context: RadioSubcommandContext): Promise<void> {
         const { bot, command, radioStationManager } = context;
 
-        const stations = radioStationManager.list(command.guild!.id);
+        const stations = radioStationManager.list(command.guildId);
         if (stations.length === 0) {
             await command.replyEphemeralError(bot, command.t('commands:ERROR_RADIO_NO_STATIONS'));
             return;

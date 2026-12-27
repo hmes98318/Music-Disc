@@ -5,13 +5,28 @@ import { pathToFileURL } from 'node:url';
 import { DJModeEnum, AdminModeEnum } from './../@types/index.js';
 import { describeConfigGap, fillMissingConfig } from '../utils/functions/fillMissingConfig.js';
 import { LOG_LEVELS } from '../lib/logger/Logger.js';
+import { isRecord } from '../utils/functions/isRecord.js';
 
 import type { Config } from './../@types/index.js';
 import type { Logger } from '../lib/logger/Logger.js';
 
 
 const configModuleUrl = pathToFileURL(path.resolve('config.js')).href;
-const { config } = await import(configModuleUrl) as { config: Config };
+
+/**
+ * Read the `config` that `config.js` exports
+ */
+const loadConfig = async (): Promise<Config> => {
+    const module: unknown = await import(configModuleUrl);
+    if (!isRecord(module) || !isRecord(module.config)) {
+        throw new TypeError('config.js must export an object named "config"');
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- fillMissingConfig checks each setting against the type of its default before it is read
+    return module.config as Config;
+};
+
+const config = await loadConfig();
 
 
 /**
@@ -30,7 +45,7 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
         textCommand: config.bot.textCommand ?? defaultConfig.bot.textCommand,
         slashCommand: config.bot.slashCommand ?? defaultConfig.bot.slashCommand,
 
-        adminMode: Object.values(AdminModeEnum).includes(config.bot.adminMode as any)
+        adminMode: Object.values(AdminModeEnum).some((mode) => mode === config.bot.adminMode)
             ? config.bot.adminMode
             : defaultConfig.bot.adminMode,
         // Admin of the bot (user_id[])
@@ -45,7 +60,7 @@ const setEnvironment = (defaultConfig: Config, logger?: Logger) => {
         djRoleId: (/^\d+$/).test(String(config.bot.djRoleId))
             ? String(config.bot.djRoleId)
             : defaultConfig.bot.djRoleId,
-        djMode: Object.values(DJModeEnum).includes(config.bot.djMode as any)
+        djMode: Object.values(DJModeEnum).some((mode) => mode === config.bot.djMode)
             ? config.bot.djMode
             : defaultConfig.bot.djMode,
         djLeave: {
@@ -250,6 +265,6 @@ export { setEnvironment };
 
 const STATUSES = ['online', 'idle', 'dnd'];
 
-const isNumber = (value: any): boolean => {
+const isNumber = (value: unknown): value is number => {
     return (typeof (value) === 'number' && !isNaN(value));
 };

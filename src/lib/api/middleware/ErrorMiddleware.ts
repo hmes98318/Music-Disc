@@ -1,4 +1,5 @@
 import { problem } from '../http.js';
+import { isRecord } from '../../../utils/functions/isRecord.js';
 
 import type { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
 import type { Logger } from '../../logger/Logger.js';
@@ -52,7 +53,7 @@ export class ErrorMiddleware {
 
     /** The 4xx status that body parsing and routing attach to an error, if any */
     static #clientErrorStatus(error: unknown): number | null {
-        const status = (error as { status?: unknown } | null | undefined)?.status;
+        const status = isRecord(error) ? error.status : undefined;
         return typeof status === 'number' && status >= 400 && status < 500 ? status : null;
     }
 }

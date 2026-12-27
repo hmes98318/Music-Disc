@@ -13,10 +13,11 @@ import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
 export class NodeStatusCommand extends BaseCommand {
     public getMetadata(bot: BaseBot, lng?: string): CommandMetadata {
-        const choices = (bot.config.nodeList || []).slice(0, 25).map(node => ({
-            name: node.id,
-            value: node.id
-        }));
+        const choices = (bot.config.nodeList || []).slice(0, 25).map(node => {
+            // How LavaShark names a node
+            const identifier = node.id ?? node.hostname;
+            return { name: identifier, value: identifier };
+        });
 
         return {
             name: 'nodestatus',

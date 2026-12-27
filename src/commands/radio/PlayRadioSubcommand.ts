@@ -3,8 +3,8 @@ import { PlayerSession } from '../../lib/PlayerSession.js';
 import { RadioSession } from '../../lib/RadioSession.js';
 import { resolveStoredTrack } from '../../utils/functions/trackResolver.js';
 import { BaseRadioSubcommand } from './BaseRadioSubcommand.js';
+import { toRequester } from '../../utils/functions/toRequester.js';
 
-import type { Track } from 'lavashark';
 import type {
     RadioSubcommandContext,
     RadioSubcommandName,
@@ -27,7 +27,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
             return;
         }
 
-        const guildId = command.guild!.id;
+        const guildId = command.guildId;
         const station = radioStationManager.find(guildId, query);
         if (!station) {
             await this.replyStationNotFound(context, query);
@@ -61,7 +61,7 @@ export class PlayRadioSubcommand extends BaseRadioSubcommand {
                 return;
             }
 
-            track.setRequester(command.user as unknown as Parameters<Track['setRequester']>[0]);
+            track.setRequester(toRequester(command.user));
 
             await RadioSession.start(bot, client, player, track, PlayerSession.getVolume(bot, player));
 

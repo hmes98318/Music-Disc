@@ -3,8 +3,6 @@ import util from 'util';
 import { exec } from 'child_process';
 import i18next from 'i18next';
 
-import { CpuInfo } from 'os';
-
 import type { Logger } from '../../lib/logger/Logger.js';
 
 const execPromisify = util.promisify(exec);
@@ -77,9 +75,8 @@ const getCpuLoad = () => {
         totalTick = 0;
 
     cpus.forEach(cpu => {
-        for (const type in cpu.times) {
-            totalTick += cpu.times[type as keyof CpuInfo['times']];
-        }
+        const { user, nice, sys, idle, irq } = cpu.times;
+        totalTick += user + nice + sys + idle + irq;
         totalIdle += cpu.times.idle;
     });
 

@@ -77,8 +77,8 @@ export abstract class BaseGroupCommand<TContext extends SubcommandContext = Subc
         const error = await CommandValidator.findVoiceChannelError(
             bot,
             client,
-            command.member!,
-            command.guildId!,
+            command.member,
+            command.guildId,
         );
         if (!error) return true;
 

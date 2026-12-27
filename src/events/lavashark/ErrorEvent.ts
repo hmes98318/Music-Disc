@@ -24,7 +24,7 @@ export class ErrorEvent extends BaseLavaSharkEvent<'error'> {
         return 'error';
     }
 
-    public execute(bot: Bot, _client: Client, node: Node, error: any): void {
+    public execute(bot: Bot, _client: Client, node: Node, error: unknown): void {
         // A node without a connection fails on every attempt to reach it
         if (node.state !== NodeState.CONNECTED) {
             this.#outages.failed(node.identifier, error);

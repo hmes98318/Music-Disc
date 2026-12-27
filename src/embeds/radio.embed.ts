@@ -1,6 +1,5 @@
 import { EmbedBuilder, escapeMarkdown } from 'discord.js';
 
-import type { HexColorString } from 'discord.js';
 import type { Bot } from '../@types/index.js';
 import type { RadioStation } from '../lib/RadioStationManager.js';
 
@@ -21,7 +20,7 @@ const radioList = (
         .join('\n');
 
     return new EmbedBuilder()
-        .setColor(bot.config.bot.embedsColors.message as HexColorString | number)
+        .setColor(bot.config.bot.embedsColors.message)
         .setTitle(bot.i18n.t('commands:MESSAGE_RADIO_LIST_TITLE', { count: stations.length, lng }))
         .setDescription(description)
         .setFooter({

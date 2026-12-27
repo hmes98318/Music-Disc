@@ -7,6 +7,7 @@ import { TrackFailureGuard } from '../../lib/TrackFailureGuard.js';
 
 import type { Client } from 'discord.js';
 import type { Player, Track } from 'lavashark';
+import type { TrackEndReason } from 'lavashark/typings/src/@types/Node.types.js';
 import type { Bot } from '../../@types/index.js';
 
 
@@ -19,7 +20,7 @@ export class TrackEndEvent extends BaseLavaSharkEvent<'trackEnd'> {
         return 'trackEnd';
     }
 
-    public async execute(bot: Bot, client: Client, player: Player, track: Track, _reason: any): Promise<void> {
+    public async execute(bot: Bot, client: Client, player: Player, track: Track, _reason: TrackEndReason): Promise<void> {
         const failed = TrackFailureGuard.ended(player, track, client.lastPlayedTracks.get(player.guildId));
 
         // Store last played track for /playlast command

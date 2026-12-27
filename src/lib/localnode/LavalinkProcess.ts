@@ -11,14 +11,14 @@ class LavalinkProcess {
     /** Time the JVM has to exit before it is killed */
     static readonly KILL_TIMEOUT = 5_000;
 
-    public pid!: number;
+    public pid: number | undefined;
     public lavalinkJarPath: string;
 
     #lavalinkProcess!: child_process.ChildProcessWithoutNullStreams;
     #isStopping: boolean;
 
-    constructor(lavalinkJarPath: any) {
-        this.lavalinkJarPath = String(lavalinkJarPath);
+    constructor(lavalinkJarPath: string) {
+        this.lavalinkJarPath = lavalinkJarPath;
         this.#isStopping = false;
         this.#startLavalink(this.lavalinkJarPath);
     }
@@ -53,7 +53,7 @@ class LavalinkProcess {
             '-Dstderr.encoding=UTF-8',
             '-jar', lavalinkJar,
         ]);
-        this.pid = this.#lavalinkProcess.pid!;
+        this.pid = this.#lavalinkProcess.pid;
 
         this.#eventHandle();
         this.#send('LAVALINK_STARTED');
@@ -96,7 +96,7 @@ class LavalinkProcess {
          * LAVALINK_PID_${number}
          */
         if (process.connected) {
-            process.send!(message, undefined, undefined, () => {});
+            process.send?.(message, undefined, undefined, () => {});
         }
     }
 }
@@ -125,7 +125,7 @@ process.on('message', (message) => {
         stop();
     }
     else {
-        lavalink ??= new LavalinkProcess(message);
+        lavalink ??= new LavalinkProcess(String(message));
     }
 });
 

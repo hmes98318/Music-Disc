@@ -3,7 +3,7 @@ import {
     ButtonInteraction,
     Collection,
     StringSelectMenuBuilder,
-    StringSelectMenuInteraction,
+    ComponentType,
 } from 'discord.js';
 import i18next from 'i18next';
 
@@ -12,11 +12,13 @@ import { CommandCategory, LoadType, SelectButtonId } from '../@types/index.js';
 import { embeds } from '../embeds/index.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
+import { toRequester } from '../utils/functions/toRequester.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
+import type { SearchResult } from 'lavashark/typings/src/@types/REST.types.js';
 
 
 export class SearchCommand extends BaseCommand {
@@ -77,9 +79,7 @@ export class SearchCommand extends BaseCommand {
             return;
         }
 
-        const voiceChannel = context.isMessage()
-            ? context.getMessage().member?.voice.channel
-            : context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channel;
+        const voiceChannel = context.member.voice.channel;
 
         if (!voiceChannel) {
             await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
@@ -90,11 +90,6 @@ export class SearchCommand extends BaseCommand {
         const player = await PlayerSession.ensure(bot, client, context, voiceChannel);
         if (!player) return;
 
-        // Get member for queue limit checks
-        const member = context.isMessage()
-            ? context.getMessage().member
-            : context.getInteraction().guild!.members.cache.get(context.user.id);
-
         // React to indicate success (text commands only)
         if (context.isMessage()) {
             await context.react('👍');
@@ -102,13 +97,13 @@ export class SearchCommand extends BaseCommand {
 
         // Handle different load types
         if (res.loadType === LoadType.PLAYLIST) {
-            await this.#handlePlaylist(bot, client, context, player, res, member);
+            await this.#handlePlaylist(bot, client, context, player, res);
         }
         else if (res.tracks.length === 1) {
-            await this.#handleSingleTrack(bot, client, context, player, res, member);
+            await this.#handleSingleTrack(bot, client, context, player, res);
         }
         else {
-            await this.#handleMusicSelection(bot, client, context, player, res, member);
+            await this.#handleMusicSelection(bot, client, context, player, res);
         }
     }
 
@@ -117,13 +112,12 @@ export class SearchCommand extends BaseCommand {
      * Handle playlist load type
      * @private
      */
-    async #handlePlaylist(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, member: GuildMember | null | undefined): Promise<void> {
+    async #handlePlaylist(bot: Bot, client: Client, context: CommandContext, player: Player, res: SearchResult): Promise<void> {
         const userId = context.user.id;
-        const guildMember = member as GuildMember | null;
         const playlistSize = res.tracks.length;
         
         // Check queue limits for playlist
-        const playlistCheck = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, guildMember, playlistSize);
+        const playlistCheck = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, context.member, playlistSize);
 
         if (playlistCheck.limitReached) {
             await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, playlistCheck));
@@ -134,7 +128,7 @@ export class SearchCommand extends BaseCommand {
 
         // Add only allowed tracks
         const tracksToAdd = playlistCheck.canAddCount < playlistSize ? res.tracks.slice(0, playlistCheck.canAddCount) : res.tracks;
-        player.addTracks(tracksToAdd, requester as any);
+        player.addTracks(tracksToAdd, toRequester(requester));
 
         if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) return;
 
@@ -150,12 +144,11 @@ export class SearchCommand extends BaseCommand {
      * Handle single track
      * @private
      */
-    async #handleSingleTrack(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, member: GuildMember | null | undefined): Promise<void> {
+    async #handleSingleTrack(bot: Bot, client: Client, context: CommandContext, player: Player, res: SearchResult): Promise<void> {
         const userId = context.user.id;
-        const guildMember = member as GuildMember | null;
         
         // Check queue limits for single track
-        const checkResult = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
+        const checkResult = QueueLimitManager.canAddSongs(bot, player, userId, context.member, 1);
         
         if (!checkResult.canAdd) {
             await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, checkResult));
@@ -164,7 +157,7 @@ export class SearchCommand extends BaseCommand {
 
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
 
-        player.addTracks(res.tracks[0], requester as any);
+        player.addTracks(res.tracks[0], toRequester(requester));
 
         if (!player.playing && !await PlayerSession.startPlayback(bot, client, context, player)) return;
 
@@ -175,14 +168,13 @@ export class SearchCommand extends BaseCommand {
      * Handle interactive music selection
      * @private
      */
-    async #handleMusicSelection(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, member: GuildMember | null | undefined): Promise<void> {
+    async #handleMusicSelection(bot: Bot, client: Client, context: CommandContext, player: Player, res: SearchResult): Promise<void> {
         const userId = context.user.id;
-        const guildMember = member as GuildMember | null;
 
         const select = new StringSelectMenuBuilder()
             .setCustomId(SelectButtonId.Music)
             .setPlaceholder(context.t('commands:MESSAGE_PLAY_SELECT_TITLE'))
-            .setOptions(res.tracks.map((x: any) => {
+            .setOptions(res.tracks.map((x) => {
                 return {
                     label: x.title.length >= 25 ? x.title.substring(0, 22) + '...' : x.title,
                     description: context.t('commands:MESSAGE_PLAY_SELECT_DURATION', { label: x.duration.label }),
@@ -194,11 +186,12 @@ export class SearchCommand extends BaseCommand {
         const msg = await context.reply({ components: [row.toJSON()] });
 
         const collector = msg.createMessageComponentCollector({
+            componentType: ComponentType.StringSelect,
             time: 20000, // 20s
             filter: i => i.user.id === context.user.id
         });
 
-        collector.on('collect', async (i: StringSelectMenuInteraction) => {
+        collector.on('collect', async (i) => {
             if (i.customId !== SelectButtonId.Music) return;
             // The interaction handler answers the selection during maintenance
             if (bot.maintenanceManager.isEnabled()) return;
@@ -209,7 +202,7 @@ export class SearchCommand extends BaseCommand {
             // The player of the menu may be gone by now: stopped, left or timed out
             let current = client.lavashark.getPlayer(player.guildId);
             if (!current) {
-                const voiceChannel = i.guild!.members.cache.get(i.user.id)?.voice.channel;
+                const voiceChannel = i.member.voice.channel;
                 if (!voiceChannel) {
                     await msg.edit({
                         embeds: [embeds.textErrorMsg(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'))],
@@ -224,7 +217,7 @@ export class SearchCommand extends BaseCommand {
             }
 
             // Check queue limits before adding selected track
-            const checkResult = QueueLimitManager.canAddSongs(bot, current, userId, guildMember, 1);
+            const checkResult = QueueLimitManager.canAddSongs(bot, current, userId, context.member, 1);
 
             if (!checkResult.canAdd) {
                 await msg.edit({
@@ -236,7 +229,10 @@ export class SearchCommand extends BaseCommand {
 
             const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
 
-            current.addTracks(res.tracks.find((x: any) => x.uri === i.values[0])!, requester as any);
+            const selected = res.tracks.find((x) => x.uri === i.values[0]);
+            if (!selected) return;
+
+            current.addTracks(selected, toRequester(requester));
 
             if (!current.playing && !await PlayerSession.startPlayback(bot, client, context, current)) {
                 await msg.edit({ components: [] });

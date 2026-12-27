@@ -6,11 +6,17 @@ import { NodeState } from 'lavashark';
 import { PlayerSession } from '../PlayerSession.js';
 import { PlaylistSession } from '../PlaylistSession.js';
 import { withTimeout } from '../../utils/functions/withTimeout.js';
+import { isRecord } from '../../utils/functions/isRecord.js';
 
 import type { Logger } from '../logger/Logger.js';
 import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot, ShutdownIPCMessage } from '../../@types/index.js';
+
+
+const isShutdownMessage = (message: unknown): message is ShutdownIPCMessage => {
+    return isRecord(message) && message.type === 'SHUTDOWN';
+};
 
 
 /**
@@ -62,7 +68,7 @@ export class ShardShutdown {
         process.on('SIGTERM', () => void this.start('SIGTERM'));
         process.on('disconnect', () => void this.start('controller disconnected'));
         process.on('message', (message) => {
-            if ((message as ShutdownIPCMessage | null)?.type === 'SHUTDOWN') {
+            if (isShutdownMessage(message)) {
                 void this.start('controller request');
             }
         });

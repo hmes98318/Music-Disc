@@ -28,7 +28,7 @@ export class MaintenanceManager {
     public isEnabled(): boolean {
         try {
             const db = this.#bot.databaseManager.getDatabase();
-            const row = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
+            const row = db.prepare<[string], { value: string }>('SELECT value FROM bot_settings WHERE key = ?').get(SETTING_KEY);
             return row?.value === '1';
         } catch (error) {
             this.#log.error('Failed to read the maintenance flag', error);

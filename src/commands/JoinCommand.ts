@@ -27,15 +27,13 @@ export class JoinCommand extends BaseCommand {
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
         // Get voice channel
-        const voiceChannelId = context.isMessage()
-            ? context.getMessage().member!.voice.channelId
-            : context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channelId;
+        const voiceChannelId = context.member.voice.channelId;
 
         // Create player
         const player = client.lavashark.createPlayer({
             guildId: String(context.guild?.id),
             voiceChannelId: String(voiceChannelId),
-            textChannelId: String(context.channel!.id),
+            textChannelId: context.channelId,
             selfDeaf: true
         });
 

@@ -5,11 +5,13 @@ import { CommandCategory, LoadType } from '../@types/index.js';
 import { QueueLimitManager } from '../lib/QueueLimitManager.js';
 import { PlayerSession } from '../lib/PlayerSession.js';
 import { isM3uUrl } from '../utils/functions/isM3uUrl.js';
+import { toRequester } from '../utils/functions/toRequester.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { CommandContext } from './base/CommandContext.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
+import type { SearchResult } from 'lavashark/typings/src/@types/REST.types.js';
 
 
 export class PlayCommand extends BaseCommand {
@@ -75,9 +77,7 @@ export class PlayCommand extends BaseCommand {
             return;
         }
 
-        const voiceChannel = context.isMessage()
-            ? context.getMessage().member?.voice.channel
-            : context.getInteraction().guild!.members.cache.get(context.user.id)?.voice.channel;
+        const voiceChannel = context.member.voice.channel;
 
         if (!voiceChannel) {
             await context.replyEphemeralError(bot, context.t('events:ERROR_NOT_IN_VOICE_CHANNEL'));
@@ -88,12 +88,7 @@ export class PlayCommand extends BaseCommand {
         const player = await PlayerSession.ensure(bot, client, context, voiceChannel);
         if (!player) return;
 
-        // Check queue limits before adding tracks
-        const member = context.isMessage()
-            ? context.getMessage().member
-            : context.getInteraction().guild!.members.cache.get(context.user.id);
-
-        const limitCheck = await this.#checkQueueLimits(bot, client, context, player, res, member);
+        const limitCheck = await this.#checkQueueLimits(bot, client, context, player, res);
         if (!limitCheck.canAdd) return;
 
         // Add tracks to queue
@@ -123,16 +118,14 @@ export class PlayCommand extends BaseCommand {
         client: Client,
         context: CommandContext,
         player: Player,
-        res: any,
-        member: GuildMember | null | undefined
+        res: SearchResult
     ): Promise<{ canAdd: boolean; tracksToAdd: number; partialWarning: string | null }> {
         const userId = context.user.id;
-        const guildMember = member as GuildMember | null;
         const blocked = { canAdd: false, tracksToAdd: 0, partialWarning: null };
 
         // For single track
         if (res.loadType !== LoadType.PLAYLIST) {
-            const check = QueueLimitManager.canAddSongs(bot, player, userId, guildMember, 1);
+            const check = QueueLimitManager.canAddSongs(bot, player, userId, context.member, 1);
 
             if (!check.canAdd) {
                 await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, check));
@@ -143,7 +136,7 @@ export class PlayCommand extends BaseCommand {
         }
 
         // For playlist
-        const addition = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, guildMember, res.tracks.length);
+        const addition = QueueLimitManager.calculatePlaylistAddition(bot, player, userId, context.member, res.tracks.length);
 
         if (addition.limitReached) {
             await context.replyEphemeralError(bot, QueueLimitManager.reachedMessage(context, addition));
@@ -162,17 +155,17 @@ export class PlayCommand extends BaseCommand {
      * @returns `false` after replying that playback did not start
      * @private
      */
-    async #addTracksToQueue(bot: Bot, client: Client, context: CommandContext, player: Player, res: any, tracksToAdd?: number): Promise<boolean> {
+    async #addTracksToQueue(bot: Bot, client: Client, context: CommandContext, player: Player, res: SearchResult, tracksToAdd?: number): Promise<boolean> {
         const requester = context.isMessage() ? context.getMessage().author : context.getInteraction().user;
 
         if (res.loadType === LoadType.PLAYLIST) {
             // Add only the allowed number of tracks from playlist
             const tracks = tracksToAdd !== undefined ? res.tracks.slice(0, tracksToAdd) : res.tracks;
-            player.addTracks(tracks, requester as any);
+            player.addTracks(tracks, toRequester(requester));
         }
         else {
             const track = res.tracks[0];
-            player.addTracks(track, requester as any);
+            player.addTracks(track, toRequester(requester));
         }
 
         return player.playing || PlayerSession.startPlayback(bot, client, context, player);

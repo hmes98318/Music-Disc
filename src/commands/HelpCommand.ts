@@ -3,7 +3,8 @@ import {
     ButtonInteraction,
     Collection,
     StringSelectMenuBuilder,
-    StringSelectMenuInteraction
+    StringSelectMenuInteraction,
+    ComponentType,
 } from 'discord.js';
 import i18next from 'i18next';
 
@@ -109,6 +110,7 @@ export class HelpCommand extends BaseCommand {
 
         // Create collector
         const collector = msg.createMessageComponentCollector({
+            componentType: ComponentType.StringSelect,
             time: 20000, // 20s
             filter: i => i.user.id === context.user.id
         });

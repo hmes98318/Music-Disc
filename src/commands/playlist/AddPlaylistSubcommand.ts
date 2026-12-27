@@ -60,7 +60,7 @@ export class AddPlaylistSubcommand extends BasePlaylistSubcommand {
         }
 
         const result = playlistManager.appendTracks(
-            command.guild!.id,
+            command.guildId,
             name,
             tracks.map((track) => this.serializeTrack(track)),
             command.user.id,

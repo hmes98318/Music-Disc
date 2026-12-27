@@ -3,7 +3,6 @@ import { setTimeout as delay } from 'timers/promises';
 import { withTimeout } from '../../utils/functions/withTimeout.js';
 
 import type { Logger } from '../logger/Logger.js';
-import type { ChildProcess } from 'child_process';
 import type { ShardingManager } from 'discord.js';
 import type { ApiServer } from '../api/ApiServer.js';
 import type { LocalNodeController } from '../localnode/LocalNodeController.js';
@@ -65,8 +64,8 @@ export class ControllerShutdown {
         // A shard that is spawned during the shutdown has nothing to save
         this.#shardManager.on('shardCreate', (shard) => {
             shard.on('spawn', (child) => {
-                if (this.isActive) {
-                    (child as ChildProcess).kill('SIGKILL');
+                if (this.isActive && 'kill' in child) {
+                    child.kill('SIGKILL');
                 }
             });
         });

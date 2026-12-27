@@ -5,7 +5,7 @@ import { BaseCommand } from './base/BaseCommand.js';
 import { CommandCategory } from '../@types/index.js';
 import { PermissionManager } from '../lib/PermissionManager.js';
 
-import type { Client, GuildMember } from 'discord.js';
+import type { Client } from 'discord.js';
 import type { CommandContext } from './base/CommandContext.js';
 import type { BaseBot, Bot, CommandMetadata } from '../@types/index.js';
 
@@ -29,7 +29,7 @@ export class SkipCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guildId!);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         if (!player || !player.playing) {
             await context.replyEphemeralError(bot, context.t('commands:ERROR_NO_PLAYING'));
@@ -48,9 +48,7 @@ export class SkipCommand extends BaseCommand {
             const isAdmin = bot.config.bot.admin.includes(userId);
 
             // Check if user is DJ and DJ bypass is enabled for skip
-            const member = context.isMessage()
-                ? context.getMessage().member as GuildMember | null
-                : context.getInteraction().member as GuildMember | null;
+            const member = context.member;
             const isDJ = PermissionManager.hasDJCommandPermission(bot, userId, member, player);
             const canDJBypass = bot.config.command.requesterDjBypass.includes('skip') && isDJ;
 
@@ -68,8 +66,8 @@ export class SkipCommand extends BaseCommand {
 
         if (context.isMessage()) {
             await context.react(success ? '👍' : '❌');
-            if (!hasMoreTracks && context.channel && 'send' in context.channel) {
-                await (context.channel as any).send({
+            if (!hasMoreTracks && context.channel) {
+                await context.channel.send({
                     content: context.t('commands:MESSAGE_SKIP_EMPTY_DISCONNECT')
                 });
             }

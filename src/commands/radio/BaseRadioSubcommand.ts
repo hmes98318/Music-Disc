@@ -48,7 +48,7 @@ export abstract class BaseRadioSubcommand extends BaseSubcommand<RadioSubcommand
      */
     protected async replyStationNotFound(context: RadioSubcommandContext, query: string): Promise<void> {
         const { bot, command, radioStationManager } = context;
-        const samples = radioStationManager.list(command.guild!.id)
+        const samples = radioStationManager.list(command.guildId)
             .slice(0, SAMPLE_STATION_COUNT)
             .map((station) => `\`${station.name}\``)
             .join(', ');

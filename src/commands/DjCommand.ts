@@ -35,7 +35,7 @@ export class DjCommand extends BaseCommand {
     }
 
     protected async run(bot: Bot, client: Client, context: CommandContext): Promise<void> {
-        const player = client.lavashark.getPlayer(context.guild!.id);
+        const player = client.lavashark.getPlayer(context.guildId);
 
         // Get target user
         let targetUser;
@@ -94,7 +94,7 @@ export class DjCommand extends BaseCommand {
 
     private async showDJList(bot: Bot, client: Client, context: CommandContext, player: Player | null): Promise<void> {
         try {
-            const djInfo = await DJManager.getDJInfo(bot, client, context.guild!, player || undefined);
+            const djInfo = await DJManager.getDJInfo(bot, client, context.guild, player || undefined);
             
             let description = context.t('commands:MESSAGE_DJ_LIST_TITLE') + '\n\n';
             

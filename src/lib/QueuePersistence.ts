@@ -3,6 +3,8 @@ import { Track } from 'lavashark';
 
 import { RadioSession } from './RadioSession.js';
 import { resolveStoredTracks } from '../utils/functions/trackResolver.js';
+import { isRecord } from '../utils/functions/isRecord.js';
+import { toRestoredRequester } from '../utils/functions/toRequester.js';
 
 import type { Logger } from './logger/Logger.js';
 import type { Client } from 'discord.js';
@@ -43,6 +45,34 @@ interface SerializedTrack {
     requesterId: string;
     requesterTag: string;
 }
+
+/** A track of a player, resolved or not */
+type QueuedTrack = Player['queue']['tracks'][number];
+
+/**
+ * Whether a saved entry has everything that restoring it reads
+ */
+const isSerializedTrack = (value: unknown): value is SerializedTrack => {
+    if (!isRecord(value) || !isRecord(value.info)) return false;
+
+    const { info } = value;
+    return ['track', 'requesterId', 'requesterTag'].every((key) => typeof value[key] === 'string')
+        && ['identifier', 'title', 'author', 'uri'].every((key) => typeof info[key] === 'string')
+        && typeof info.length === 'number';
+};
+
+/**
+ * Read the saved track list of a queue
+ *
+ * @throws When it is not a list of tracks
+ */
+const parseTracks = (json: string): SerializedTrack[] => {
+    const tracks: unknown = JSON.parse(json);
+    if (!Array.isArray(tracks) || !tracks.every(isSerializedTrack)) {
+        throw new TypeError('The saved track list has an unknown shape');
+    }
+    return tracks;
+};
 
 /**
  * Convert a serialized track into the shape the track resolver understands
@@ -123,20 +153,19 @@ export class QueuePersistence {
                 return;
             }
 
-            const serializeTrack = (track: Track): SerializedTrack | null => {
-                if (!track) return null;
-                const encodedTrack = ('encoded' in track && typeof track.encoded === 'string') ? track.encoded : ((track as any).track ?? '');
+            const serializeTrack = (track: QueuedTrack): SerializedTrack => {
+                const encodedTrack = 'encoded' in track ? track.encoded : '';
                 return {
                     track: encodedTrack,
                     info: {
-                        identifier: track.identifier || '',
+                        identifier: 'identifier' in track ? track.identifier : '',
                         title: track.title || '',
                         author: track.author || '',
                         length: typeof track.duration === 'number' ? track.duration : (track.duration?.value ?? 0),
                         uri: track.uri || '',
-                        sourceName: (track as any).sourceName || 'youtube',
-                        isSeekable: track.isSeekable ?? true,
-                        isStream: track.isStream ?? false
+                        sourceName: track.source || 'youtube',
+                        isSeekable: 'isSeekable' in track ? track.isSeekable : true,
+                        isStream: 'isStream' in track ? track.isStream : false
                     },
                     requesterId: track.requester?.id || '',
                     requesterTag: track.requester?.tag || ''
@@ -146,17 +175,13 @@ export class QueuePersistence {
             // Include current track at front of saved tracks list
             const serializedTracks: SerializedTrack[] = [];
 
-            const currentSerialized = currentTrack
-                ? serializeTrack(currentTrack)
-                : null;
-            if (currentSerialized) {
-                serializedTracks.push(currentSerialized);
+            if (currentTrack) {
+                serializedTracks.push(serializeTrack(currentTrack));
             }
 
             // Append queue tracks
             for (const track of queuedTracks) {
-                const s = serializeTrack(track as Track);
-                if (s) serializedTracks.push(s);
+                serializedTracks.push(serializeTrack(track));
             }
 
             const currentVolume = player.volume ?? player.setting?.volume ?? this.bot.guildVolumeManager.get(player.guildId) ?? this.bot.config.bot.volume.default;
@@ -223,7 +248,7 @@ export class QueuePersistence {
 
         try {
             const db = this.bot.databaseManager.getDatabase();
-            const stmt = db.prepare(`
+            const stmt = db.prepare<[], QueueTableRow>(`
                 SELECT
                     guild_id,
                     voice_channel_id,
@@ -236,7 +261,7 @@ export class QueuePersistence {
                 FROM queues
                 JOIN queue_playback USING (guild_id)
             `);
-            const rows = stmt.all() as QueueTableRow[];
+            const rows = stmt.all();
 
             const queues: PersistedQueue[] = [];
 
@@ -250,7 +275,7 @@ export class QueuePersistence {
                         guildId: row.guild_id,
                         voiceChannelId: row.voice_channel_id,
                         textChannelId: row.text_channel_id,
-                        tracks: JSON.parse(row.tracks),
+                        tracks: parseTracks(row.tracks),
                         volume: row.volume,
                         repeatMode: row.repeat_mode,
                         paused: row.paused === 1,
@@ -284,7 +309,7 @@ export class QueuePersistence {
 
         try {
             const db = this.bot.databaseManager.getDatabase();
-            const rows = db.prepare('SELECT guild_id FROM queues').all() as Pick<QueueTableRow, 'guild_id'>[];
+            const rows = db.prepare<[], Pick<QueueTableRow, 'guild_id'>>('SELECT guild_id FROM queues').all();
             const guildIds = rows
                 .map((row) => row.guild_id)
                 .filter((guildId) => this.belongsToShard(client, guildId));
@@ -386,9 +411,7 @@ export class QueuePersistence {
 
             for (const { index, track } of resolved) {
                 const { requesterId, requesterTag } = queueData.tracks[index];
-                track.setRequester(
-                    { id: requesterId, tag: requesterTag } as unknown as Parameters<Track['setRequester']>[0],
-                );
+                track.setRequester(toRestoredRequester(requesterId, requesterTag));
                 player.queue.add(track);
             }
 
@@ -437,9 +460,8 @@ export class QueuePersistence {
 
         try {
             const db = this.bot.databaseManager.getDatabase();
-            const stmt = db.prepare('SELECT COUNT(*) as count FROM queues WHERE voice_channel_id = ?');
-            const row = stmt.get(voiceChannelId) as { count: number };
-            return row.count > 0;
+            const stmt = db.prepare<[string], { count: number }>('SELECT COUNT(*) as count FROM queues WHERE voice_channel_id = ?');
+            return (stmt.get(voiceChannelId)?.count ?? 0) > 0;
         } catch {
             return false;
         }

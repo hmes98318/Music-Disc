@@ -158,7 +158,7 @@ export class DashboardManager {
                 safeTitle,
                 subtitle,
                 track.uri,
-                track.thumbnail!
+                track.thumbnail
             )],
             components: [buttons]
         };

@@ -6,6 +6,7 @@ import i18next from 'i18next';
 import I18NexFsBackend from "i18next-fs-backend";
 
 import type { Logger } from '../logger/Logger.js';
+import { isRecord } from '../../utils/functions/isRecord.js';
 
 
 export class Language {
@@ -17,7 +18,7 @@ export class Language {
 
     #defaultLocale: string;
     #templateLocale: string;
-    #defaultTemplate: Record<string, any>;
+    #defaultTemplate: Record<string, Record<string, unknown>>;
 
 
     constructor(logger: Logger, localePath: string = '../../locales', defaultLocale: string = 'en-US', templateLocale: string = 'en-US') {
@@ -51,13 +52,25 @@ export class Language {
                     this.namespaces.push(namespace);
 
                     const filePath = path.join(templateLocalePath, file.name);
-                    const content = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
-                    this.#defaultTemplate[namespace] = content;
+                    this.#defaultTemplate[namespace] = await this.#readNamespace(filePath);
                 }
             }
         } catch (error) {
             throw new Error(`Error loading default locale (${this.#templateLocale}) files from path "${templateLocalePath}": ` + JSON.stringify(error), { cause: error });
         }
+    }
+
+    /**
+     * Read a namespace file
+     * @private
+     * @throws When the file is not a JSON object
+     */
+    async #readNamespace(filePath: string): Promise<Record<string, unknown>> {
+        const content: unknown = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
+        if (!isRecord(content) || Array.isArray(content)) {
+            throw new TypeError(`Not a JSON object: ${filePath}`);
+        }
+        return content;
     }
 
     /**
@@ -95,9 +108,9 @@ export class Language {
                 const namespace = file.name.replace(/\.json$/, '');
                 const filePath = path.join(languagePath, file.name);
 
-                let content: Record<string, any>;
+                let content: Record<string, unknown>;
                 try {
-                    content = JSON.parse(await fs.promises.readFile(filePath, 'utf-8'));
+                    content = await this.#readNamespace(filePath);
                 } catch (error) {
                     this.logger.error('Failed to parse a language file', error, { file: filePath });
                     continue;
@@ -136,10 +149,10 @@ export class Language {
      * @private
      * @param {string} language - Language name
      * @param {string} namespace - Namespace being validated
-     * @param {Record<string, any>} content - Current content of the namespace, completed in place
+     * @param {Record<string, unknown>} content - Current content of the namespace, completed in place
      * @returns {boolean} - Whether any key was added
      */
-    #fillMissingKeys(language: string, namespace: string, content: Record<string, any>): boolean {
+    #fillMissingKeys(language: string, namespace: string, content: Record<string, unknown>): boolean {
         const template = this.#defaultTemplate[namespace] || {};
         let changed = false;
 

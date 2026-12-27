@@ -3,7 +3,7 @@ import { ButtonsBuilder } from '../builders/ButtonsBuilder.js';
 import { embeds } from '../../embeds/index.js';
 import { PermissionManager } from '../PermissionManager.js';
 
-import type { Client, ButtonInteraction, GuildMember } from 'discord.js';
+import type { Client, ButtonInteraction } from 'discord.js';
 import type { Player } from 'lavashark';
 import type { Bot } from '../../@types/index.js';
 
@@ -28,7 +28,7 @@ export class QueueButtonHandler {
     public static async handlePreviousPage(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         // Acknowledge first: editing the message can outlast the interaction deadline
@@ -42,7 +42,7 @@ export class QueueButtonHandler {
     public static async handleNextPage(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         await interaction.deferUpdate();
@@ -55,7 +55,7 @@ export class QueueButtonHandler {
     public static async handleRefresh(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         await interaction.deferUpdate();
@@ -68,7 +68,7 @@ export class QueueButtonHandler {
     public static async handleDelete(
         _bot: Bot,
         _client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         await interaction.deferUpdate();
@@ -86,14 +86,14 @@ export class QueueButtonHandler {
     public static async handleClear(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
-        const lng = bot.guildLanguageManager.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
 
         // Check admin permission
         if (bot.config.command.adminCommand.includes('clear')) {
-            const member = interaction.member as GuildMember | null;
+            const member = interaction.member;
             if (!PermissionManager.isAdmin(bot, interaction.user.id, member)) {
                 await interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_ADMIN', { lng }))],
@@ -106,7 +106,7 @@ export class QueueButtonHandler {
 
         // Check DJ permission
         if (bot.config.command.djCommand.includes('clear')) {
-            const member = interaction.member as GuildMember;
+            const member = interaction.member;
             if (!PermissionManager.hasDJCommandPermission(bot, interaction.user.id, member, player)) {
                 await interaction.reply({
                     embeds: [embeds.textErrorMsg(bot, bot.i18n.t('events:ERROR_REQUIRE_DJ', { lng }))],
@@ -131,7 +131,7 @@ export class QueueButtonHandler {
      * (the player was recreated, or a newer list took its place)
      * @private
      */
-    private static getShownPage(interaction: ButtonInteraction, player: Player): number {
+    private static getShownPage(interaction: ButtonInteraction<'cached'>, player: Player): number {
         const queuePage = player.setting.queuePage;
         return queuePage?.msg?.id === interaction.message.id ? queuePage.curPage : 1;
     }
@@ -143,7 +143,7 @@ export class QueueButtonHandler {
     private static async showPage(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player,
         page: number
     ): Promise<void> {
@@ -155,7 +155,7 @@ export class QueueButtonHandler {
             msg: interaction.message
         };
 
-        const lng = bot.guildLanguageManager.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
         await this.updateQueueDisplay(bot, client, player, lng);
     }
 
@@ -193,7 +193,7 @@ export class QueueButtonHandler {
                 desc += `\n*${bot.i18n.t('embeds:QUEUE_EMPTY', { lng })}*`;
             } else {
                 desc += `\n${bot.i18n.t('embeds:QUEUE_HEADER', { lng })}\n`;
-                const entries = queueTracks.map((track: any, index: number) => {
+                const entries = queueTracks.map((track, index) => {
                     let title = track.title;
                     if (title.length > titleLength) {
                         title = title.substring(0, titleLength) + '...';

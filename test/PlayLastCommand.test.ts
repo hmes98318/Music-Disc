@@ -28,6 +28,7 @@ describe('PlayLastCommand', () => {
         });
         const context = {
             guildId: 'guild',
+            member: message.member,
             user: {},
             sendTyping: async () => {},
             isMessage: () => true,

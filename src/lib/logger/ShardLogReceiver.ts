@@ -1,17 +1,12 @@
-import { LOG_LEVELS } from './Logger.js';
+import { isLogRecord } from './isLogRecord.js';
+import { isRecord } from '../../utils/functions/isRecord.js';
 
 import type { ShardingManager } from 'discord.js';
 import type { LogRecordIPCMessage, LogSink } from '../../@types/index.js';
 
 
 const isLogRecordMessage = (message: unknown): message is LogRecordIPCMessage => {
-    const record = (message as Partial<LogRecordIPCMessage> | null)?.record;
-
-    return (message as Partial<LogRecordIPCMessage> | null)?.type === 'LOG_RECORD'
-        && typeof record?.time === 'string'
-        && LOG_LEVELS.includes(record.level)
-        && typeof record.scope === 'string'
-        && typeof record.message === 'string';
+    return isRecord(message) && message.type === 'LOG_RECORD' && isLogRecord(message.record);
 };
 
 

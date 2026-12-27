@@ -19,8 +19,8 @@ export class GuildVolumeManager {
         try {
             const db = this.bot.databaseManager.getDatabase();
             const rows = db
-                .prepare('SELECT guild_id, volume FROM guild_volumes')
-                .all() as GuildVolumeTableRow[];
+                .prepare<[], GuildVolumeTableRow>('SELECT guild_id, volume FROM guild_volumes')
+                .all();
             for (const row of rows) {
                 this.guildVolumes.set(row.guild_id, row.volume);
             }

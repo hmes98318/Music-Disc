@@ -10,6 +10,7 @@ import { loginSchema } from '../validators/schemas.js';
 import { noContent, ok, problem } from '../http.js';
 import { validateBody } from '../validators/validate.js';
 import { BaseRouter } from './BaseRouter.js';
+import { isRecord } from '../../../utils/functions/isRecord.js';
 
 import type { Request, Response } from 'express';
 
@@ -116,7 +117,7 @@ export class AuthRouter extends BaseRouter {
 
         // Validate request body with Zod
         const body = validateBody(loginSchema, req, res);
-        if (!body) return res as unknown as Response;
+        if (!body) return res;
 
         const { username, password } = body;
         const siteConfig = this.bot.config.webDashboard;
@@ -280,7 +281,8 @@ export class AuthRouter extends BaseRouter {
             return;
         }
 
-        const { code, state } = req.query as { code?: string; state?: string };
+        const code = typeof req.query.code === 'string' ? req.query.code : undefined;
+        const state = typeof req.query.state === 'string' ? req.query.state : undefined;
         const stateCookie = this.#getOAuthStateCookie(req);
 
         // Validate CSRF state — reject if missing, expired, or unknown
@@ -329,17 +331,20 @@ export class AuthRouter extends BaseRouter {
                 return;
             }
 
-            const oauthData = await tokenResponse.body.json() as {
-                token_type: string;
-                access_token: string;
-            };
+            const oauthData: unknown = await tokenResponse.body.json();
+            if (!isRecord(oauthData) || typeof oauthData.token_type !== 'string' || typeof oauthData.access_token !== 'string') {
+                throw new TypeError('Discord answered the token exchange without a token');
+            }
 
             const userResult = await undici.request('https://discord.com/api/users/@me', {
                 headers: { authorization: `${oauthData.token_type} ${oauthData.access_token}` },
             });
 
             if (userResult.statusCode === 200) {
-                const user = await userResult.body.json() as { id: string };
+                const user: unknown = await userResult.body.json();
+                if (!isRecord(user) || typeof user.id !== 'string') {
+                    throw new TypeError('Discord answered without the id of the user');
+                }
 
                 if (this.bot.config.bot.admin.includes(user.id)) {
                     this.sessionManager.unblockIP(userIP);

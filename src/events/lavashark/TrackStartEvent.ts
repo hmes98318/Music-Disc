@@ -78,14 +78,14 @@ export class TrackStartEvent extends BaseLavaSharkEvent<'trackStart'> {
         const cleanedTitle = this.#cleanTitle(title);
         const cleanedAuthor = author ? this.#cleanTitle(author) : author;
 
-        const hasAuthor = cleanedAuthor
+        const hasAuthor = cleanedAuthor !== undefined
             && cleanedAuthor.trim() !== ''
             && cleanedAuthor.toLowerCase() !== 'unknown'
             && cleanedAuthor.toLowerCase() !== cleanedTitle.toLowerCase();
 
         // Check if the title already starts with the author name followed by a separator
         const titleAlreadyHasAuthor = hasAuthor
-            && cleanedTitle.toLowerCase().startsWith(cleanedAuthor!.toLowerCase())
+            && cleanedTitle.toLowerCase().startsWith(cleanedAuthor.toLowerCase())
             && /^.+\s*[-–—:]\s/.test(cleanedTitle);
 
         let statusText: string;

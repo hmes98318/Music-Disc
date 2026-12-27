@@ -41,7 +41,6 @@ export default [
                     caughtErrorsIgnorePattern: "^(_|error)$"
                 }
             ],
-            "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/ban-ts-comment": "off",
             "no-async-promise-executor": "off",
             "semi": "error",
@@ -49,6 +48,30 @@ export default [
             "no-empty": "off",
             "no-constant-condition": "off",
             "no-useless-escape": "off"
+        }
+    },
+    {
+        // The type rules of docs/coding-style.md
+        files: ["**/*.ts"],
+        rules: {
+            "@typescript-eslint/no-explicit-any": "error",
+            "@typescript-eslint/no-non-null-assertion": "error"
+        }
+    },
+    {
+        /**
+         * Needs type information. Tests are left out, because their doubles
+         * implement only the part of a type that the code under test reads.
+         */
+        files: ["src/**/*.ts"],
+        languageOptions: {
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: import.meta.dirname
+            }
+        },
+        rules: {
+            "@typescript-eslint/no-unsafe-type-assertion": "error"
         }
     },
     {

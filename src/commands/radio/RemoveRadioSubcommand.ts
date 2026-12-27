@@ -21,7 +21,7 @@ export class RemoveRadioSubcommand extends BaseRadioSubcommand {
             return;
         }
 
-        const guildId = command.guild!.id;
+        const guildId = command.guildId;
         if (!radioStationManager.remove(guildId, name)) {
             await this.replyStationNotFound(context, name);
             return;

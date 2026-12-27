@@ -137,9 +137,8 @@ export class ApiServer {
         // and forward them to the actual API callback handler.
         if (this.#bot.config.webDashboard.loginType === LoginTypeEnum.OAUTH2) {
             this.#app.get('/login', (req, res, next) => {
-                if (req.query['code'] && req.query['state']) {
-                    const code = req.query['code'] as string;
-                    const state = req.query['state'] as string;
+                const { code, state } = req.query;
+                if (typeof code === 'string' && typeof state === 'string' && code && state) {
                     res.redirect(
                         `/api/auth/oauth2/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
                     );

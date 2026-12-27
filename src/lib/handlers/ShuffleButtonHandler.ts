@@ -14,7 +14,7 @@ export class ShuffleButtonHandler extends DashboardButtonHandler {
     public static async handle(
         bot: Bot,
         _client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         // Check shuffle permission
@@ -22,7 +22,7 @@ export class ShuffleButtonHandler extends DashboardButtonHandler {
             return;
         }
 
-        const lng = bot.guildLanguageManager.get(interaction.guildId!);
+        const lng = bot.guildLanguageManager.get(interaction.guildId);
         player.queue.shuffle();
 
         if (bot.config.queuePersistence.enabled) {

@@ -7,6 +7,7 @@ import type {
     PlaylistSubcommandContext,
     PlaylistSubcommandName,
 } from './BasePlaylistSubcommand.js';
+import type { Player } from 'lavashark';
 
 
 /**
@@ -20,15 +21,15 @@ export class SavePlaylistSubcommand extends BasePlaylistSubcommand {
     public async execute(context: PlaylistSubcommandContext): Promise<void> {
         const { bot, client, command, playlistManager } = context;
 
-        const guildId = command.guild!.id;
+        const guildId = command.guildId;
         const player = client.lavashark.getPlayer(guildId);
 
         // Preserve playback order by storing the current track before the queue
         const candidates = [player?.current, ...(player?.queue.tracks ?? [])]
-            .filter((track) => track && !RadioSession.isRadioTrack(track));
+            .filter((track): track is Player['queue']['tracks'][number] => !!track && !RadioSession.isRadioTrack(track));
         const tracks = candidates
-            .filter((track) => !isLiveStream(track!))
-            .map((track) => this.serializeTrack(track!));
+            .filter((track) => !isLiveStream(track))
+            .map((track) => this.serializeTrack(track));
         if (tracks.length === 0) {
             await command.replyEphemeralError(bot, command.t(candidates.length > 0
                 ? 'commands:ERROR_PLAYLIST_USE_RADIO_ADD'

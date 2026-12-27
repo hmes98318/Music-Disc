@@ -24,7 +24,7 @@ describe('RemoveCommand with a range', () => {
 
         const react = mock.fn(async (_emoji: string) => {});
         const context = {
-            guild: { id: 'guild' }, args: [String(from), String(to)], language: 'en',
+            guildId: 'guild', args: [String(from), String(to)], language: 'en',
             sendTyping: async () => {}, isMessage: () => true, isInteraction: () => false,
             react, reply: async () => {}, replyError: async () => {}, t: (key: string) => key
         };

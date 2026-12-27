@@ -39,9 +39,15 @@ Apply these rules in the project unless that project's active TypeScript or ESLi
 - Use `interface` for public or extendable object contracts, and `type` aliases for unions, intersections, mapped or conditional types, and internal object shapes that do not require extension.
 - Use `T[]` for simple arrays. Use `Array<T>` when the element type is a union or another complex type and the generic syntax improves readability.
 - Use `import type` for symbols used only as types.
-- Prefer `unknown` for untrusted external data, then narrow it with runtime checks, type guards, `instanceof`, or `typeof`. Use `any` only at a narrow interoperability boundary that cannot be typed safely.
-- Prefer object-literal annotations over `as` assertions. Use assertions only when a runtime check or a local invariant makes them safe; document non-obvious assertions.
-- Avoid non-null assertions. Use control-flow narrowing, optional chaining, or an explicit guard unless the invariant is already guaranteed.
+- Do not use `any`. Prefer explicit types, inferred types, or generics.
+- Type data of unknown shape as `unknown`, and validate it with a type guard or a schema before using it. This covers parsed JSON, IPC and network payloads, and caught errors.
+- Do not bypass type checking with unsafe `as` assertions. An assertion is allowed only where it is necessary, such as framework integration, and has a clear basis, stated on the disabling comment:
+  ```ts
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- why this is safe
+  ```
+  Prefer a type annotation, a type guard, or `instanceof` over an assertion.
+- Do not use non-null assertions (`!`). Fix the type that claims a value can be missing when it cannot, or narrow the value with a guard. Do not replace `!` with `?.` where the value is always there.
+- ESLint enforces these rules as `no-explicit-any`, `no-non-null-assertion`, and, for `src/`, `no-unsafe-type-assertion`. Tests may assert partial test doubles to the type under test.
 - Mark stable fields `readonly`. Use explicit `public`, `private`, or `protected` modifiers where visibility communicates the intended API.
 - Use `null` for an intentional empty value in a public or runtime state, and `undefined` for omitted optional values. Use `??` for defaults and `?.` for optional access.
 

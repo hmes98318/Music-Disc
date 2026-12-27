@@ -56,7 +56,7 @@ export class Controller {
         logger.addSecrets(collectSecrets(this.#bot.config));
 
         this.#localNodeController = new LocalNodeController(
-            this.#bot.config.localNode.downloadLink!,
+            this.#bot.config.localNode.downloadLink,
             this.#bot.logger,
             this.#bot.config.localNode.autoRestart
         );

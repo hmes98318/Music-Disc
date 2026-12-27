@@ -7,6 +7,7 @@ import { DJModeEnum } from '../../@types/index.js';
 
 import type { Client, VoiceBasedChannel, VoiceState } from 'discord.js';
 import type { Bot } from '../../@types/index.js';
+import type { Player } from 'lavashark';
 
 
 /**
@@ -79,7 +80,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         }
 
         // If channel only has bot or blacklisted users, start auto-leave timeout
-        if (oldState.channel!.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist)) {
+        if (oldState.channel && (oldState.channel.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist))) {
             this.#startAutoLeaveTimeout(bot, client, player, oldState.guild.id);
         }
     }
@@ -120,7 +121,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         }
 
         // If valid members joined, clear timeout
-        if (newState.channel!.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
+        if (newState.channel && newState.channel.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
             this.#clearTimeout(player);
         }
     }
@@ -172,7 +173,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
             }
 
             // Start timeout if only bot or blacklisted users remain
-            if (oldState.channel!.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist)) {
+            if (oldState.channel && (oldState.channel.members.size <= 1 || this.#checkBlacklistUsers(bot, oldState.channel, blacklist))) {
                 this.#startAutoLeaveTimeout(bot, client, player, oldState.guild.id);
             }
         }
@@ -184,7 +185,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
             }
 
             // Clear timeout if valid members joined
-            if (newState.channel!.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
+            if (newState.channel && newState.channel.members.size >= 2 && !this.#checkBlacklistUsers(bot, newState.channel, blacklist)) {
                 this.#clearTimeout(player);
             }
         }
@@ -200,7 +201,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
         const membersInChannel = channel.members.filter(member => !member.user.bot);
         if (membersInChannel.size === 0) return false;
         return membersInChannel.every(member =>
-            blacklist.includes(member.user.id) || (bot.blacklistManager.has(member.user.id) ?? false)
+            blacklist.includes(member.user.id) || bot.blacklistManager.has(member.user.id)
         );
     }
 
@@ -208,7 +209,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
      * Start auto-leave timeout
      * @private
      */
-    #startAutoLeaveTimeout(bot: Bot, client: Client, player: any, guildId: string): void {
+    #startAutoLeaveTimeout(bot: Bot, client: Client, player: Player, guildId: string): void {
         this.#clearTimeout(player);
 
         player.autoLeaveTimeout = setTimeout(async () => {
@@ -239,7 +240,7 @@ export class VoiceStateUpdateEvent extends BaseDiscordEvent<Events.VoiceStateUpd
      * Clear auto-leave timeout
      * @private
      */
-    #clearTimeout(player: any): void {
+    #clearTimeout(player: Player): void {
         if (player.autoLeaveTimeout) {
             clearTimeout(player.autoLeaveTimeout);
             player.autoLeaveTimeout = undefined;

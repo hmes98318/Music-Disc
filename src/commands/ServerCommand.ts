@@ -31,8 +31,8 @@ export class ServerCommand extends BaseCommand {
             .join('\n\n');
 
         // Get DJ information
-        const player = client.lavashark.getPlayer(context.guild!.id);
-        const djInfo = await DJManager.getDJInfo(bot, client, context.guild!, player || undefined);
+        const player = client.lavashark.getPlayer(context.guildId);
+        const djInfo = await DJManager.getDJInfo(bot, client, context.guild, player || undefined);
         
         // Format DJ role
         const djRoleText = bot.config.bot.djRoleId 

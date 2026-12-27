@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, it, mock } from 'node:test';
 import { LavaShark, Track } from 'lavashark';
 
+import { DatabaseManager } from '../src/lib/DatabaseManager.js';
 import { QueuePersistence } from '../src/lib/QueuePersistence.js';
 
 
@@ -79,4 +83,47 @@ describe('QueuePersistence.restoreQueue', () => {
     it('does not start the next track at the position of one that cannot be resolved', async () => {
         assert.deepEqual(await restore([saved('gone', ''), saved('next')]), [{ track: 'next', position: 0, paused: false }]);
     });
+});
+
+describe('QueuePersistence.loadQueues', () => {
+    const track = {
+        track: 'encoded', requesterId: 'u', requesterTag: 'u',
+        info: { uri: 'http://test/t', title: 't', author: 'a', identifier: 't', length: 600_000 }
+    };
+
+    for (const [name, tracks] of [
+        ['is not a list', { track }],
+        ['has a track without its details', [track, { track: 'encoded', requesterId: 'u', requesterTag: 'u' }]],
+        ['has a detail of another type', [{ ...track, info: { ...track.info, length: '10:00' } }]]
+    ] as const) {
+        it(`drops a saved queue whose track list ${name}, and loads the others`, () => {
+            const dir = mkdtempSync(join(tmpdir(), 'queues-'));
+            const quiet = { info: () => {}, error: () => {} };
+            const bot = {
+                config: { database: { path: join(dir, 'database.db') }, queuePersistence: { enabled: true } },
+                logger: { child: () => quiet },
+                databaseManager: undefined as DatabaseManager | undefined
+            };
+            const database = new DatabaseManager(bot as never);
+            bot.databaseManager = database;
+
+            try {
+                database.initialize();
+                const db = database.getDatabase();
+                for (const [guild, list] of [['broken', tracks], ['whole', [track]]] as const) {
+                    db.prepare('INSERT INTO queues VALUES (?, ?, ?, ?)').run(guild, 'voice', 'text', JSON.stringify(list));
+                    db.prepare('INSERT INTO queue_playback VALUES (?, 50, 0, 0, 0)').run(guild);
+                }
+
+                const loaded = new QueuePersistence(bot as never).loadQueues({} as never);
+
+                assert.deepEqual(loaded.map((queue) => queue.guildId), ['whole']);
+                assert.deepEqual(db.prepare('SELECT guild_id FROM queues').pluck().all(), ['whole']);
+            }
+            finally {
+                database.close();
+                rmSync(dir, { recursive: true, force: true });
+            }
+        });
+    }
 });

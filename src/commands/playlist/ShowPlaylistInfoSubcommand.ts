@@ -29,7 +29,7 @@ export class ShowPlaylistInfoSubcommand extends BasePlaylistSubcommand {
         }
 
         const playlist = context.playlistManager.getPlaylist(
-            context.command.guild!.id,
+            context.command.guildId,
             name,
         );
         const tracks = playlist?.tracks;

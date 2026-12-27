@@ -104,7 +104,11 @@ export class ShardReporter {
             process.on('message', listener);
 
             const request: ShardSummaryRequestIPCMessage = { type: 'SHARD_SUMMARY_REQUEST', requestId };
-            process.send!(request, (error: Error | null) => {
+            if (!process.send) {
+                finish(null);
+                return;
+            }
+            process.send(request, (error: Error | null) => {
                 if (error) finish(null);
             });
         });

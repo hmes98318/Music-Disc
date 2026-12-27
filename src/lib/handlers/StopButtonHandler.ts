@@ -12,7 +12,7 @@ export class StopButtonHandler extends DashboardButtonHandler {
     public static async handle(
         bot: Bot,
         client: Client,
-        interaction: ButtonInteraction,
+        interaction: ButtonInteraction<'cached'>,
         player: Player
     ): Promise<void> {
         // Check leave permission

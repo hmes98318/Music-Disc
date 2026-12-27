@@ -26,7 +26,7 @@ export class DeletePlaylistSubcommand extends BasePlaylistSubcommand {
         }
 
         const deleted = context.playlistManager.deletePlaylist(
-            context.command.guild!.id,
+            context.command.guildId,
             name,
         );
         if (!deleted) {

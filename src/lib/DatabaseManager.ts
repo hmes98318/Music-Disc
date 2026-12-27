@@ -126,7 +126,7 @@ export class DatabaseManager {
      */
     private initializeSchema(db: Database.Database): void {
         db.transaction(() => {
-            const version = db.pragma('user_version', { simple: true }) as number;
+            const version = Number(db.pragma('user_version', { simple: true }));
             if (version === SCHEMA_VERSION) {
                 return;
             }
