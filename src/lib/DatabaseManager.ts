@@ -5,6 +5,9 @@ import { dirname } from 'path';
 import type { Bot } from '../@types/index.js';
 
 
+/** Version of the tables. Raise it with every change to them. */
+const SCHEMA_VERSION = 1;
+
 type DatabaseTransaction<T extends unknown[], R> = (db: Database.Database, ...args: T) => R;
 
 /**
@@ -25,9 +28,10 @@ export class DatabaseManager {
     }
 
     /**
-     * Open the database and create the missing tables
+     * Open the database, creating its tables when it is new
      *
-     * @throws When the database cannot be opened or set up, it is closed again
+     * @throws When the database cannot be opened or set up, or has another schema version.
+     * It is closed again.
      */
     public initialize(): void {
         try {
@@ -112,86 +116,110 @@ export class DatabaseManager {
         this.db.pragma('busy_timeout = 5000');  // Wait for another process that is writing
     }
 
+    /**
+     * Create the tables of a new database and record their version. Tables that exist are
+     * never changed, so a database of another version is refused.
+     *
+     * One write transaction, as the processes of the bot open the database at the same time
+     *
+     * @throws When the database has tables of another schema version
+     */
     private initializeSchema(): void {
-        if (!this.db) {
+        const db = this.db;
+        if (!db) {
             return;
         }
 
-        this.db.exec(`
-            CREATE TABLE IF NOT EXISTS queues (
-                guild_id TEXT PRIMARY KEY,
-                voice_channel_id TEXT NOT NULL,
-                text_channel_id TEXT NOT NULL,
-                tracks TEXT NOT NULL
-            );
+        db.transaction(() => {
+            const version = db.pragma('user_version', { simple: true }) as number;
+            if (version === SCHEMA_VERSION) {
+                return;
+            }
 
-            -- Saved every few seconds while playing, apart from the tracks so that those are not rewritten
-            CREATE TABLE IF NOT EXISTS queue_playback (
-                guild_id TEXT PRIMARY KEY,
-                volume INTEGER NOT NULL,
-                repeat_mode INTEGER NOT NULL,
-                paused INTEGER NOT NULL,
-                position INTEGER NOT NULL,
-                FOREIGN KEY (guild_id) REFERENCES queues(guild_id) ON DELETE CASCADE
-            );
+            if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table'").get()) {
+                throw new Error(
+                    `The database has schema version ${version}, but this bot needs version ${SCHEMA_VERSION}. ` +
+                    'Move the file away to start with an empty database.'
+                );
+            }
 
-            CREATE TABLE IF NOT EXISTS guild_volumes (
-                guild_id TEXT PRIMARY KEY,
-                volume INTEGER NOT NULL
-            );
+            db.exec(`
+                CREATE TABLE queues (
+                    guild_id TEXT PRIMARY KEY,
+                    voice_channel_id TEXT NOT NULL,
+                    text_channel_id TEXT NOT NULL,
+                    tracks TEXT NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS guild_languages (
-                guild_id TEXT PRIMARY KEY,
-                language TEXT NOT NULL
-            );
+                -- Saved every few seconds while playing, apart from the tracks so that those are not rewritten
+                CREATE TABLE queue_playback (
+                    guild_id TEXT PRIMARY KEY,
+                    volume INTEGER NOT NULL,
+                    repeat_mode INTEGER NOT NULL,
+                    paused INTEGER NOT NULL,
+                    position INTEGER NOT NULL,
+                    FOREIGN KEY (guild_id) REFERENCES queues(guild_id) ON DELETE CASCADE
+                );
 
-            CREATE TABLE IF NOT EXISTS blacklisted_users (
-                user_id TEXT PRIMARY KEY,
-                created_by TEXT NOT NULL,
-                created_at INTEGER NOT NULL
-            );
+                CREATE TABLE guild_volumes (
+                    guild_id TEXT PRIMARY KEY,
+                    volume INTEGER NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS bot_settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
+                CREATE TABLE guild_languages (
+                    guild_id TEXT PRIMARY KEY,
+                    language TEXT NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS playlists (
-                id INTEGER PRIMARY KEY,
-                guild_id TEXT NOT NULL,
-                name TEXT NOT NULL COLLATE NOCASE,
-                created_by TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                UNIQUE(guild_id, name)
-            );
+                CREATE TABLE blacklisted_users (
+                    user_id TEXT PRIMARY KEY,
+                    created_by TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS playlist_tracks (
-                id INTEGER PRIMARY KEY,
-                playlist_id INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                url TEXT NOT NULL,
-                encoded TEXT,
-                author TEXT,
-                duration INTEGER,
-                position INTEGER NOT NULL,
-                added_by TEXT NOT NULL,
-                added_at INTEGER NOT NULL,
-                FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE
-            );
+                CREATE TABLE bot_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
 
-            CREATE INDEX IF NOT EXISTS idx_playlist_tracks_playlist_position
-                ON playlist_tracks(playlist_id, position);
+                CREATE TABLE playlists (
+                    id INTEGER PRIMARY KEY,
+                    guild_id TEXT NOT NULL,
+                    name TEXT NOT NULL COLLATE NOCASE,
+                    created_by TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    UNIQUE(guild_id, name)
+                );
 
-            CREATE TABLE IF NOT EXISTS radio_stations (
-                id INTEGER PRIMARY KEY,
-                guild_id TEXT NOT NULL,
-                name TEXT NOT NULL COLLATE NOCASE,
-                url TEXT NOT NULL,
-                created_by TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                UNIQUE(guild_id, name),
-                UNIQUE(guild_id, url)
-            );
-        `);
+                CREATE TABLE playlist_tracks (
+                    id INTEGER PRIMARY KEY,
+                    playlist_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    encoded TEXT,
+                    author TEXT,
+                    duration INTEGER,
+                    position INTEGER NOT NULL,
+                    added_by TEXT NOT NULL,
+                    added_at INTEGER NOT NULL,
+                    FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE
+                );
+
+                CREATE INDEX idx_playlist_tracks_playlist_position
+                    ON playlist_tracks(playlist_id, position);
+
+                CREATE TABLE radio_stations (
+                    id INTEGER PRIMARY KEY,
+                    guild_id TEXT NOT NULL,
+                    name TEXT NOT NULL COLLATE NOCASE,
+                    url TEXT NOT NULL,
+                    created_by TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    UNIQUE(guild_id, name),
+                    UNIQUE(guild_id, url)
+                );
+            `);
+            db.pragma(`user_version = ${SCHEMA_VERSION}`);
+        }).immediate();
     }
 }
